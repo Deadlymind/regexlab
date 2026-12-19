@@ -209,15 +209,15 @@ function measure(item: Item, cache: Map<Item, Size>): Size {
       const sizes = item.items.map((i) => measure(i, cache));
       size = {
         width: sizes.reduce((sum, s) => sum + s.width, 0) + GAP * (sizes.length - 1),
-        up: Math.max(...sizes.map((s) => s.up)),
-        down: Math.max(...sizes.map((s) => s.down)),
+        up: sizes.reduce((m, s) => Math.max(m, s.up), -Infinity),
+        down: sizes.reduce((m, s) => Math.max(m, s.down), -Infinity),
       };
       break;
     }
     case "choice": {
       const sizes = item.items.map((i) => measure(i, cache));
       size = {
-        width: Math.max(...sizes.map((s) => s.width)) + 2 * SIDE,
+        width: sizes.reduce((m, s) => Math.max(m, s.width), -Infinity) + 2 * SIDE,
         up: sizes[0].up,
         down: sizes[0].down + sizes.slice(1).reduce((sum, s) => sum + VGAP + s.up + s.down, 0),
       };

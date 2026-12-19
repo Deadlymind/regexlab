@@ -79,8 +79,12 @@ export const lab = {
   init(): void {
     const shared = takeShareFromLocation();
     if (!state.ready) {
-      const initial = shared ?? loadDraft() ?? DEFAULT_STATE;
-      set({ ready: true, history: createHistory(initial), saved: loadSaved() });
+      // A share link opens over the draft from the last visit: keep that draft one Undo away, as the other
+      // ways of loading an experiment do.
+      const draft = loadDraft();
+      let history = createHistory(draft ?? shared ?? DEFAULT_STATE);
+      if (draft && shared && !sameState(shared, draft)) history = pushHistory(history, shared);
+      set({ ready: true, history, saved: loadSaved() });
       if (shared) scheduleDraft();
     } else if (shared && !sameState(shared, state.history.present)) {
       commit(pushHistory(state.history, shared));
@@ -130,20 +134,21 @@ export const lab = {
   /** Saves the current experiment under a name. Returns false when the browser refused to store it. */
   save(name: string): boolean {
     const entry: SavedPattern = { id: newId(), name, savedAt: Date.now(), state: state.history.present };
-    const saved = [entry, ...state.saved];
+    // Built from what is stored now, not from this tab's copy: another tab may have saved since.
+    const saved = [entry, ...loadSaved()];
     if (!storeSaved(saved)) return false;
     set({ saved });
     return true;
   },
 
   removeSaved(id: string): void {
-    const saved = state.saved.filter((s) => s.id !== id);
+    const saved = loadSaved().filter((s) => s.id !== id);
     storeSaved(saved);
     set({ saved });
   },
 
   renameSaved(id: string, name: string): void {
-    const saved = state.saved.map((s) => (s.id === id ? { ...s, name } : s));
+    const saved = loadSaved().map((s) => (s.id === id ? { ...s, name } : s));
     storeSaved(saved);
     set({ saved });
   },

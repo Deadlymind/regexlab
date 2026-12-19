@@ -539,7 +539,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       if ((f.digit || f.word || f.wordBoundary) && !f.space) opts.push("re.ASCII");
       const lines = ["import re", "", `pattern = re.compile(${pythonRaw(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""})`, `text = ${json(PLACEHOLDER)}`, ""];
       if (mode === "replace") lines.push(`result = pattern.sub(${json(replacement)}, text${global ? "" : ", count=1"})`, "print(result)");
-      else if (mode === "split") lines.push(`parts = pattern.split(text${global ? "" : ", maxsplit=1"})`, "print(parts)");
+      else if (mode === "split") lines.push(`parts = pattern.split(text)`, "print(parts)");
       else if (mode === "list") lines.push(global ? "items = [match.group(0) for match in pattern.finditer(text)]" : "items = [match.group(0) for match in [pattern.search(text)] if match]", "print(items)");
       else if (global) lines.push("for match in pattern.finditer(text):", f.groupCount > 0 ? "    print(match.start(), match.group(0), match.groups())" : "    print(match.start(), match.group(0))");
       else lines.push("match = pattern.search(text)", "if match:", f.groupCount > 0 ? "    print(match.start(), match.group(0), match.groups())" : "    print(match.start(), match.group(0))");
@@ -551,7 +551,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       if (unicode) notes.push({ level: "info", text: "The u modifier makes PCRE treat the pattern and the text as UTF-8." });
       const lines = ["<?php", "", `$pattern = ${literal};`, `$text = ${phpSingle(PLACEHOLDER)};`, ""];
       if (mode === "replace") lines.push(`$result = preg_replace($pattern, ${phpString(replacement)}, $text${global ? "" : ", 1"});`, "echo $result, PHP_EOL;");
-      else if (mode === "split") lines.push(`$parts = preg_split($pattern, $text${global ? (f.groupCount > 0 ? ", -1, PREG_SPLIT_DELIM_CAPTURE" : "") : f.groupCount > 0 ? ", 2, PREG_SPLIT_DELIM_CAPTURE" : ", 2"});`, "print_r($parts);");
+      else if (mode === "split") lines.push(`$parts = preg_split($pattern, $text${f.groupCount > 0 ? ", -1, PREG_SPLIT_DELIM_CAPTURE" : ""});`, "print_r($parts);");
       else if (mode === "list") lines.push(global ? "preg_match_all($pattern, $text, $matches);" : "preg_match($pattern, $text, $match);", global ? "$items = $matches[0];" : "$items = $match ? [$match[0]] : [];", "print_r($items);");
       else if (global) lines.push("preg_match_all($pattern, $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);", "foreach ($matches as $match) {", "    echo $match[0][1], ': ', $match[0][0], PHP_EOL;", "}");
       else lines.push("if (preg_match($pattern, $text, $match, PREG_OFFSET_CAPTURE)) {", "    echo $match[0][1], ': ', $match[0][0], PHP_EOL;", "}");
@@ -568,7 +568,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       const imports = ["import java.util.regex.Matcher;", "import java.util.regex.Pattern;"];
       if (mode === "replace") body.push("", `String result = pattern.matcher(text).${global ? "replaceAll" : "replaceFirst"}(${json(replacement)});`, "System.out.println(result);");
       else if (mode === "split") {
-        body.push("", `String[] parts = pattern.split(text${global ? ", -1" : ", 2"});`, "System.out.println(String.join(\" | \", parts));");
+        body.push("", `String[] parts = pattern.split(text, -1);`, "System.out.println(String.join(\" | \", parts));");
         if (f.groupCount > 0) notes.push({ level: "warning", text: "Java's split does not put captured groups into the result, as JavaScript's does." });
       } else if (mode === "list") {
         imports.unshift("import java.util.List;");
@@ -586,7 +586,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       const verbatim = /[\r\n]/.test(pattern) ? json(pattern) : `@"${pattern.replace(/"/g, '""')}"`;
       const lines = ["using System;", "using System.Text.RegularExpressions;", "", `var regex = new Regex(${verbatim}${opts.length ? `, ${opts.join(" | ")}` : ""});`, `string text = ${json(PLACEHOLDER)};`, ""];
       if (mode === "replace") lines.push(`string result = regex.Replace(text, ${json(replacement)}${global ? "" : ", 1"});`, "Console.WriteLine(result);");
-      else if (mode === "split") lines.push(`string[] parts = regex.Split(text${global ? "" : ", 2"});`, 'Console.WriteLine(string.Join(" | ", parts));');
+      else if (mode === "split") lines.push(`string[] parts = regex.Split(text);`, 'Console.WriteLine(string.Join(" | ", parts));');
       else if (mode === "list") {
         lines.splice(1, 0, "using System.Linq;");
         lines.push(`var items = regex.Matches(text)${global ? "" : ".Take(1)"}.Select(match => match.Value).ToList();`, 'Console.WriteLine(string.Join(", ", items));');
@@ -602,7 +602,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
         body.push(`result := re.ReplaceAllString(text, ${json(replacement)})`, "fmt.Println(result)");
         if (!global) notes.push({ level: "warning", text: "Go has no replace-first function: ReplaceAllString replaces every match. To replace only the first, use FindStringSubmatchIndex and Expand." });
       } else if (mode === "split") {
-        body.push(`parts := re.Split(text, ${global ? "-1" : "2"})`, "fmt.Println(parts)");
+        body.push(`parts := re.Split(text, -1)`, "fmt.Println(parts)");
         if (f.groupCount > 0) notes.push({ level: "warning", text: "Go's Split does not put captured groups into the result, as JavaScript's does." });
       } else if (mode === "list") body.push(`items := re.FindAllString(text, ${global ? "-1" : "1"})`, "fmt.Println(items)");
       else if (global) body.push("for _, loc := range re.FindAllStringSubmatchIndex(text, -1) {", "\tfmt.Println(loc[0], text[loc[0]:loc[1]])", "}");
@@ -614,7 +614,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       const body: string[] = [`let re = Regex::new(${rustRaw(source)}).unwrap();`, `let text = ${rustString(PLACEHOLDER)};`, ""];
       if (mode === "replace") body.push(`let result = re.${global ? "replace_all" : "replace"}(text, ${rustString(replacement)});`, 'println!("{result}");');
       else if (mode === "split") {
-        body.push(`let parts: Vec<&str> = re.${global ? "split(text)" : "splitn(text, 2)"}.collect();`, 'println!("{parts:?}");');
+        body.push(`let parts: Vec<&str> = re.split(text).collect();`, 'println!("{parts:?}");');
         if (f.groupCount > 0) notes.push({ level: "warning", text: "The regex crate's split does not put captured groups into the result, as JavaScript's does." });
       } else if (mode === "list") body.push(`let items: Vec<&str> = re.find_iter(text)${global ? "" : ".take(1)"}.map(|m| m.as_str()).collect();`, 'println!("{items:?}");');
       else if (global) body.push("for m in re.find_iter(text) {", '    println!("{}: {}", m.start(), m.as_str());', "}");

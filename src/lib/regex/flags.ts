@@ -12,7 +12,7 @@ export const FLAGS: FlagInfo[] = [
   { flag: "m", name: "multiline", summary: "^ and $ also match at the start and end of each line, not only of the whole text." },
   { flag: "s", name: "dot all", summary: "The dot (.) also matches line breaks." },
   { flag: "u", name: "unicode", summary: "Treat the pattern as Unicode code points: enables \\u{…} and \\p{…}, and makes invalid escapes an error." },
-  { flag: "v", name: "unicode sets", summary: "Everything u does, plus set operations in classes ([a-z--[aeiou]]) and string properties. Cannot be combined with u." },
+  { flag: "v", name: "unicode sets", summary: "Everything u does, plus set operations in classes ([[a-z]--[aeiou]]) and string properties. Cannot be combined with u." },
   { flag: "y", name: "sticky", summary: "A match must start exactly where the previous one ended (at lastIndex), with no skipping ahead." },
   { flag: "d", name: "indices", summary: "Record the start and end position of every capture group (match.indices). Does not change what matches." },
 ];
