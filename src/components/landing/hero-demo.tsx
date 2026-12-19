@@ -1,0 +1,81 @@
+import { runRegex } from "@/lib/regex/engine";
+import { explain, flattenExplain } from "@/lib/regex/explain";
+import { parse } from "@/lib/regex/parser";
+import { buildSegments } from "@/lib/regex/segments";
+import { groupColor, PatternCode } from "@/components/tool/pattern-code";
+
+const PATTERN = String.raw`(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})`;
+const FLAGS = "g";
+const TEXT = `Released 2024-02-29, patched 2024-03-15.
+Next review: 2025-01-07 (not 07/01/2025).`;
+
+/** A real result, computed at build time by the same library the tester uses. */
+export function HeroDemo() {
+  const result = runRegex({ pattern: PATTERN, flags: FLAGS, text: TEXT, mode: "match", replacement: "", template: "", tests: [] });
+  const matches = result.ok ? result.matches : [];
+  const names = result.ok ? result.groupNames : [];
+  const lines = flattenExplain(explain(parse(PATTERN, FLAGS), PATTERN, FLAGS)).filter((row) => row.depth <= 1);
+  const first = matches[0];
+
+  return (
+    <div className="overflow-hidden rounded-2xl border bg-card shadow-xl shadow-foreground/5" aria-label="Example: a date pattern tested in RegexLab">
+      <div className="flex items-center gap-2 border-b bg-muted/40 px-4 py-2.5">
+        <span className="size-2.5 rounded-full bg-fail/70" />
+        <span className="size-2.5 rounded-full bg-warn/70" />
+        <span className="size-2.5 rounded-full bg-pass/70" />
+        <span className="ml-2 font-mono text-xs text-muted-foreground">iso-date.regex</span>
+        <span className="ml-auto rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium tabular">{matches.length} matches</span>
+      </div>
+      <div className="space-y-3 p-4">
+        <div className="overflow-x-auto rounded-lg border bg-background px-3 py-2 text-[13px] whitespace-nowrap">
+          <span className="font-mono text-muted-foreground/60">/</span>
+          <PatternCode pattern={PATTERN} flags={FLAGS} />
+          <span className="font-mono text-muted-foreground/60">/</span>
+          <span className="font-mono font-bold text-brand-ink">{FLAGS}</span>
+        </div>
+        <pre className="editor-layer rounded-lg border bg-background px-3 py-2 !text-[13px]">
+          {buildSegments(TEXT.length, matches).map((s) => {
+            const piece = TEXT.slice(s.start, s.end);
+            if (s.match === -1) return piece;
+            return (
+              <span key={s.start} className={s.group === 0 ? `hl hl-${s.match % 2}` : "hl hl-g"} style={s.group === 0 ? undefined : groupColor(s.group)}>
+                {piece}
+              </span>
+            );
+          })}
+        </pre>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-lg border bg-background p-3">
+            <div className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Explanation</div>
+            <ul className="mt-2 space-y-1.5 text-[12.5px] leading-snug">
+              {lines.slice(0, 5).map(({ item, depth }) => (
+                <li key={item.key} style={{ marginLeft: `${depth * 0.75}rem` }}>
+                  <code className="mr-1.5 rounded bg-muted px-1 py-0.5 font-mono text-[11px]">{item.source.length > 16 ? `${item.source.slice(0, 15)}…` : item.source}</code>
+                  <span className="text-muted-foreground">{item.text}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+          {first && (
+            <div className="rounded-lg border bg-background p-3">
+              <div className="text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
+                Match 1 <span className="font-normal tabular">· {first.index}–{first.end}</span>
+              </div>
+              <div className="mt-2 rounded px-1.5 py-1 font-mono text-[13px] hl-0">{first.text}</div>
+              <dl className="mt-2 space-y-1">
+                {first.groups.map((g, i) => (
+                  <div key={i} className="flex items-baseline gap-2 text-[13px]">
+                    <dt className="group-chip rounded px-1.5 py-px font-mono text-[11px] font-semibold" style={groupColor(i + 1)}>
+                      {i + 1} <span className="font-normal">{names[i]}</span>
+                    </dt>
+                    <dd className="font-mono">{g?.text}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
