@@ -230,8 +230,8 @@ export const LIBRARY: LibraryEntry[] = [
     category: "Numbers and dates",
     summary: "Inserts a comma every three digits in whole numbers (Replace mode).",
     explanation:
-      "The pattern matches no characters at all: it finds positions. \\B rules out the start of a number, the lookahead requires groups of exactly three digits up to the end of the number, and the lookbehind skips digits after a decimal point. Each of those positions is replaced with a comma.",
-    pattern: "\\B(?<!\\.\\d*)(?=(?:\\d{3})+(?!\\d))",
+      "The pattern matches no characters at all: it finds positions. (?<=\\d) requires a digit before the position, which rules out the start of a number and a digit that follows a letter, the lookahead requires groups of exactly three digits up to the end of the number, and the lookbehind skips digits after a decimal point. Each of those positions is replaced with a comma.",
+    pattern: "(?<=\\d)(?<!\\.\\d*)(?=(?:\\d{3})+(?!\\d))",
     flags: "g",
     text: "Population: 8336817\nBudget: 1250000.5075\nSmall: 999\nLarge: 1234567890",
     tests: { match: ["8336817", "1250000.50", "1000"], none: ["999", "12", "0.123456"] },

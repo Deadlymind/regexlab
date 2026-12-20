@@ -190,6 +190,9 @@ function translatePattern(target: Target, input: CodegenInput, notes: CodeNote[]
         } else if (node.kind === "control" && v === 8) {
           // \b inside a class is a backspace in JavaScript.
           edits.push({ start: node.start, end: node.end, text: "\\x08" });
+        } else if (node.kind === "literal" && v === 91 && inClass && (target === "java" || target === "rust")) {
+          // JavaScript reads [ inside a class as a literal; here it would open a nested class.
+          edits.push({ start: node.start, end: node.end, text: "\\[" });
         } else if (node.kind === "identity" && /^[A-Za-z0-9]$/.test(String.fromCodePoint(v))) {
           // A legacy identity escape such as \q: other engines would read it as something else.
           edits.push({ start: node.start, end: node.end, text: String.fromCodePoint(v) });
@@ -457,7 +460,7 @@ function translateReplacement(target: Target, tokens: TemplateToken[], ast: Patt
         } else out += `\${${token.name}}`;
         break;
       case "match":
-        out += target === "python" ? "\\g<0>" : target === "csharp" ? "$&" : target === "java" || target === "php" ? "$0" : "${0}";
+        out += target === "python" ? "\\g<0>" : target === "csharp" ? "$&" : target === "java" ? "$0" : "${0}";
         break;
       case "before":
       case "after":

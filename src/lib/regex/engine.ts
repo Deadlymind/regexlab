@@ -164,7 +164,8 @@ export function runRegex(request: RunRequest): RunResult {
     const tokens = parseTemplate(unescapeTemplate(request.template), groupNames.length, hasNamed);
     let output = "";
     for (const match of matches) {
-      const named: Record<string, string | undefined> = {};
+      // No prototype: $<toString> must not print a built-in function.
+      const named: Record<string, string | undefined> = Object.create(null);
       groupNames.forEach((name, i) => {
         // With duplicate names in different alternatives, the one that took part wins.
         if (name !== undefined && (match.groups[i] !== null || !(name in named))) named[name] = match.groups[i]?.text;

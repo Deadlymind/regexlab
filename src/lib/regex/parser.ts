@@ -35,6 +35,8 @@ const CLASS_SET_PUNCTUATORS = "&-!#%,:;<=>@`~";
 const CLASS_SET_SYNTAX = "()[]{}/-|";
 const GROUP_NAME = /^[\p{ID_Start}$_][\p{ID_Continue}$\u200c\u200d]*$/u;
 const HEX = /^[0-9a-fA-F]+$/;
+/** Deeper nesting than this overflows the stack in the explanation, the diagram and the checks. */
+const MAX_DEPTH = 250;
 
 function isDigit(ch: string | undefined): boolean {
   return ch !== undefined && ch >= "0" && ch <= "9";
@@ -77,6 +79,10 @@ class Parser {
   private readonly groupCount: number;
   private readonly groups: GroupNode[] = [];
   private readonly backrefs: BackrefNode[] = [];
+  private depth = 0;
+  private nest(): void {
+    if (++this.depth > MAX_DEPTH) throw new RegexSyntaxError("Pattern is nested too deeply to analyse", 0, this.src.length);
+  }
 
   constructor(src: string, flags: string) {
     this.src = src;
@@ -254,6 +260,7 @@ class Parser {
 
   private parseGroup(): GroupNode {
     const start = this.pos;
+    this.nest();
     this.pos++;
     let kind: GroupKind = "capturing";
     let name: string | undefined;
@@ -323,6 +330,7 @@ class Parser {
     }
     this.pos++;
     group.end = this.pos;
+    this.depth--;
     return group;
   }
 
@@ -602,6 +610,7 @@ class Parser {
   /** A class written with the `v` flag: may nest, hold strings (`\q{…}`), and use `&&` and `--`. */
   private parseClassV(): ClassNode {
     const start = this.pos;
+    this.nest();
     this.pos++;
     let negate = false;
     if (this.src[this.pos] === "^") {
@@ -667,6 +676,7 @@ class Parser {
       const mixed = ops.find((op) => op.type === "class-op" && ops[0].type === "class-op" && op.op !== ops[0].op);
       if (mixed) throw new RegexSyntaxError("Invalid set operation: && and -- cannot be mixed in one class. Use a nested class to combine them", mixed.start, mixed.end);
     }
+    this.depth--;
     return { type: "class", negate, items, start, end: this.pos };
   }
 

@@ -152,7 +152,7 @@ describe("generateCode: replacement strings", () => {
   const pattern = "(?<q>['\"])(?<body>.*?)\\k<q>";
   it("translates group references into each engine's syntax", () => {
     expect(gen("python", pattern, "g", "replace", replacement).code).toContain('pattern.sub("<\\\\g<body>> \\\\g<1> \\\\g<0> $5\\n", text)');
-    expect(gen("php", pattern, "g", "replace", replacement).code).toContain('"<\\${2}> \\${1} \\$0 \\\\\\$5\\n"');
+    expect(gen("php", pattern, "g", "replace", replacement).code).toContain('"<\\${2}> \\${1} \\${0} \\\\\\$5\\n"');
     expect(gen("java", pattern, "g", "replace", replacement).code).toContain('replaceAll("<${body}> $1 $0 \\\\$5\\n")');
     expect(gen("csharp", pattern, "g", "replace", replacement).code).toContain('regex.Replace(text, "<${body}> ${1} $& $$5\\n")');
     expect(gen("go", pattern, "g", "replace", replacement).code).toContain('"<${body}> ${1} ${0} $$5\\n"');

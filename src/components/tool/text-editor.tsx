@@ -17,7 +17,8 @@ export function TextEditor({ matches }: { matches: MatchResult[] }) {
   const tooLong = text.length > HIGHLIGHT_LIMIT;
 
   const content = useMemo(() => {
-    if (tooLong) return null;
+    // One plain text node still gives the box its height, so long text stays scrollable.
+    if (tooLong) return text;
     return buildSegments(text.length, matches).map((s) => {
       const piece = text.slice(s.start, s.end);
       if (s.match === -1) return piece;
@@ -62,7 +63,6 @@ export function TextEditor({ matches }: { matches: MatchResult[] }) {
           id="test-text"
           aria-label="Test text"
           className="editor-layer p-3"
-          style={tooLong ? { color: "var(--foreground)" } : undefined}
           value={text}
           spellCheck={false}
           autoCapitalize="off"

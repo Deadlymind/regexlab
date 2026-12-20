@@ -310,7 +310,12 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
   } else if (top.length > 1 && (startsAnchored(top[0]) || endsAnchored(top[top.length - 1]))) {
     // ^\s+|\s+$ (the same thing at either end) is the trim idiom and is meant exactly as written.
     const bare = top.map((alt) => pattern.slice(alt.start, alt.end).replace(/^\^/, "").replace(/\$$/, ""));
+    // ^a|^b and a$|b$ anchor every alternative on the same side: that is meant as written.
+    const hasStart = startsAnchored(top[0]);
+    const hasEnd = endsAnchored(top[top.length - 1]);
+    const sameSide = (hasStart && !hasEnd && top.every(startsAnchored)) || (hasEnd && !hasStart && top.every(endsAnchored));
     const loose =
+      !sameSide &&
       new Set(bare).size > 1 && top.some((alt, i) => (i === 0 ? !endsAnchored(alt) : i === top.length - 1 ? !startsAnchored(alt) : !startsAnchored(alt) || !endsAnchored(alt)));
     if (loose) {
       add({
@@ -318,7 +323,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
         severity: "warning",
         title: "Anchors apply to one alternative only",
         detail: "| has the lowest precedence, so ^ belongs only to the first alternative and $ only to the last. The alternatives in between are not anchored at all.",
-        suggestion: `Group the alternatives: ^(?:${pattern.replace(/^\^/, "").replace(/\$$/, "")})$`,
+        suggestion: `Group the alternatives: ${hasStart ? "^" : ""}(?:${pattern.slice(hasStart ? 1 : 0, hasEnd ? pattern.length - 1 : pattern.length)})${hasEnd ? "$" : ""}`,
         start: ast.start,
         end: ast.end,
       });
