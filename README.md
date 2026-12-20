@@ -1,5 +1,7 @@
 # RegexLab
 
+**Live site: [regexlab.deadlymind.com](https://regexlab.deadlymind.com)**
+
 A free regular expression tester, explainer and pattern library that runs entirely in the browser. There is no backend, database, authentication or paid API: patterns are parsed, explained and matched on the user's device, and matching runs in a Web Worker.
 
 RegexLab uses the **JavaScript (ECMAScript) flavour**. Matching is done by the browser's own `RegExp` engine, so what the tester shows is what JavaScript and TypeScript code will do.
