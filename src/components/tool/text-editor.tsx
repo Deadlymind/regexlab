@@ -59,7 +59,7 @@ export function TextEditor({ matches }: { matches: MatchResult[] }) {
           {content}
           {"\n"}
         </pre>
-        <textarea
+        <textarea dir="ltr"
           id="test-text"
           aria-label="Test text"
           className="editor-layer p-3"

@@ -31,7 +31,7 @@ function ExampleText({ example }: { example: NonNullable<CheatEntry["example"]> 
     last = end;
   });
   out.push(example.text.slice(last));
-  return <span className="font-mono whitespace-pre-wrap">{out}</span>;
+  return <span translate="no" dir="ltr" className="font-mono whitespace-pre-wrap">{out}</span>;
 }
 
 interface Props {
@@ -62,7 +62,7 @@ export function CheatsheetBrowser({ onInsert, wide = false }: Props) {
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
         {count} entr{count === 1 ? "y" : "ies"}
       </p>
-      {count === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Nothing matches “{query}”.</p>}
+      {count === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Nothing matches “<bdi translate="no">{query}</bdi>”.</p>}
       <div className={cn("mt-2", wide && "gap-x-8 lg:columns-2")}>
         {sections.map((section) => (
           <section key={section.id} id={section.id} className="mb-6 break-inside-avoid-column scroll-mt-20 pt-2">

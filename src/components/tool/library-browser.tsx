@@ -38,7 +38,7 @@ export function LibraryBrowser({ onPick, wide = false }: Props) {
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
         {entries.length} pattern{entries.length === 1 ? "" : "s"}
       </p>
-      {entries.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">No pattern matches “{query}”.</p>}
+      {entries.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">No pattern matches “<bdi translate="no">{query}</bdi>”.</p>}
       {categories.map((category) => (
         <section key={category} className="mt-6">
           <h2 className="font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">{category}</h2>

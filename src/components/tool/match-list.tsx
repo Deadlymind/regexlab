@@ -76,7 +76,7 @@ export function MatchList({ matches, groupNames, truncated }: Props) {
                   <div key={gi} className="flex items-baseline gap-2 text-[13px]">
                     <dt className="group-chip shrink-0 rounded px-1.5 py-px font-mono text-[11px] font-semibold" style={groupColor(gi + 1)}>
                       {gi + 1}
-                      {groupNames[gi] !== undefined && <span className="font-normal"> {groupNames[gi]}</span>}
+                      {groupNames[gi] !== undefined && <span translate="no" className="font-normal"> {groupNames[gi]}</span>}
                     </dt>
                     <dd className="min-w-0 flex-1">
                       {g === null ? (

@@ -66,9 +66,9 @@ export function HeroDemo() {
                 {first.groups.map((g, i) => (
                   <div key={i} className="flex items-baseline gap-2 text-[13px]">
                     <dt className="group-chip rounded px-1.5 py-px font-mono text-[11px] font-semibold" style={groupColor(i + 1)}>
-                      {i + 1} <span className="font-normal">{names[i]}</span>
+                      {i + 1} <span translate="no" className="font-normal">{names[i]}</span>
                     </dt>
-                    <dd className="font-mono">{g?.text}</dd>
+                    <dd translate="no" className="font-mono">{g?.text}</dd>
                   </div>
                 ))}
               </dl>

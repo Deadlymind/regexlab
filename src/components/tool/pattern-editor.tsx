@@ -79,7 +79,7 @@ export function PatternEditor({ items, error }: Props) {
             {chars}
             {"\n"}
           </pre>
-          <textarea
+          <textarea dir="ltr"
             id="pattern"
             aria-label="Regular expression"
             aria-describedby="pattern-hint"

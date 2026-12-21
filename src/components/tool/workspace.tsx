@@ -351,7 +351,7 @@ export function Workspace() {
                     <DialogContent className="max-h-[92vh] w-[96vw] max-w-[96vw] grid-cols-[minmax(0,1fr)] overflow-y-auto sm:max-w-[min(96vw,90rem)]">
                       <DialogHeader>
                         <DialogTitle>Railroad diagram</DialogTitle>
-                        <DialogDescription className="font-mono break-all">
+                        <DialogDescription translate="no" dir="ltr" className="font-mono break-all">
                           /{pattern}/{flags}
                         </DialogDescription>
                       </DialogHeader>
