@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n";
 import type { LabState, Mode } from "./state";
 import { EMPTY_STATE, makeTests } from "./state";
 
@@ -426,10 +427,10 @@ export function findLibraryEntry(id: string): LibraryEntry | undefined {
 
 /** Entries whose title, summary, category or pattern contain every word of the query. */
 export function searchLibrary(query: string): LibraryEntry[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = query.toLocaleLowerCase(locale()).split(/\s+/).filter(Boolean);
   if (words.length === 0) return LIBRARY;
   return LIBRARY.filter((e) => {
-    const haystack = `${e.title} ${e.summary} ${e.category} ${e.pattern}`.toLowerCase();
+    const haystack = `${e.title} ${e.summary} ${e.category} ${e.pattern} ${t(e.title)} ${t(e.summary)} ${t(e.category)} ${t(e.explanation)}`.toLocaleLowerCase(locale());
     return words.every((w) => haystack.includes(w));
   });
 }

@@ -1,3 +1,4 @@
+import { t, locale } from "../../i18n";
 import type {
   AlternativeNode,
   AnchorNode,
@@ -101,7 +102,7 @@ class Parser {
     const names = new Set(this.groups.map((g) => g.name).filter((n): n is string => n !== undefined));
     for (const ref of this.backrefs) {
       if (typeof ref.ref === "string" && !names.has(ref.ref)) {
-        throw new RegexSyntaxError(`Invalid named reference: no group is called "${ref.ref}"`, ref.start, ref.end);
+        throw new RegexSyntaxError(t('Invalid named reference: no group is called "{name}"', { name: ref.ref }), ref.start, ref.end);
       }
     }
     return { type: "pattern", start: 0, end: this.src.length, body, groups: this.groups };
@@ -244,7 +245,7 @@ class Parser {
       this.pos++;
     }
     if (min > max) {
-      throw new RegexSyntaxError(`Numbers out of order in quantifier: ${min} is greater than ${max}`, qStart, this.pos);
+      throw new RegexSyntaxError(t("Numbers out of order in quantifier: {min} is greater than {max}", { min, max }), qStart, this.pos);
     }
     return {
       type: "quantified",
@@ -292,7 +293,7 @@ class Parser {
         name = this.src.slice(nameStart, close);
         if (!GROUP_NAME.test(name)) {
           throw new RegexSyntaxError(
-            `Invalid capture group name "${name}": use letters, digits, _ or $, and do not start with a digit`,
+            t('Invalid capture group name "{name}": use letters, digits, _ or $, and do not start with a digit', { name }),
             nameStart,
             Math.max(close, nameStart + 1),
           );
@@ -367,7 +368,7 @@ class Parser {
     }
     const name = this.src.slice(start + 3, close);
     if (!GROUP_NAME.test(name)) {
-      throw new RegexSyntaxError(`Invalid named reference: "${name}" is not a valid group name`, start, close + 1);
+      throw new RegexSyntaxError(t('Invalid named reference: "{name}" is not a valid group name', { name }), start, close + 1);
     }
     this.pos = close + 1;
     const node: BackrefNode = { type: "backref", ref: name, start, end: this.pos };
@@ -390,7 +391,7 @@ class Parser {
       const property = close === -1 ? "" : this.src.slice(start + 3, close);
       if (!/^[A-Za-z0-9_]+(?:=[A-Za-z0-9_]+)?$/.test(property)) {
         throw new RegexSyntaxError(
-          `Invalid property name: a Unicode property escape is written \\${c}{Name} or \\${c}{Name=Value}`,
+          t("Invalid property name: a Unicode property escape is written {simple} or {pair}", { simple: `\\${c}{Name}`, pair: `\\${c}{Name=Value}` }),
           start,
           close === -1 ? start + 2 : close + 1,
         );
@@ -416,7 +417,7 @@ class Parser {
       if (this.unicode || n <= this.groupCount) {
         if (n > this.groupCount) {
           throw new RegexSyntaxError(
-            `Invalid reference: \\${n} points at group ${n}, but the pattern has ${this.groupCount === 0 ? "no capturing groups" : `only ${this.groupCount}`}`,
+            locale() === "en" ? `Invalid reference: \\${n} points at group ${n}, but the pattern has ${this.groupCount === 0 ? "no capturing groups" : `only ${this.groupCount}`}` : t("Invalid reference {ref}. Capturing groups: {count}", { ref: `\\${n}`, count: this.groupCount }),
             start,
             end,
           );
@@ -519,7 +520,7 @@ class Parser {
             SYNTAX_CHARS.includes(c) || (inClass && c === "-") || (inClass && this.unicodeSets && CLASS_SET_PUNCTUATORS.includes(c));
           if (!allowed) {
             throw new RegexSyntaxError(
-              `Invalid escape: \\${String.fromCodePoint(value)} has no meaning with the u or v flag. Remove the backslash to match the character itself`,
+              t("Invalid escape: {escape} has no meaning with the u or v flag. Remove the backslash to match the character itself", { escape: "\\" + String.fromCodePoint(value) }),
               start,
               start + length,
             );
@@ -584,7 +585,7 @@ class Parser {
         if (item.type === "char" && to.type === "char") {
           if (item.value > to.value) {
             throw new RegexSyntaxError(
-              `Range out of order in character class: ${this.src.slice(item.start, to.end)} runs backwards`,
+              t("Range out of order in character class: {range} runs backwards", { range: this.src.slice(item.start, to.end) }),
               item.start,
               to.end,
             );
@@ -631,7 +632,7 @@ class Parser {
         const op = this.src.slice(this.pos, this.pos + 2) as "&&" | "--";
         const last = items[items.length - 1];
         if (!last || last.type === "class-op") {
-          throw new RegexSyntaxError(`Invalid set operation: ${op} needs a class or character on both sides`, this.pos, this.pos + 2);
+          throw new RegexSyntaxError(t("Invalid set operation: {op} needs a class or character on both sides", { op: op }), this.pos, this.pos + 2);
         }
         items.push({ type: "class-op", op, start: this.pos, end: this.pos + 2 });
         this.pos += 2;
@@ -656,7 +657,7 @@ class Parser {
           throw new RegexSyntaxError("Invalid character class: a range cannot start or end with a class such as \\d", item.start, to.end);
         }
         if (item.value > to.value) {
-          throw new RegexSyntaxError(`Range out of order in character class: ${this.src.slice(item.start, to.end)} runs backwards`, item.start, to.end);
+          throw new RegexSyntaxError(t("Range out of order in character class: {range} runs backwards", { range: this.src.slice(item.start, to.end) }), item.start, to.end);
         }
         items.push({ type: "range", from: item, to, start: item.start, end: to.end });
       } else {
@@ -672,7 +673,7 @@ class Parser {
         if (expectOp !== (item.type === "class-op") || item.type === "range") throw new RegexSyntaxError(shape, item.start, item.end);
       });
       const last = items[items.length - 1];
-      if (last.type === "class-op") throw new RegexSyntaxError(`Invalid set operation: ${last.op} needs a class or character on both sides`, last.start, last.end);
+      if (last.type === "class-op") throw new RegexSyntaxError(t("Invalid set operation: {op} needs a class or character on both sides", { op: last.op }), last.start, last.end);
       const mixed = ops.find((op) => op.type === "class-op" && ops[0].type === "class-op" && op.op !== ops[0].op);
       if (mixed) throw new RegexSyntaxError("Invalid set operation: && and -- cannot be mixed in one class. Use a nested class to combine them", mixed.start, mixed.end);
     }
@@ -683,7 +684,7 @@ class Parser {
   private parseClassAtomV(): CharNode | SetNode {
     const c = this.src[this.pos];
     if (c !== "\\" && CLASS_SET_SYNTAX.includes(c)) {
-      throw new RegexSyntaxError(`Invalid character in character class: with the v flag, ${c} must be escaped as \\${c}`, this.pos);
+      throw new RegexSyntaxError(t("Invalid character in character class: with the v flag, {char} must be escaped as {escape}", { char: c, escape: "\\" + c }), this.pos);
     }
     return this.parseClassAtom();
   }

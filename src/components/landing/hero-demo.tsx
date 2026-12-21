@@ -1,3 +1,7 @@
+"use client";
+
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { runRegex } from "@/lib/regex/engine";
 import { explain, flattenExplain } from "@/lib/regex/explain";
 import { parse } from "@/lib/regex/parser";
@@ -6,12 +10,14 @@ import { groupColor, PatternCode } from "@/components/tool/pattern-code";
 
 const PATTERN = String.raw`(?<year>\d{4})-(?<month>\d{2})-(?<day>\d{2})`;
 const FLAGS = "g";
-const TEXT = `Released 2024-02-29, patched 2024-03-15.
-Next review: 2025-01-07 (not 07/01/2025).`;
-
-/** A real result, computed at build time by the same library the tester uses. */
+/** Re-run the real example on the translated text to keep all offsets accurate. */
 export function HeroDemo() {
-  const result = runRegex({ pattern: PATTERN, flags: FLAGS, text: TEXT, mode: "match", replacement: "", template: "", tests: [] });
+  useLocale();
+  const text = [
+    t("Released {release}, patched {patch}.", { release: "2024-02-29", patch: "2024-03-15" }),
+    t("Next review: {date} (not {other}).", { date: "2025-01-07", other: "07/01/2025" }),
+  ].join("\n");
+  const result = runRegex({ pattern: PATTERN, flags: FLAGS, text, mode: "match", replacement: "", template: "", tests: [] });
   const matches = result.ok ? result.matches : [];
   const names = result.ok ? result.groupNames : [];
   const lines = flattenExplain(explain(parse(PATTERN, FLAGS), PATTERN, FLAGS)).filter((row) => row.depth <= 1);
@@ -24,18 +30,18 @@ export function HeroDemo() {
         <span className="size-2.5 rounded-full bg-warn/70" />
         <span className="size-2.5 rounded-full bg-pass/70" />
         <span className="ml-2 font-mono text-xs text-muted-foreground">iso-date.regex</span>
-        <span className="ml-auto rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium tabular">{matches.length} matches</span>
+        <span className="ml-auto rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium tabular"><span translate="no">{plural(matches.length, "{count} match", "{count} matches")}</span></span>
       </div>
       <div className="space-y-3 p-4">
-        <div className="overflow-x-auto rounded-lg border bg-background px-3 py-2 text-[13px] whitespace-nowrap">
+        <div dir="ltr" className="overflow-x-auto rounded-lg border bg-background px-3 py-2 text-[13px] whitespace-nowrap">
           <span className="font-mono text-muted-foreground/60">/</span>
           <PatternCode pattern={PATTERN} flags={FLAGS} />
           <span className="font-mono text-muted-foreground/60">/</span>
           <span className="font-mono font-bold text-brand-ink">{FLAGS}</span>
         </div>
-        <pre className="editor-layer rounded-lg border bg-background px-3 py-2 !text-[13px]">
-          {buildSegments(TEXT.length, matches).map((s) => {
-            const piece = TEXT.slice(s.start, s.end);
+        <pre style={{ direction: "inherit" }} className="editor-layer rounded-lg border bg-background px-3 py-2 !text-[13px]">
+          {buildSegments(text.length, matches).map((s) => {
+            const piece = text.slice(s.start, s.end);
             if (s.match === -1) return piece;
             return (
               <span key={s.start} className={s.group === 0 ? `hl hl-${s.match % 2}` : "hl hl-g"} style={s.group === 0 ? undefined : groupColor(s.group)}>
@@ -51,7 +57,7 @@ export function HeroDemo() {
               {lines.slice(0, 5).map(({ item, depth }) => (
                 <li key={item.key} style={{ marginLeft: `${depth * 0.75}rem` }}>
                   <code className="mr-1.5 rounded bg-muted px-1 py-0.5 font-mono text-[11px]">{item.source.length > 16 ? `${item.source.slice(0, 15)}…` : item.source}</code>
-                  <span className="text-muted-foreground">{item.text}</span>
+                  <span translate="no" className="text-muted-foreground">{item.text}</span>
                 </li>
               ))}
             </ul>

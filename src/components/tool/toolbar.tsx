@@ -4,7 +4,8 @@ import { useState } from "react";
 import { BookOpen, Bookmark, Eraser, FolderOpen, Link2, Redo2, ScrollText, Trash2, Undo2 } from "lucide-react";
 import { toast } from "sonner";
 import { canRedo, canUndo } from "@/lib/regex/history";
-import { libraryState } from "@/lib/regex/library";
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { encodeShare } from "@/lib/regex/share";
 import { EMPTY_STATE } from "@/lib/regex/state";
 import { Button } from "@/components/ui/button";
@@ -26,9 +27,9 @@ function SaveDialog() {
   const [name, setName] = useState("");
 
   const save = () => {
-    const label = name.trim() || pattern.slice(0, 40) || "Untitled pattern";
+    const label = name.trim() || pattern.slice(0, 40) || t("Untitled pattern");
     if (lab.save(label)) {
-      toast.success(`Saved “${label}” in this browser`);
+      toast.success(<span translate="no">{t("Saved “{name}” in this browser", { name: label })}</span>);
       setOpen(false);
       setName("");
     } else {
@@ -71,6 +72,7 @@ function SaveDialog() {
 }
 
 function ShareDialog() {
+  const lang = useLocale();
   const [open, setOpen] = useState(false);
   const [url, setUrl] = useState("");
 
@@ -98,9 +100,9 @@ function ShareDialog() {
             unpacks it in their own browser.
           </DialogDescription>
         </DialogHeader>
-        <Input readOnly value={url} aria-label="Share link" className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+        <Input dir="ltr" readOnly value={url} aria-label="Share link" className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
         <p className="text-xs text-muted-foreground">
-          {url.length.toLocaleString("en")} characters.
+          <span translate="no">{lang === "en" ? url.length.toLocaleString(lang) + " characters." : plural(url.length, "{count} char", "{count} chars")}</span>
           {url.length > 8000 && " This is a long link: some chat and email apps cut long links short. Trim the test text if it does not open correctly."}
         </p>
         <DialogFooter>
@@ -112,6 +114,7 @@ function ShareDialog() {
 }
 
 function SavedSheet() {
+  const lang = useLocale();
   const saved = useLab((s) => s.saved);
   const [open, setOpen] = useState(false);
   return (
@@ -149,10 +152,10 @@ function SavedSheet() {
                     <Button
                       variant="ghost"
                       size="icon-sm"
-                      aria-label={`Delete ${item.name}`}
+                      aria-label={t("Delete {name}", { name: item.name })}
                       onClick={() => {
                         lab.removeSaved(item.id);
-                        toast.success(`Deleted “${item.name}”`);
+                        toast.success(<span translate="no">{t("Deleted “{name}”", { name: item.name })}</span>);
                       }}
                     >
                       <Trash2 />
@@ -164,8 +167,8 @@ function SavedSheet() {
                   </div>
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
-                      {item.savedAt > 0 ? new Date(item.savedAt).toLocaleDateString(undefined, { year: "numeric", month: "short", day: "numeric" }) : ""}
-                      {item.state.tests.length > 0 && ` · ${item.state.tests.length} tests`}
+                      {item.savedAt > 0 ? new Date(item.savedAt).toLocaleDateString(lang, { year: "numeric", month: "short", day: "numeric" }) : ""}
+                      {item.state.tests.length > 0 && <span translate="no"> · {plural(item.state.tests.length, "{count} test", "{count} tests")}</span>}
                     </span>
                     <Button
                       size="sm"
@@ -173,7 +176,7 @@ function SavedSheet() {
                       onClick={() => {
                         lab.load(item.state);
                         setOpen(false);
-                        toast.success(`Loaded “${item.name}”`);
+                        toast.success(<span translate="no">{t("Loaded “{name}”", { name: item.name })}</span>);
                       }}
                     >
                       Load
@@ -206,7 +209,7 @@ function LibrarySheet() {
         <div className="flex-1 overflow-y-auto px-4 pb-6">
           <LibraryBrowser
             onPick={(entry) => {
-              lab.load(libraryState(entry));
+              lab.loadExample(entry);
               setOpen(false);
               toast.success(`Loaded “${entry.title}”`);
             }}

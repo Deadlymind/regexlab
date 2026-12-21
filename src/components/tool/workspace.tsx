@@ -1,16 +1,18 @@
 "use client";
 
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CircleAlert, LoaderCircle, Maximize2, TimerOff } from "lucide-react";
 import { toast } from "sonner";
 import { explain } from "@/lib/regex/explain";
-import { findLibraryEntry, libraryState } from "@/lib/regex/library";
+import { findLibraryEntry } from "@/lib/regex/library";
 import { lint } from "@/lib/regex/lint";
 import { tryParse } from "@/lib/regex/parser";
 import { buildDiagram } from "@/lib/regex/railroad";
 import { RegexRunner } from "@/lib/regex/runner";
-import { MODES, sameState, type Mode } from "@/lib/regex/state";
+import { MODES, type Mode } from "@/lib/regex/state";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -43,11 +45,12 @@ function ExampleLoader() {
     lab.init();
     const entry = findLibraryEntry(example);
     if (entry) {
-      const next = libraryState(entry);
-      if (!sameState(next, lab.get().history.present)) lab.load(next);
+      lab.loadExample(entry);
       toast.success(`Loaded “${entry.title}” from the library`);
     }
-    window.history.replaceState(null, "", window.location.pathname + window.location.hash);
+    const url = new URL(window.location.href);
+    url.searchParams.delete("example");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
   }, [example]);
   return null;
 }
@@ -70,6 +73,7 @@ function Empty({ children }: { children: React.ReactNode }) {
 }
 
 export function Workspace() {
+  const lang = useLocale();
   const ready = useLab((s) => s.ready);
   const present = useLab((s) => s.history.present);
   const rawOutcome = useLab((s) => s.outcome);
@@ -129,10 +133,15 @@ export function Workspace() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  const parsed = useMemo(() => tryParse(pattern, flags), [pattern, flags]);
+  // Recompute generated prose and SVG layout even when the expression is unchanged.
+  useEffect(() => {
+    if (ready) lab.refreshExamples();
+  }, [lang, ready]);
+
+  const parsed = useMemo(() => tryParse(pattern, flags), [pattern, flags, lang]);
   const ast = parsed.ok ? parsed.ast : null;
-  const items = useMemo(() => (ast ? explain(ast, pattern, flags) : []), [ast, pattern, flags]);
-  const diagram = useMemo(() => (ast && pattern !== "" ? buildDiagram(ast, flags) : null), [ast, pattern, flags]);
+  const items = useMemo(() => (ast ? explain(ast, pattern, flags) : []), [ast, pattern, flags, lang]);
+  const diagram = useMemo(() => (ast && pattern !== "" ? buildDiagram(ast, flags) : null), [ast, pattern, flags, lang]);
 
   const outcome = pattern === "" ? null : rawOutcome;
   const result = outcome && outcome.ok ? outcome : null;
@@ -144,7 +153,7 @@ export function Workspace() {
     const expectNone = new Set(tests.filter((t) => t.expect === "none").map((t) => t.id));
     return result.tests.filter((r) => expectNone.has(r.id) && r.matched && !r.whole).length;
   }, [result, tests]);
-  const warnings = useMemo(() => (ast && pattern !== "" ? lint(ast, pattern, flags, { text, partialTestMatches }) : []), [ast, pattern, flags, text, partialTestMatches]);
+  const warnings = useMemo(() => (ast && pattern !== "" ? lint(ast, pattern, flags, { text, partialTestMatches }) : []), [ast, pattern, flags, text, partialTestMatches, lang]);
 
   if (!ready) {
     return (
@@ -181,14 +190,14 @@ export function Workspace() {
           <p role="alert" className="mt-2 flex gap-2 rounded-lg border border-fail/40 bg-fail/8 px-3 py-2 text-[13px] leading-snug">
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-fail" aria-hidden="true" />
             <span>
-              <span className="font-medium">Invalid pattern</span> at position {error.index + 1}
+              <span className="font-medium">Invalid pattern</span> <span translate="no">{t("at position {n}", { n: error.index + 1 })}</span>
               {error.index < pattern.length && (
                 <>
                   {" "}
                   (<code className="font-mono">{pattern.slice(error.index, Math.max(error.end, error.index + 1)).slice(0, 12)}</code>)
                 </>
               )}
-              : {error.message}
+              : <span translate="no">{t(error.message)}</span>
             </span>
           </p>
         ) : (
@@ -196,7 +205,7 @@ export function Workspace() {
             <p role="alert" className="mt-2 flex gap-2 rounded-lg border border-fail/40 bg-fail/8 px-3 py-2 text-[13px] leading-snug">
               <CircleAlert className="mt-0.5 size-4 shrink-0 text-fail" aria-hidden="true" />
               <span>
-                <span className="font-medium">Your browser rejected the pattern:</span> {engineError}
+                <span className="font-medium">Your browser rejected the pattern:</span> <span translate="no">{t(engineError)}</span>
               </span>
             </p>
           )
@@ -214,7 +223,7 @@ export function Workspace() {
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)]">
         <section aria-label="Test text" className="min-w-0 rounded-xl border bg-card p-3 sm:p-4">
           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2">
-            <div role="group" aria-label="Mode" className="inline-flex rounded-lg bg-muted p-[3px]">
+            <div role="group" aria-label="Mode" className="inline-flex max-w-full flex-wrap rounded-lg bg-muted p-[3px]">
               {MODES.map((m) => (
                 <button
                   key={m}
@@ -240,9 +249,10 @@ export function Workspace() {
                 "No pattern yet"
               ) : result ? (
                 <>
-                  <span className="font-medium text-foreground tabular">
-                    {matches.length.toLocaleString("en")}
-                    {result.truncated && "+"} match{matches.length === 1 ? "" : "es"}
+                  <span translate="no" className="font-medium text-foreground tabular">
+                    {result.truncated
+                      ? t("{count}+ matches", { count: matches.length.toLocaleString(lang) })
+                      : plural(matches.length, "{count} match", "{count} matches")}
                   </span>
                   <span className="tabular">{result.elapsed < 1 ? "under 1 ms" : `${Math.round(result.elapsed)} ms`}</span>
                 </>
@@ -265,7 +275,7 @@ export function Workspace() {
             <div role="alert" className="mt-3 rounded-lg border border-fail/40 bg-fail/8 p-3 text-[13px] leading-relaxed">
               <p className="flex items-center gap-2 font-heading text-sm font-semibold">
                 <TimerOff className="size-4 text-fail" aria-hidden="true" />
-                Matching was stopped after {timedOut.limit / 1000} seconds
+                <span translate="no">{t("Matching was stopped after {seconds} seconds", { seconds: timedOut.limit / 1000 })}</span>
               </p>
               <p className="mt-1.5">
                 The search runs in a background worker, so the page stayed usable and the worker was shut down. This pattern is very slow on this text, almost

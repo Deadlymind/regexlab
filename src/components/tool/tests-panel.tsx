@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Check, CircleDashed, Plus, Trash2, X } from "lucide-react";
 import type { TestResult } from "@/lib/regex/engine";
@@ -10,6 +12,7 @@ import { lab, useLab } from "./store";
 
 /** Unit tests for the pattern: lines that must match and lines that must not. */
 export function TestsPanel({ results }: { results: TestResult[] | null }) {
+  useLocale();
   const tests = useLab((s) => s.history.present.tests);
   const root = useRef<HTMLDivElement>(null);
   const byId = new Map(results?.map((r) => [r.id, r]));
@@ -61,14 +64,11 @@ export function TestsPanel({ results }: { results: TestResult[] | null }) {
           {tests.length === 0 ? (
             <span className="text-muted-foreground">No tests yet.</span>
           ) : results === null ? (
-            <span className="text-muted-foreground">{tests.length} tests, not run</span>
+            <span className="text-muted-foreground"><span translate="no">{t("{count} tests, not run", { count: tests.length })}</span></span>
           ) : (
-            <>
-              <span className={cn("font-semibold tabular", passed === tests.length ? "text-pass" : "text-fail")}>
-                {passed} of {tests.length}
-              </span>{" "}
-              passing
-            </>
+            <span translate="no" className={cn("font-semibold tabular", passed === tests.length ? "text-pass" : "text-fail")}>
+              {t("{passed} of {total} passing", { passed, total: tests.length })}
+            </span>
           )}
         </p>
         <Button variant="outline" size="sm" onClick={() => add("match")}>
@@ -92,10 +92,10 @@ export function TestsPanel({ results }: { results: TestResult[] | null }) {
                 type="button"
                 onClick={() => update(tests.map((t) => (t.id === test.id ? { ...t, expect: t.expect === "match" ? "none" : "match" } : t)))}
                 className={cn(
-                  "h-8 w-[5.4rem] shrink-0 rounded-md border px-1.5 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
+                  "min-h-8 w-[clamp(5.4rem,26%,9rem)] whitespace-normal break-words shrink-0 rounded-md border px-1.5 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
                   test.expect === "match" ? "border-pass/40 bg-pass/10 text-pass" : "border-fail/40 bg-fail/10 text-fail",
                 )}
-                aria-label={`Test ${i + 1} expects ${test.expect === "match" ? "a match" : "no match"}. Press to switch.`}
+                aria-label={t(test.expect === "match" ? "Test {n} expects a match. Press to switch." : "Test {n} expects no match. Press to switch.", { n: i + 1 })}
                 title="Switch between “must match” and “must not match”"
               >
                 {test.expect === "match" ? "match" : "no match"}
@@ -109,7 +109,7 @@ export function TestsPanel({ results }: { results: TestResult[] | null }) {
                 spellCheck={false}
                 autoCapitalize="off"
                 autoCorrect="off"
-                aria-label={`Test ${i + 1} text`}
+                aria-label={t("Test {n} text", { n: i + 1 })}
                 placeholder={test.expect === "match" ? "a line that must match" : "a line that must not match"}
                 className={cn(
                   "h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-[13px] outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30",
@@ -139,7 +139,7 @@ export function TestsPanel({ results }: { results: TestResult[] | null }) {
               >
                 {status === "pass" ? <Check className="size-4" /> : status === "fail" ? <X className="size-4" /> : <CircleDashed className="size-4" />}
               </span>
-              <Button variant="ghost" size="icon-sm" aria-label={`Delete test ${i + 1}`} onClick={() => update(tests.filter((t) => t.id !== test.id))}>
+              <Button variant="ghost" size="icon-sm" aria-label={t("Delete test {n}", { n: i + 1 })} onClick={() => update(tests.filter((t) => t.id !== test.id))}>
                 <Trash2 />
               </Button>
             </li>

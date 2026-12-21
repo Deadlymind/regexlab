@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useMemo, useState } from "react";
 import { CircleAlert, Info, TriangleAlert } from "lucide-react";
 import type { PatternNode } from "@/lib/regex/ast";
@@ -14,13 +16,14 @@ const TONE = { error: "text-fail", warning: "text-warn", info: "text-muted-foreg
 
 /** The pattern as a snippet for another language, with notes on what does not carry over. */
 export function CodePanel({ ast }: { ast: PatternNode | null }) {
+  const lang = useLocale();
   const pattern = useLab((s) => s.history.present.pattern);
   const flags = useLab((s) => s.history.present.flags);
   const mode = useLab((s) => s.history.present.mode);
   const replacement = useLab((s) => s.history.present.replacement);
   const [language, setLanguage] = useState<LanguageId>("javascript");
 
-  const snippet = useMemo(() => generateCode(language, { pattern, flags, ast, mode, replacement }), [language, pattern, flags, ast, mode, replacement]);
+  const snippet = useMemo(() => generateCode(language, { pattern, flags, ast, mode, replacement }), [language, pattern, flags, ast, mode, replacement, lang]);
   const info = LANGUAGES.find((l) => l.id === language)!;
 
   return (
@@ -38,7 +41,7 @@ export function CodePanel({ ast }: { ast: PatternNode | null }) {
             ))}
           </SelectContent>
         </Select>
-        <span className="mr-auto text-xs text-muted-foreground">{info.engine}</span>
+        <span className="mr-auto text-xs text-muted-foreground">{t(info.engine)}</span>
         <CopyButton text={snippet.code} what={`${info.label} code copied`} />
       </div>
       <pre className="mt-3 max-h-96 overflow-auto rounded-lg border bg-background p-3 font-mono text-[12.5px] leading-relaxed" tabIndex={0}>
@@ -53,14 +56,14 @@ export function CodePanel({ ast }: { ast: PatternNode | null }) {
                 <Icon className={cn("mt-0.5 size-4 shrink-0", TONE[note.level])} aria-hidden="true" />
                 <span>
                   {note.level === "error" && <strong className="font-semibold text-fail">Not portable. </strong>}
-                  {note.text}
+                  <span translate="no">{t(note.text)}</span>
                 </span>
               </li>
             );
           })}
         </ul>
       ) : (
-        <p className="mt-3 text-[13px] text-muted-foreground">Nothing in this pattern needs translating for {info.label}.</p>
+        <p className="mt-3 text-[13px] text-muted-foreground"><span translate="no">{t(`Nothing in this pattern needs translating for ${info.label}.`)}</span></p>
       )}
       <p className="mt-3 text-xs text-muted-foreground">
         The snippet follows the current mode ({mode}) and flags. It is generated from JavaScript syntax: run your own tests in the target language before relying on

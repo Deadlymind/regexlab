@@ -57,7 +57,7 @@ export function RailroadDiagram({ diagram }: { diagram: Diagram }) {
 
   return (
     <div className="overflow-x-auto rounded-lg border bg-background">
-      <svg
+      <svg direction="ltr"
         className="rr mx-auto block"
         width={diagram.width}
         height={diagram.height}

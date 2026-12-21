@@ -1,5 +1,8 @@
 "use client";
 
+import { referenceText } from "@/lib/regex/samples";
+import { plural } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useState, type ReactNode } from "react";
 import { Plus, Search } from "lucide-react";
 import { searchCheatsheet, type CheatEntry } from "@/lib/regex/cheatsheet";
@@ -10,10 +13,11 @@ import { PatternCode } from "./pattern-code";
 
 /** The example text with the parts the example pattern matches marked. */
 function ExampleText({ example }: { example: NonNullable<CheatEntry["example"]> }) {
+  const text = referenceText(example.text);
   const ranges: [number, number][] = [];
   try {
     const re = new RegExp(example.pattern, /\\p\{/.test(example.pattern) ? "gu" : "g");
-    for (const m of example.text.matchAll(re)) {
+    for (const m of text.matchAll(re)) {
       if (m[0] !== "") ranges.push([m.index, m.index + m[0].length]);
     }
   } catch {
@@ -22,15 +26,15 @@ function ExampleText({ example }: { example: NonNullable<CheatEntry["example"]> 
   const out: ReactNode[] = [];
   let last = 0;
   ranges.forEach(([start, end], n) => {
-    out.push(example.text.slice(last, start));
+    out.push(text.slice(last, start));
     out.push(
       <mark key={start} className={`hl hl-${n % 2} text-inherit`}>
-        {example.text.slice(start, end)}
+        {text.slice(start, end)}
       </mark>,
     );
     last = end;
   });
-  out.push(example.text.slice(last));
+  out.push(text.slice(last));
   return <span translate="no" dir="ltr" className="font-mono whitespace-pre-wrap">{out}</span>;
 }
 
@@ -42,6 +46,7 @@ interface Props {
 
 /** A searchable reference of regular expression syntax. */
 export function CheatsheetBrowser({ onInsert, wide = false }: Props) {
+  useLocale();
   const [query, setQuery] = useState("");
   const sections = searchCheatsheet(query);
   const count = sections.reduce((n, s) => n + s.entries.length, 0);
@@ -60,7 +65,7 @@ export function CheatsheetBrowser({ onInsert, wide = false }: Props) {
         />
       </div>
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
-        {count} entr{count === 1 ? "y" : "ies"}
+        <span translate="no">{plural(count, "{count} entry", "{count} entries")}</span>
       </p>
       {count === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Nothing matches “<bdi translate="no">{query}</bdi>”.</p>}
       <div className={cn("mt-2", wide && "gap-x-8 lg:columns-2")}>

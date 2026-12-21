@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n";
 import type { AlternativeNode, ClassNode, DisjunctionNode, ElementNode, PatternNode, QuantifiedNode, RegexNode } from "./ast";
 import { walk } from "./ast";
 
@@ -112,7 +113,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
     const key = `${w.id}:${w.start}`;
     if (seen.has(key)) return;
     seen.add(key);
-    warnings.push(w);
+    warnings.push({ ...w, detail: t(w.detail), suggestion: w.suggestion ? t(w.suggestion) : undefined });
   };
 
   const checkSequence = (elements: ElementNode[]) => {
@@ -140,7 +141,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
             id: "unescaped-dot",
             severity: "warning",
             title: "Unescaped dot",
-            detail: `This dot sits ${what}, but an unescaped . matches any character, so "${numeric ? "1x2" : `example${after ? `x${after}` : "xcom"}`}" would match too.`,
+            detail: locale() === "en" ? `This dot sits ${what}, but an unescaped . matches any character, so "${numeric ? "1x2" : `example${after ? `x${after}` : "xcom"}`}" would match too.` : t('An unescaped dot {where} also matches "{example}".', { where: t(what), example: numeric ? "1x2" : "examplex" + (after || "com") }),
             suggestion: "Write \\. to match a literal dot.",
             start: el.start,
             end: el.end,
@@ -166,8 +167,8 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
             id: "greedy-between-delimiters",
             severity: "warning",
             title: "Greedy match between delimiters",
-            detail: `${src(prev)}${src(el)}${src(next)} is greedy: it runs to the last ${close} it can reach, so two ${open}…${close} pairs on one line are swallowed as a single match.`,
-            suggestion: `Use the lazy form ${src(prev)}.${quant}?${src(next)}, or better ${src(prev)}[^${negated}]${quant}${src(next)}, which cannot run past the closing ${close}.`,
+            detail: locale() === "en" ? `${src(prev)}${src(el)}${src(next)} is greedy: it runs to the last ${close} it can reach, so two ${open}…${close} pairs on one line are swallowed as a single match.` : t("{pattern} is greedy and can join two {pair} pairs into a single match by continuing to the last {end}.", { pattern: src(prev) + src(el) + src(next), pair: open + "…" + close, end: close }),
+            suggestion: locale() === "en" ? `Use the lazy form ${src(prev)}.${quant}?${src(next)}, or better ${src(prev)}[^${negated}]${quant}${src(next)}, which cannot run past the closing ${close}.` : t("Use {lazy} or {safe} to stop at the closing {end}.", { lazy: `${src(prev)}.${quant}?${src(next)}`, safe: `${src(prev)}[^${negated}]${quant}${src(next)}`, end: close }),
             start: el.start,
             end: el.end,
           });
@@ -187,8 +188,8 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
           id: "adjacent-repeats",
           severity: "info",
           title: "Two repeats of the same token in a row",
-          detail: `${src(el)}${src(next)} can share the same run of characters in many ways. When the rest of the pattern fails, the engine tries every split, which gets slow on long input.`,
-          suggestion: `One repeat is enough: ${src(el.element)}${el.min + next.min <= 1 ? (el.min + next.min === 0 ? "*" : "+") : `{${el.min + next.min},}`}`,
+          detail: locale() === "en" ? `${src(el)}${src(next)} can share the same run of characters in many ways. When the rest of the pattern fails, the engine tries every split, which gets slow on long input.` : t("{pattern} can divide the same text many ways. Trying each split on failure is slow.", { pattern: src(el) + src(next) }),
+          suggestion: locale() === "en" ? `One repeat is enough: ${src(el.element)}${el.min + next.min <= 1 ? (el.min + next.min === 0 ? "*" : "+") : `{${el.min + next.min},}`}` : t("One repeat is enough: {pattern}", { pattern: src(el.element) + (el.min + next.min <= 1 ? (el.min + next.min === 0 ? "*" : "+") : `{${el.min + next.min},}`) }),
           start: el.start,
           end: next.end,
         });
@@ -207,7 +208,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
           id: "nested-quantifier",
           severity: "warning",
           title: "Nested quantifiers can backtrack catastrophically",
-          detail: `${src(node)} repeats a group whose contents are themselves an open-ended repeat. The same run of characters can be divided between the inner and outer repeat in exponentially many ways, and when the overall match fails the engine tries them all.`,
+          detail: locale() === "en" ? `${src(node)} repeats a group whose contents are themselves an open-ended repeat. The same run of characters can be divided between the inner and outer repeat in exponentially many ways, and when the overall match fails the engine tries them all.` : t("{pattern} nests unlimited repeats. On failure the engine may try exponentially many ways to split the text.", { pattern: src(node) }),
           suggestion: "Make each repetition start or end with something required and unambiguous, or flatten the two repeats into one.",
           start: node.start,
           end: node.end,
@@ -224,7 +225,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
           id: "lazy-at-end",
           severity: "info",
           title: "Lazy quantifier at the end of the pattern",
-          detail: `${src(node)} is lazy and nothing follows it, so it always stops at the minimum (${node.min === 0 ? "matching nothing" : `${node.min} repetition${node.min === 1 ? "" : "s"}`}).`,
+          detail: locale() === "en" ? `${src(node)} is lazy and nothing follows it, so it always stops at the minimum (${node.min === 0 ? "matching nothing" : `${node.min} repetition${node.min === 1 ? "" : "s"}`}).` : t("{pattern} is lazy and comes last, so it always stops at the minimum ({min}).", { pattern: src(node), min: node.min }),
           suggestion: "Add what should come after it, or make it greedy.",
           start: node.quantifier.start,
           end: node.quantifier.end,
@@ -237,7 +238,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
         id: "astral-without-u",
         severity: "info",
         title: "Character outside the basic plane without the u flag",
-        detail: `${src(node)} is stored as two code units. Without the u (or v) flag, quantifiers and classes act on each half separately.`,
+        detail: locale() === "en" ? `${src(node)} is stored as two code units. Without the u (or v) flag, quantifiers and classes act on each half separately.` : t("{value} uses two code units. Without u or v, classes and quantifiers treat each half separately.", { value: src(node) }),
         suggestion: "Switch on the u flag.",
         start: node.start,
         end: node.end,
@@ -252,7 +253,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
           id: "range-A-z",
           severity: "warning",
           title: "Range covers more than letters",
-          detail: `${src(item)} runs through the ASCII table from upper to lower case, which also includes [ \\ ] ^ _ and the backtick.`,
+          detail: locale() === "en" ? `${src(item)} runs through the ASCII table from upper to lower case, which also includes [ \\ ] ^ _ and the backtick.` : t("The ASCII range {range} also includes these symbols: {symbols}", { range: src(item), symbols: "[ \\ ] ^ _ `" }),
           suggestion: "Write A-Za-z for letters only.",
           start: item.start,
           end: item.end,
@@ -323,7 +324,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
         severity: "warning",
         title: "Anchors apply to one alternative only",
         detail: "| has the lowest precedence, so ^ belongs only to the first alternative and $ only to the last. The alternatives in between are not anchored at all.",
-        suggestion: `Group the alternatives: ${hasStart ? "^" : ""}(?:${pattern.slice(hasStart ? 1 : 0, hasEnd ? pattern.length - 1 : pattern.length)})${hasEnd ? "$" : ""}`,
+        suggestion: locale() === "en" ? `Group the alternatives: ${hasStart ? "^" : ""}(?:${pattern.slice(hasStart ? 1 : 0, hasEnd ? pattern.length - 1 : pattern.length)})${hasEnd ? "$" : ""}` : t("Group the alternatives: {pattern}", { pattern: `${hasStart ? "^" : ""}(?:${pattern.slice(hasStart ? 1 : 0, hasEnd ? pattern.length - 1 : pattern.length)})${hasEnd ? "$" : ""}` }),
         start: ast.start,
         end: ast.end,
       });
@@ -349,7 +350,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
       id: "validation-without-anchors",
       severity: "warning",
       title: "Missing anchors for validation",
-      detail: `${n} “must not match” test${n === 1 ? "" : "s"} matched only part of the line. Without anchors a pattern matches anywhere inside the text, so a valid piece inside an invalid value is enough.`,
+      detail: locale() === "en" ? `${n} “must not match” test${n === 1 ? "" : "s"} matched only part of the line. Without anchors a pattern matches anywhere inside the text, so a valid piece inside an invalid value is enough.` : t("Partial matches in negative tests: {count}. Without anchors even part of an invalid value can match.", { count: n }),
       suggestion: "Wrap the pattern in ^ … $ to require the whole line to match.",
       start: 0,
       end: pattern.length,

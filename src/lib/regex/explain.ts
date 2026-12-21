@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n";
 import type {
   AlternativeNode,
   AnchorNode,
@@ -104,11 +105,12 @@ export function showChar(value: number): string {
 
 function describeChar(node: CharNode): string {
   const named = NAMED_CHARS[node.value];
-  if (named) return named;
-  if (!isPrintable(node.value)) return `the character ${hexCode(node.value)}`;
+  if (named) return t(named);
+  if (!isPrintable(node.value)) return t("the character {value}", { value: hexCode(node.value) });
   const ch = String.fromCodePoint(node.value);
   const viaCode = node.kind === "hex" || node.kind === "unicode" || node.kind === "octal" || node.kind === "control-letter";
-  return viaCode ? `the character "${ch}" (${hexCode(node.value)})` : `the character "${ch}"`;
+  const description = t('the character "{value}"', { value: ch });
+  return viaCode ? `${description} (${hexCode(node.value)})` : description;
 }
 
 function describeProperty(property: string): string {
@@ -116,27 +118,29 @@ function describeProperty(property: string): string {
   if (eq !== -1) {
     const name = property.slice(0, eq);
     const value = property.slice(eq + 1).replace(/_/g, " ");
-    if (name === "Script" || name === "sc") return `a character in the ${value} script`;
-    if (name === "Script_Extensions" || name === "scx") return `a character used in the ${value} script`;
-    if (name === "General_Category" || name === "gc") return PROPERTY_NAMES[property.slice(eq + 1)] ?? `a character in the Unicode category ${value}`;
-    return `a character whose Unicode property ${name} is ${value}`;
+    if (name === "Script" || name === "sc") return t("a character in the {value} script", { value });
+    if (name === "Script_Extensions" || name === "scx") return t("a character used in the {value} script", { value });
+    if (name === "General_Category" || name === "gc") return Object.hasOwn(PROPERTY_NAMES, property.slice(eq + 1))
+      ? t(PROPERTY_NAMES[property.slice(eq + 1)])
+      : t("a character in the Unicode category {value}", { value });
+    return t("a character whose Unicode property {name} is {value}", { name, value });
   }
-  return PROPERTY_NAMES[property] ?? `a character with the Unicode property ${property}`;
+  return Object.hasOwn(PROPERTY_NAMES, property) ? t(PROPERTY_NAMES[property]) : t("a character with the Unicode property {value}", { value: property });
 }
 
 function describeSet(node: SetNode): string {
   switch (node.kind) {
     case "digit":
-      return node.negate ? "any character that is not a digit" : "a digit (0–9)";
+      return node.negate ? t("any character that is not a digit") : t("a digit (0–9)");
     case "word":
-      return node.negate ? "any character that is not a word character" : "a word character (a–z, A–Z, 0–9 or _)";
+      return node.negate ? t("any character that is not a word character") : t("a word character (a–z, A–Z, 0–9 or _)");
     case "space":
       return node.negate
-        ? "any character that is not whitespace"
-        : "a whitespace character (space, tab, line break and other Unicode spaces)";
+        ? t("any character that is not whitespace")
+        : t("a whitespace character (space, tab, line break and other Unicode spaces)");
     case "property": {
       const what = describeProperty(node.property ?? "");
-      return node.negate ? `any character that is not ${what}` : what;
+      return node.negate ? t("any character that is not {value}", { value: what }) : what;
     }
   }
 }
@@ -146,16 +150,16 @@ function describeClassItem(item: ClassItem, flags: string): string {
   switch (item.type) {
     case "char": {
       const named = NAMED_CHARS[item.value];
-      return named ?? `"${showChar(item.value)}"`;
+      return named ? t(named) : `"${showChar(item.value)}"`;
     }
     case "range":
-      return `"${showChar(item.from.value)}" to "${showChar(item.to.value)}"`;
+      return t('"{from}" to "{to}"', { from: showChar(item.from.value), to: showChar(item.to.value) });
     case "set":
       return describeSet(item);
     case "class":
       return `(${describeClass(item, flags, true)})`;
     case "class-string":
-      return item.strings.map((s) => `the string "${s}"`).join(" or ");
+      return item.strings.map((value) => t('the string "{value}"', { value })).join(` ${t("or")} `);
     case "class-op":
       return item.op;
   }
@@ -164,39 +168,40 @@ function describeClassItem(item: ClassItem, flags: string): string {
 function describeClass(node: ClassNode, flags: string, nested = false): string {
   if (node.items.length === 0) {
     return node.negate
-      ? "any character at all, including line breaks (an empty negated class)"
-      : "nothing: an empty class can never match";
+      ? t("any character at all, including line breaks (an empty negated class)")
+      : t("nothing: an empty class can never match");
   }
   const lead = nested ? (node.negate ? "not one of: " : "one of: ") : node.negate ? "any single character except: " : "any single character from: ";
   const hasOps = node.items.some((i) => i.type === "class-op");
-  if (!hasOps) return lead + node.items.map((i) => describeClassItem(i, flags)).join(", ");
+  if (!hasOps) return t(lead.trim()) + " " + node.items.map((i) => describeClassItem(i, flags)).join(", ");
   // v-mode set operations read left to right.
   let text = "";
   for (const item of node.items) {
-    if (item.type === "class-op") text += item.op === "&&" ? " that is also in " : " but not in ";
+    if (item.type === "class-op") text += ` ${t(item.op === "&&" ? "that is also in" : "but not in")} `;
     else text += describeClassItem(item, flags);
   }
-  return (nested ? (node.negate ? "not " : "") : node.negate ? "any single character that is not " : "any single character that is ") + text;
+  if (nested) return node.negate ? t("not {value}", { value: text }) : text;
+  return t(node.negate ? "any single character that is not" : "any single character that is") + " " + text;
 }
 
 function describeAnchor(node: AnchorNode, flags: string): string {
   const multiline = flags.includes("m");
   switch (node.kind) {
     case "start":
-      return multiline ? "the start of a line (position only, matches no characters)" : "the start of the text (position only, matches no characters)";
+      return multiline ? t("the start of a line (position only, matches no characters)") : t("the start of the text (position only, matches no characters)");
     case "end":
-      return multiline ? "the end of a line (position only, matches no characters)" : "the end of the text (position only, matches no characters)";
+      return multiline ? t("the end of a line (position only, matches no characters)") : t("the end of the text (position only, matches no characters)");
     case "word-boundary":
-      return "a word boundary: the position between a word character and a non-word character (or an edge of the text)";
+      return t("a word boundary: the position between a word character and a non-word character (or an edge of the text)");
     case "non-word-boundary":
-      return "a position that is not a word boundary: both sides are word characters, or neither is";
+      return t("a position that is not a word boundary: both sides are word characters, or neither is");
   }
 }
 
 function describeBackref(node: BackrefNode): string {
   return typeof node.ref === "number"
-    ? `the same text that group ${node.ref} matched most recently`
-    : `the same text that the group named "${node.ref}" matched most recently`;
+    ? t("the same text that group {group} matched most recently", { group: node.ref })
+    : t('the same text that the group named "{group}" matched most recently', { group: node.ref });
 }
 
 function times(n: number): string {
@@ -206,6 +211,16 @@ function times(n: number): string {
 /** The quantifier in words, for example "one or more times, as many as possible (greedy)". */
 export function describeQuantifier(node: Pick<QuantifiedNode, "min" | "max" | "greedy">): string {
   const { min, max, greedy } = node;
+  if (locale() !== "en") {
+    if (min === 0 && max === 1) return t(greedy
+      ? "optional (zero or one time), preferring to match it (greedy)"
+      : "optional (zero or one time), preferring to skip it (lazy)");
+    if (min === max) return t("exactly {n} times", { n: min });
+    const timesText = max === Infinity
+      ? min === 0 ? t("zero or more times") : min === 1 ? t("one or more times") : t("{n} or more times", { n: min })
+      : t("between {min} and {max} times", { min, max });
+    return timesText + t(greedy ? ", as many as possible (greedy)" : ", as few as possible (lazy)");
+  }
   let text: string;
   if (min === 0 && max === 1) text = "optional (zero or one time)";
   else if (min === 0 && max === Infinity) text = "zero or more times";
@@ -246,10 +261,8 @@ class Explainer {
     const count = node.alternatives.length;
     return node.alternatives.map((alt, i) => {
       const children = this.alternative(alt);
-      const text =
-        alt.elements.length === 0
-          ? `${ordinal(i + 1)} alternative of ${count}: nothing (matches the empty string)`
-          : `${ordinal(i + 1)} alternative of ${count}`;
+      const label = locale() === "en" ? `${ordinal(i + 1)} alternative of ${count}` : t("Alternative {index} of {count}", { index: i + 1, count });
+      const text = alt.elements.length === 0 ? label + t(": nothing (matches the empty string)") : label;
       const item = this.item(alt, "alternative", text, children);
       item.key = `${alt.start}-${alt.end}-alt${i}`;
       return item;
@@ -266,7 +279,7 @@ class Explainer {
       } else {
         const text = run.map((c) => showCharInText(c.value)).join("");
         const span = { start: run[0].start, end: run[run.length - 1].end };
-        items.push(this.item(span, "literal", this.withCase(`the text "${text}"`, run)));
+        items.push(this.item(span, "literal", this.withCase(t('the text "{value}"', { value: text }), run)));
       }
       run = [];
     };
@@ -284,7 +297,7 @@ class Explainer {
   private withCase(text: string, chars: CharNode[]): string {
     if (!this.flags.includes("i")) return text;
     const hasLetter = chars.some((c) => /\p{L}/u.test(String.fromCodePoint(c.value)));
-    return hasLetter ? `${text} (upper or lower case)` : text;
+    return hasLetter ? `${text} ${t("(upper or lower case)")}` : text;
   }
 
   private element(node: ElementNode): ExplainItem {
@@ -313,7 +326,7 @@ class Explainer {
         return this.item(
           node,
           "set",
-          this.flags.includes("s") ? "any character, including line breaks (s flag)" : "any character except a line break",
+          this.flags.includes("s") ? t("any character, including line breaks (s flag)") : t("any character except a line break"),
         );
       case "anchor":
         return this.item(node, "anchor", describeAnchor(node, this.flags));
@@ -328,6 +341,7 @@ class Explainer {
 
   /** Joins a token description and its quantifier. For groups the repeat goes before the colon, next to the group it applies to. */
   private quantifiedText(inner: ExplainItem, node: QuantifiedNode): string {
+    if (locale() !== "en") return `${inner.text} · ${describeQuantifier(node)}`;
     const colon = inner.text.indexOf(": ");
     if ((inner.kind !== "group" && inner.kind !== "lookaround") || colon === -1) return `${inner.text}, ${describeQuantifier(node)}`;
     const optional = node.min === 0 && node.max === 1;
@@ -340,29 +354,31 @@ class Explainer {
     const empty = node.body.type === "alternative" && node.body.elements.length === 0;
     switch (node.kind) {
       case "capturing": {
-        const title = node.name ? `capturing group ${node.number}, named "${node.name}"` : `capturing group ${node.number}`;
-        const item = this.item(node, "group", `${title}: remembers the text it matches${empty ? " (empty, so it always captures an empty string)" : ""}`, children);
+        const title = node.name
+          ? t('capturing group {n}, named "{name}": remembers the text it matches', { n: node.number ?? "?", name: node.name })
+          : t("capturing group {n}: remembers the text it matches", { n: node.number ?? "?" });
+        const item = this.item(node, "group", title + (empty ? " " + t("(empty, so it always captures an empty string)") : ""), children);
         item.group = node.number;
         return item;
       }
       case "non-capturing": {
-        let text = "non-capturing group: groups these tokens without remembering the match";
+        let text = t("non-capturing group: groups these tokens without remembering the match");
         if (node.modifiers) {
           const parts: string[] = [];
-          if (node.modifiers.add) parts.push(`${[...node.modifiers.add].join(", ")} switched on`);
-          if (node.modifiers.remove) parts.push(`${[...node.modifiers.remove].join(", ")} switched off`);
-          text = `non-capturing group with flags changed inside it (${parts.join("; ")})`;
+          if (node.modifiers.add) parts.push(`${[...node.modifiers.add].join(", ")} ${t("switched on")}`);
+          if (node.modifiers.remove) parts.push(`${[...node.modifiers.remove].join(", ")} ${t("switched off")}`);
+          text = t("non-capturing group with flags changed inside it ({flags})", { flags: parts.join("; ") });
         }
         return this.item(node, "group", text, children);
       }
       case "lookahead":
-        return this.item(node, "lookaround", "positive lookahead: what follows this position must match the contents, but it is not consumed", children);
+        return this.item(node, "lookaround", t("positive lookahead: what follows this position must match the contents, but it is not consumed"), children);
       case "negative-lookahead":
-        return this.item(node, "lookaround", "negative lookahead: what follows this position must not match the contents", children);
+        return this.item(node, "lookaround", t("negative lookahead: what follows this position must not match the contents"), children);
       case "lookbehind":
-        return this.item(node, "lookaround", "positive lookbehind: what comes just before this position must match the contents", children);
+        return this.item(node, "lookaround", t("positive lookbehind: what comes just before this position must match the contents"), children);
       case "negative-lookbehind":
-        return this.item(node, "lookaround", "negative lookbehind: what comes just before this position must not match the contents", children);
+        return this.item(node, "lookaround", t("negative lookbehind: what comes just before this position must not match the contents"), children);
     }
   }
 }
@@ -386,7 +402,7 @@ export function explain(ast: PatternNode, pattern: string, flags = ""): ExplainI
         end: 0,
         source: "",
         kind: "empty",
-        text: "An empty pattern matches the empty string at every position.",
+        text: t("An empty pattern matches the empty string at every position."),
         children: [],
       },
     ];

@@ -1,15 +1,24 @@
+import { LanguageMenu } from "./language";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { LogoMark } from "@/components/site/logo";
 
+export const metadata = {
+  title: { absolute: "Page not found · RegexLab" },
+  robots: { index: false },
+};
 export default function NotFound() {
   return (
     <main className="flex flex-1 flex-col items-center justify-center gap-5 px-4 py-24 text-center">
       <LogoMark className="size-10" />
       <div>
         <p className="font-mono text-sm font-medium text-brand-ink">/404/</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-tight">No match for this page</h1>
-        <p className="mt-2 text-muted-foreground">The link may be broken, or the page may have moved.</p>
+        <h1 className="mt-1 text-3xl font-semibold tracking-tight">
+          No match for this page
+        </h1>
+        <p className="mt-2 text-muted-foreground">
+          The link may be broken, or the page may have moved.
+        </p>
       </div>
       <div className="flex gap-3">
         <Button asChild variant="outline">
@@ -18,6 +27,9 @@ export default function NotFound() {
         <Button asChild>
           <Link href="/tester/">Open the tester</Link>
         </Button>
+      </div>
+      <div className="ld-missing">
+        <LanguageMenu />
       </div>
     </main>
   );

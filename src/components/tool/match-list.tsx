@@ -1,5 +1,7 @@
 "use client";
 
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useEffect, useRef, useState } from "react";
 import type { MatchResult } from "@/lib/regex/engine";
 import { Button } from "@/components/ui/button";
@@ -23,6 +25,7 @@ interface Props {
 
 /** Every match with its position, its text and each capture group. Pointing at a match outlines it in the text. */
 export function MatchList({ matches, groupNames, truncated }: Props) {
+  const lang = useLocale();
   const hoverMatch = useLab((s) => s.hoverMatch);
   const [limit, setLimit] = useState(PAGE);
   const list = useRef<HTMLOListElement>(null);
@@ -58,13 +61,13 @@ export function MatchList({ matches, groupNames, truncated }: Props) {
             className="rounded-lg border bg-background p-2.5 outline-none focus-visible:ring-3 focus-visible:ring-ring/40 data-[active=true]:border-foreground/60 data-[active=true]:bg-brand-soft/50"
           >
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
-              <span className="font-medium text-foreground">Match {i + 1}</span>
+              <span className="font-medium text-foreground"><bdi translate="no">{t("Match {n}", { n: i + 1 })}</bdi></span>
               <span className="tabular">index {m.index}</span>
               <span className="tabular">
                 range {m.index}–{m.end}
               </span>
               <span className="tabular">
-                {m.end - m.index} char{m.end - m.index === 1 ? "" : "s"}
+                <bdi translate="no">{plural(m.end - m.index, "{count} char", "{count} chars")}</bdi>
               </span>
             </div>
             <div className={`mt-1.5 rounded px-1.5 py-1 hl-${i % 2}`}>
@@ -102,11 +105,11 @@ export function MatchList({ matches, groupNames, truncated }: Props) {
       {matches.length > limit && (
         <div className="mt-3 text-center">
           <Button variant="outline" size="sm" onClick={() => setLimit((n) => n + PAGE * 2)}>
-            Show more ({matches.length - limit} hidden)
+            <span translate="no">{t("Show more ({count} hidden)", { count: matches.length - limit })}</span>
           </Button>
         </div>
       )}
-      {truncated && <p className="mt-3 text-center text-xs text-muted-foreground">Only the first {matches.length.toLocaleString("en")} matches are listed.</p>}
+      {truncated && <p className="mt-3 text-center text-xs text-muted-foreground"><span translate="no">{t("Only the first {count} matches are listed.", { count: matches.length.toLocaleString(lang) })}</span></p>}
     </div>
   );
 }

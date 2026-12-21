@@ -72,7 +72,7 @@ export function ExplainPanel({ items }: { items: ExplainItem[] }) {
                 {item.source.length > 48 ? `${item.source.slice(0, 47)}…` : item.source}
               </code>
             )}
-            <span>{item.text}</span>
+            <span translate="no">{item.text}</span>
             {item.note && <span className="mt-0.5 block text-xs text-muted-foreground">{item.note}</span>}
           </li>
         ))}

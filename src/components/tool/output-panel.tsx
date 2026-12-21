@@ -1,5 +1,7 @@
 "use client";
 
+import { t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import type { RunSuccess } from "@/lib/regex/engine";
 import type { Mode } from "@/lib/regex/state";
 import { CopyButton } from "./copy-button";
@@ -18,6 +20,7 @@ const FIELD =
 
 /** The second half of replace, split and list mode: the replacement or template field and the live result. */
 export function OutputPanel({ mode, result }: { mode: Exclude<Mode, "match">; result: RunSuccess | null }) {
+  const lang = useLocale();
   const replacement = useLab((s) => s.history.present.replacement);
   const template = useLab((s) => s.history.present.template);
 
@@ -31,7 +34,7 @@ export function OutputPanel({ mode, result }: { mode: Exclude<Mode, "match">; re
           <label htmlFor="replacement" className="text-sm font-medium">
             Replace with
           </label>
-          <input
+          <input dir="ltr"
             id="replacement"
             className={`${FIELD} mt-1.5`}
             value={replacement}
@@ -53,7 +56,7 @@ export function OutputPanel({ mode, result }: { mode: Exclude<Mode, "match">; re
           <label htmlFor="template" className="text-sm font-medium">
             Template for each match
           </label>
-          <input
+          <input dir="ltr"
             id="template"
             className={`${FIELD} mt-1.5`}
             value={template}
@@ -78,7 +81,7 @@ export function OutputPanel({ mode, result }: { mode: Exclude<Mode, "match">; re
       <div>
         <div className="flex items-center justify-between gap-2">
           <h3 className="font-sans text-sm font-medium">
-            {mode === "replace" ? "Result" : mode === "split" ? `Pieces${result ? ` (${parts.length.toLocaleString("en")})` : ""}` : "Extracted list"}
+            {mode === "replace" ? "Result" : mode === "split" ? result ? t("Pieces ({count})", { count: parts.length.toLocaleString(lang) }) : t("Pieces") : "Extracted list"}
           </h3>
           {result && <CopyButton text={mode === "split" ? parts.map((p) => p ?? "").join("\n") : output} />}
         </div>
@@ -98,7 +101,7 @@ export function OutputPanel({ mode, result }: { mode: Exclude<Mode, "match">; re
                 )}
               </li>
             ))}
-            {parts.length > SHOW_PARTS && <li className="pl-10 text-xs text-muted-foreground">…and {parts.length - SHOW_PARTS} more. Copy to get them all.</li>}
+            {parts.length > SHOW_PARTS && <li className="pl-10 text-xs text-muted-foreground"><span translate="no">{t("…and {count} more. Copy to get them all.", { count: parts.length - SHOW_PARTS })}</span></li>}
           </ol>
         ) : (
           <pre
@@ -107,9 +110,9 @@ export function OutputPanel({ mode, result }: { mode: Exclude<Mode, "match">; re
             className="editor-layer mt-2 max-h-80 min-h-16 overflow-auto rounded-lg !border bg-background p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
           >
             {output === "" ? (
-              <span className="font-sans text-sm text-muted-foreground italic">{mode === "list" ? "No matches to list." : "The result is empty."}</span>
+              <span className="font-sans text-sm text-muted-foreground italic">{t(mode === "list" ? "No matches to list." : "The result is empty.")}</span>
             ) : output.length > SHOW_CHARS ? (
-              `${output.slice(0, SHOW_CHARS)}\n… (${(output.length - SHOW_CHARS).toLocaleString("en")} more characters: copy to get everything)`
+              `${output.slice(0, SHOW_CHARS)}\n${t("… ({count} more characters: copy to get everything)", { count: (output.length - SHOW_CHARS).toLocaleString(lang) })}`
             ) : (
               output
             )}

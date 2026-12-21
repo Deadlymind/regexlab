@@ -1,3 +1,4 @@
+import { t as translate } from "../../i18n";
 import type { PatternNode, RegexNode } from "./ast";
 import { walk } from "./ast";
 import type { Mode } from "./state";
@@ -480,7 +481,7 @@ function translateReplacement(target: Target, tokens: TemplateToken[], ast: Patt
 
 // --- Snippets ----------------------------------------------------------------------------------
 
-const PLACEHOLDER = "your text here";
+const placeholder = () => translate("your text here");
 
 function scriptSnippet(typescript: boolean, input: CodegenInput, f: Features, notes: CodeNote[]): string {
   const { pattern, flags, mode } = input;
@@ -489,7 +490,7 @@ function scriptSnippet(typescript: boolean, input: CodegenInput, f: Features, no
   const t = (type: string) => (typescript ? `: ${type}` : "");
   const lines: string[] = [];
   lines.push(literal ? `const regex${t("RegExp")} = ${literal};` : `const regex${t("RegExp")} = new RegExp(${json(pattern)}${flags ? `, ${json(flags)}` : ""});`);
-  lines.push(`const text${t("string")} = ${json(PLACEHOLDER)};`, "");
+  lines.push(`const text${t("string")} = ${json(placeholder())};`, "");
   if (mode === "replace") {
     lines.push(`const result${t("string")} = text.replace(regex, ${json(unescapeTemplate(input.replacement))});`, "console.log(result);");
   } else if (mode === "split") {
@@ -540,7 +541,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       if (multiline) opts.push("re.MULTILINE");
       if (dotAll) opts.push("re.DOTALL");
       if ((f.digit || f.word || f.wordBoundary) && !f.space) opts.push("re.ASCII");
-      const lines = ["import re", "", `pattern = re.compile(${pythonRaw(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""})`, `text = ${json(PLACEHOLDER)}`, ""];
+      const lines = ["import re", "", `pattern = re.compile(${pythonRaw(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""})`, `text = ${json(placeholder())}`, ""];
       if (mode === "replace") lines.push(`result = pattern.sub(${json(replacement)}, text${global ? "" : ", count=1"})`, "print(result)");
       else if (mode === "split") lines.push(`parts = pattern.split(text)`, "print(parts)");
       else if (mode === "list") lines.push(global ? "items = [match.group(0) for match in pattern.finditer(text)]" : "items = [match.group(0) for match in [pattern.search(text)] if match]", "print(items)");
@@ -552,7 +553,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       const unicode = /[uv]/.test(flags) || f.nonAscii || f.properties.length > 0;
       const literal = phpDelimited(pattern, `${inline}${unicode ? "u" : ""}`);
       if (unicode) notes.push({ level: "info", text: "The u modifier makes PCRE treat the pattern and the text as UTF-8." });
-      const lines = ["<?php", "", `$pattern = ${literal};`, `$text = ${phpSingle(PLACEHOLDER)};`, ""];
+      const lines = ["<?php", "", `$pattern = ${literal};`, `$text = ${phpSingle(placeholder())};`, ""];
       if (mode === "replace") lines.push(`$result = preg_replace($pattern, ${phpString(replacement)}, $text${global ? "" : ", 1"});`, "echo $result, PHP_EOL;");
       else if (mode === "split") lines.push(`$parts = preg_split($pattern, $text${f.groupCount > 0 ? ", -1, PREG_SPLIT_DELIM_CAPTURE" : ""});`, "print_r($parts);");
       else if (mode === "list") lines.push(global ? "preg_match_all($pattern, $text, $matches);" : "preg_match($pattern, $text, $match);", global ? "$items = $matches[0];" : "$items = $match ? [$match[0]] : [];", "print_r($items);");
@@ -567,7 +568,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       if (insensitive && f.nonAscii) opts.push("Pattern.UNICODE_CASE");
       if (multiline) opts.push("Pattern.MULTILINE");
       if (dotAll) opts.push("Pattern.DOTALL");
-      const body: string[] = [`Pattern pattern = Pattern.compile(${json(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""});`, `String text = ${json(PLACEHOLDER)};`];
+      const body: string[] = [`Pattern pattern = Pattern.compile(${json(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""});`, `String text = ${json(placeholder())};`];
       const imports = ["import java.util.regex.Matcher;", "import java.util.regex.Pattern;"];
       if (mode === "replace") body.push("", `String result = pattern.matcher(text).${global ? "replaceAll" : "replaceFirst"}(${json(replacement)});`, "System.out.println(result);");
       else if (mode === "split") {
@@ -587,7 +588,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
       if (multiline) opts.push("RegexOptions.Multiline");
       if (dotAll) opts.push("RegexOptions.Singleline");
       const verbatim = /[\r\n]/.test(pattern) ? json(pattern) : `@"${pattern.replace(/"/g, '""')}"`;
-      const lines = ["using System;", "using System.Text.RegularExpressions;", "", `var regex = new Regex(${verbatim}${opts.length ? `, ${opts.join(" | ")}` : ""});`, `string text = ${json(PLACEHOLDER)};`, ""];
+      const lines = ["using System;", "using System.Text.RegularExpressions;", "", `var regex = new Regex(${verbatim}${opts.length ? `, ${opts.join(" | ")}` : ""});`, `string text = ${json(placeholder())};`, ""];
       if (mode === "replace") lines.push(`string result = regex.Replace(text, ${json(replacement)}${global ? "" : ", 1"});`, "Console.WriteLine(result);");
       else if (mode === "split") lines.push(`string[] parts = regex.Split(text);`, 'Console.WriteLine(string.Join(" | ", parts));');
       else if (mode === "list") {
@@ -600,7 +601,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
     case "go": {
       const source = `${inline ? `(?${inline})` : ""}${pattern}`;
       const literal = source.includes("`") || /[\r\n]/.test(source) ? json(source) : `\`${source}\``;
-      const body: string[] = [`re := regexp.MustCompile(${literal})`, `text := ${json(PLACEHOLDER)}`, ""];
+      const body: string[] = [`re := regexp.MustCompile(${literal})`, `text := ${json(placeholder())}`, ""];
       if (mode === "replace") {
         body.push(`result := re.ReplaceAllString(text, ${json(replacement)})`, "fmt.Println(result)");
         if (!global) notes.push({ level: "warning", text: "Go has no replace-first function: ReplaceAllString replaces every match. To replace only the first, use FindStringSubmatchIndex and Expand." });
@@ -614,7 +615,7 @@ function targetSnippet(target: Target, input: CodegenInput, f: Features, notes: 
     }
     case "rust": {
       const source = `${inline ? `(?${inline})` : ""}${pattern}`;
-      const body: string[] = [`let re = Regex::new(${rustRaw(source)}).unwrap();`, `let text = ${rustString(PLACEHOLDER)};`, ""];
+      const body: string[] = [`let re = Regex::new(${rustRaw(source)}).unwrap();`, `let text = ${rustString(placeholder())};`, ""];
       if (mode === "replace") body.push(`let result = re.${global ? "replace_all" : "replace"}(text, ${rustString(replacement)});`, 'println!("{result}");');
       else if (mode === "split") {
         body.push(`let parts: Vec<&str> = re.split(text).collect();`, 'println!("{parts:?}");');

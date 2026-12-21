@@ -116,7 +116,7 @@ export function PatternEditor({ items, error }: Props) {
       <p id="pattern-hint" className="mt-1.5 min-h-5 truncate px-1 text-[13px] text-muted-foreground" aria-live="off">
         {hinted ? (
           <>
-            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">{clip(hinted.source)}</code> {hinted.text}
+            <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">{clip(hinted.source)}</code> <span translate="no">{hinted.text}</span>
           </>
         ) : (
           <span className="opacity-80">Point at any part of the pattern, or move the caret through it, to see what it does.</span>

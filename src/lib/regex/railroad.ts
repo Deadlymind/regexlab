@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n";
 import type { AlternativeNode, ClassItem, ClassNode, DisjunctionNode, ElementNode, GroupNode, PatternNode, QuantifiedNode, Span } from "./ast";
 import { showChar } from "./explain";
 
@@ -44,14 +45,15 @@ function clip(text: string): string {
 }
 
 function textWidth(text: string): number {
-  return [...text].length * CHAR_W;
+  // The SVG uses fallback fonts for scripts outside the monospace font.
+  return [...text].reduce((width, ch) => width + (/[^\u0000-\u02FF]/.test(ch) ? 13 : CHAR_W), 0);
 }
 
 function visible(value: number): string {
   if (value === 32) return "␣";
-  if (value === 9) return "tab";
-  if (value === 10) return "line feed";
-  if (value === 13) return "return";
+  if (value === 9) return t("tab");
+  if (value === 10) return t("line feed");
+  if (value === 13) return t("return");
   return showChar(value);
 }
 
@@ -68,23 +70,29 @@ function classItemLabel(item: ClassItem): string {
     case "class-string":
       return item.strings.map((s) => `"${s}"`).join(" ");
     case "class-op":
-      return item.op === "&&" ? "and in" : "minus";
+      return t(item.op === "&&" ? "and in" : "minus");
   }
 }
 
 function classLabel(node: ClassNode): string {
-  if (node.items.length === 0) return node.negate ? "any character" : "nothing";
-  return `${node.negate ? "none of" : "one of"}: ${node.items.map(classItemLabel).join(" ")}`;
+  if (node.items.length === 0) return t(node.negate ? "any character" : "nothing");
+  return `${t(node.negate ? "none of" : "one of")}: ${node.items.map(classItemLabel).join(" ")}`;
 }
 
 function setLabel(kind: string, negate: boolean, property?: string): string {
-  if (kind === "property") return `${negate ? "not " : ""}${property}`;
+  if (kind === "property") return negate ? t("not {value}", { value: property ?? "" }) : property ?? "";
   const name = kind === "digit" ? "digit" : kind === "word" ? "word character" : "whitespace";
-  return negate ? `not ${name}` : name;
+  return t(negate ? `not ${name}` : name);
 }
 
 function quantifierLabel(q: QuantifiedNode): string {
   const { min, max, greedy } = q;
+  if (locale() !== "en") {
+    const label = max === Infinity
+      ? min <= 1 ? "" : t("{n} or more times", { n: min })
+      : min === max ? t("{n} times", { n: min }) : t("between {min} and {max} times", { min, max });
+    return !greedy && min !== max ? [label, t("lazy")].filter(Boolean).join(", ") : label;
+  }
   let text: string;
   if (max === Infinity) text = min <= 1 ? "" : `${min} or more`;
   else if (min === max) text = `${min} time${min === 1 ? "" : "s"}`;
@@ -134,15 +142,15 @@ class Builder {
       case "set":
         return { kind: "box", label: setLabel(node.kind, node.negate, node.property), style: "set", span: node };
       case "dot":
-        return { kind: "box", label: this.flags.includes("s") ? "any character" : "any character but line break", style: "set", span: node };
+        return { kind: "box", label: t(this.flags.includes("s") ? "any character" : "any character but line break"), style: "set", span: node };
       case "anchor": {
         const m = this.flags.includes("m");
         const label =
           node.kind === "start" ? (m ? "start of line" : "start of text") : node.kind === "end" ? (m ? "end of line" : "end of text") : node.kind === "word-boundary" ? "word boundary" : "not a word boundary";
-        return { kind: "box", label, style: "anchor", span: node };
+        return { kind: "box", label: t(label), style: "anchor", span: node };
       }
       case "backref":
-        return { kind: "box", label: typeof node.ref === "number" ? `same as group ${node.ref}` : `same as “${node.ref}”`, style: "backref", span: node };
+        return { kind: "box", label: typeof node.ref === "number" ? t("same as group {group}", { group: node.ref }) : t("same as “{group}”", { group: node.ref }), style: "backref", span: node };
       case "class":
         return { kind: "box", label: clip(classLabel(node)), style: "class", span: node };
       case "group":
@@ -153,8 +161,8 @@ class Builder {
   private quantified(node: QuantifiedNode): Item {
     const item = this.element(node.element);
     const label = quantifierLabel(node);
-    if (node.max === 0) return { kind: "optional", item, label: "never taken" };
-    if (node.max === 1) return node.min === 1 ? item : { kind: "optional", item, label: node.greedy ? "" : "lazy" };
+    if (node.max === 0) return { kind: "optional", item, label: t("never taken") };
+    if (node.max === 1) return node.min === 1 ? item : { kind: "optional", item, label: node.greedy ? "" : t("lazy") };
     const loop: Item = { kind: "loop", item, label };
     return node.min === 0 ? { kind: "optional", item: loop, label: "" } : loop;
   }
@@ -164,24 +172,24 @@ class Builder {
     const span = { start: node.start, end: node.end };
     switch (node.kind) {
       case "capturing":
-        return { kind: "group", item, label: node.name ? `group ${node.number} “${node.name}”` : `group ${node.number}`, style: "group", span, group: node.number };
+        return { kind: "group", item, label: node.name ? t("group {n} “{name}”", { n: node.number ?? "?", name: node.name }) : t("group {n}", { n: node.number ?? "?" }), style: "group", span, group: node.number };
       case "non-capturing":
-        if (!node.modifiers) return item.kind === "choice" || item.kind === "skip" ? { kind: "group", item, label: "group", style: "group", span } : item;
+        if (!node.modifiers) return item.kind === "choice" || item.kind === "skip" ? { kind: "group", item, label: t("group"), style: "group", span } : item;
         return {
           kind: "group",
           item,
-          label: `flags ${node.modifiers.add ? `+${node.modifiers.add}` : ""}${node.modifiers.remove ? ` −${node.modifiers.remove}` : ""}`.trim(),
+          label: `${locale() === "en" ? "flags" : t("Flags")} ${node.modifiers.add ? `+${node.modifiers.add}` : ""}${node.modifiers.remove ? ` −${node.modifiers.remove}` : ""}`.trim(),
           style: "group",
           span,
         };
       case "lookahead":
-        return { kind: "group", item, label: "followed by", style: "lookaround", span };
+        return { kind: "group", item, label: t("followed by"), style: "lookaround", span };
       case "negative-lookahead":
-        return { kind: "group", item, label: "not followed by", style: "lookaround", span };
+        return { kind: "group", item, label: t("not followed by"), style: "lookaround", span };
       case "lookbehind":
-        return { kind: "group", item, label: "preceded by", style: "lookaround", span };
+        return { kind: "group", item, label: t("preceded by"), style: "lookaround", span };
       case "negative-lookbehind":
-        return { kind: "group", item, label: "not preceded by", style: "lookaround", span };
+        return { kind: "group", item, label: t("not preceded by"), style: "lookaround", span };
     }
   }
 }

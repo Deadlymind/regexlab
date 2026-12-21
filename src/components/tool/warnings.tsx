@@ -27,8 +27,8 @@ export function Warnings({ warnings }: { warnings: LintWarning[] }) {
           >
             <Icon className={cn("mt-0.5 size-4 shrink-0", w.severity === "warning" ? "text-warn" : "text-muted-foreground")} aria-hidden="true" />
             <div className="min-w-0">
-              <span className="font-medium">{w.title}.</span> <span className="text-muted-foreground">{w.detail}</span>
-              {w.suggestion && <span className="mt-0.5 block break-words">{w.suggestion}</span>}
+              <span className="font-medium">{w.title}.</span> <span translate="no" className="text-muted-foreground">{w.detail}</span>
+              {w.suggestion && <span translate="no" className="mt-0.5 block break-words">{w.suggestion}</span>}
             </div>
           </li>
         );

@@ -1,6 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { libraryState, type LibraryEntry } from "@/lib/regex/library";
+import { sampleTest, sampleText } from "@/lib/regex/samples";
 import type { Span } from "@/lib/regex/ast";
 import { canRedo, canUndo, createHistory, pushHistory, redoHistory, undoHistory, type History } from "@/lib/regex/history";
 import type { RunOutcome } from "@/lib/regex/runner";
@@ -31,6 +33,22 @@ let state: LabStore = {
   hoverMatch: null,
   saved: [],
 };
+// Track provenance by object identity. Drafts, shared links and user edits never
+// acquire a sample marker, even if their text happens to match a demo exactly.
+const samples = new WeakMap<LabState, { id: string; source: string; tests: LabState["tests"] }>();
+samples.set(DEFAULT_STATE, { id: "iso-date", source: DEFAULT_STATE.text, tests: DEFAULT_STATE.tests });
+
+function renderSample(value: LabState): LabState {
+  const sample = samples.get(value);
+  if (!sample) return value;
+  const text = sampleText(sample.id, sample.source);
+  const tests = sample.tests.map((test) => ({ ...test, text: sampleTest(test.text) }));
+  if (text === value.text && tests.every((test, i) => test.text === value.tests[i].text)) return value;
+  const next = { ...value, text, tests };
+  samples.set(next, sample);
+  return next;
+}
+
 const serverState = state;
 const listeners = new Set<() => void>();
 
@@ -89,6 +107,19 @@ export const lab = {
     } else if (shared && !sameState(shared, state.history.present)) {
       commit(pushHistory(state.history, shared));
     }
+  },
+
+  refreshExamples(): void {
+    const history = state.history;
+    const present = renderSample(history.present);
+    set({ history: { ...history, present, past: history.past.map(renderSample), future: history.future.map(renderSample) } });
+  },
+
+  loadExample(entry: LibraryEntry): void {
+    const original = libraryState(entry);
+    samples.set(original, { id: entry.id, source: entry.text, tests: original.tests });
+    const next = renderSample(original);
+    if (!sameState(next, state.history.present)) commit(pushHistory(state.history, next));
   },
 
   /** Changes part of the experiment. Edits with the same `key` in quick succession share one undo step. */

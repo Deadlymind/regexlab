@@ -1,5 +1,7 @@
 "use client";
 
+import { plural, t } from "@/i18n";
+import { useLocale } from "@/use-locale";
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Search } from "lucide-react";
@@ -18,6 +20,7 @@ interface Props {
 
 /** The searchable library of common patterns, each with an explanation, sample text and tests. */
 export function LibraryBrowser({ onPick, wide = false }: Props) {
+  useLocale();
   const [query, setQuery] = useState("");
   const entries = searchLibrary(query);
   const categories = [...new Set(entries.map((e) => e.category))];
@@ -36,7 +39,7 @@ export function LibraryBrowser({ onPick, wide = false }: Props) {
         />
       </div>
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
-        {entries.length} pattern{entries.length === 1 ? "" : "s"}
+        <span translate="no">{plural(entries.length, "{count} pattern", "{count} patterns")}</span>
       </p>
       {entries.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">No pattern matches “<bdi translate="no">{query}</bdi>”.</p>}
       {categories.map((category) => (
@@ -50,7 +53,7 @@ export function LibraryBrowser({ onPick, wide = false }: Props) {
                   <div className="flex items-start justify-between gap-3">
                     <h3 className="font-sans text-[15px] font-semibold">{entry.title}</h3>
                     {entry.mode && entry.mode !== "match" && (
-                      <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-foreground">{entry.mode} mode</span>
+                      <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-foreground"><span translate="no">{t(`${entry.mode} mode`)}</span></span>
                     )}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">{entry.summary}</p>
@@ -66,7 +69,7 @@ export function LibraryBrowser({ onPick, wide = false }: Props) {
                     </summary>
                     <p className="mt-2 leading-relaxed text-muted-foreground">{entry.explanation}</p>
                     <p className="mt-2 text-xs text-muted-foreground">
-                      Comes with {entry.tests.match.length} “must match” and {entry.tests.none.length} “must not match” tests.
+                      <span translate="no">{t("Comes with {yes} “must match” and {no} “must not match” tests.", { yes: entry.tests.match.length, no: entry.tests.none.length })}</span>
                     </p>
                   </details>
                   <div className="mt-auto pt-3">

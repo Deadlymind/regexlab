@@ -1,3 +1,4 @@
+import { locale, t } from "../../i18n";
 export interface CheatEntry {
   /** What to type. */
   syntax: string;
@@ -125,12 +126,12 @@ export const CHEATSHEET: CheatSection[] = [
 
 /** Sections with only the entries that contain every word of the query. Empty sections are dropped. */
 export function searchCheatsheet(query: string): CheatSection[] {
-  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  const words = query.toLocaleLowerCase(locale()).split(/\s+/).filter(Boolean);
   if (words.length === 0) return CHEATSHEET;
   return CHEATSHEET.map((section) => ({
     ...section,
     entries: section.entries.filter((e) => {
-      const haystack = `${e.syntax} ${e.name} ${e.description} ${e.keywords ?? ""} ${section.title}`.toLowerCase();
+      const haystack = `${e.syntax} ${e.name} ${e.description} ${e.keywords ?? ""} ${section.title} ${t(section.title)} ${t(e.name)} ${t(e.description)}`.toLocaleLowerCase(locale());
       return words.every((w) => haystack.includes(w));
     }),
   })).filter((section) => section.entries.length > 0);
