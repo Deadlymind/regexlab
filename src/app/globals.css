@@ -253,7 +253,8 @@ html:is([lang="zh"], [lang="ja"], [lang="ko"]) {
   --big: 0.8;
 }
 html:is([lang="ru"], [lang="uk"]) {
-  --big: 0.82;
+  --big: 0.92;
+  --sign: var(--font-cyrillic), "Arial Narrow", "Roboto Condensed", system-ui, sans-serif;
 }
 html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"]) {
   --big: 0.76;

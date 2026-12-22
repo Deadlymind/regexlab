@@ -37,6 +37,9 @@ export function Timetable({ journey, player }: { journey: Journey; player: Playe
     <div className={s.timetable} data-user-content="">
       <Curve journey={journey} until={Math.min(shown, last - 1)} />
       <span className={s.hand} style={{ insetInlineStart: `${(100 * (shown + 1)) / (last + 1)}%` }} />
+      <span className={s.where} aria-hidden="true">
+        {Math.min(shown + 1, last)}/{last}
+      </span>
       <input type="range" min={-1} max={last} step={1} value={shown} onChange={(event) => seek(Number(event.target.value))} aria-label={t("Step")} aria-valuetext={place(player)} />
     </div>
   );

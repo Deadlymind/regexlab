@@ -46,7 +46,7 @@ const escape = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "
 const short = (value: number) => String(Math.round(value * 10) / 10);
 
 /** Names of the two fonts, for people and programs without the ones of this page. */
-const families = { sign: '"Barlow Condensed", "Arial Narrow", sans-serif', code: '"B612 Mono", Consolas, monospace' };
+const families = { sign: '"Barlow Condensed", "Arial Narrow", sans-serif', code: '"Overpass Mono", Consolas, monospace' };
 
 /** An SVG file. `fonts` are style rules that carry the fonts inside the file. */
 export function toSvg(line: Line, network: Network, fonts = ""): string {

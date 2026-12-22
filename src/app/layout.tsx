@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { B612_Mono, Barlow, Barlow_Condensed } from "next/font/google";
+import { Barlow, Barlow_Condensed, Overpass_Mono, Sofia_Sans_Condensed } from "next/font/google";
 import { ThemeProvider } from "@/components/shell/theme";
 import { Kit } from "@/kit";
 import { Arrive } from "@/kit/Arrive";
@@ -9,8 +9,10 @@ import "./globals.css";
 
 const sign = Barlow_Condensed({ variable: "--font-sign", subsets: ["latin"], weight: ["600", "700"], display: "swap" });
 const text = Barlow({ variable: "--font-text", subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
-/** Made for the screens of aircraft cockpits, where 0 and O or 1 and l must not be mixed up. */
-const code = B612_Mono({ variable: "--font-code", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
+/** Barlow Condensed has no Cyrillic letters. This one was drawn for a city and its signs as well, and is only fetched for Russian and Ukrainian. */
+const cyrillic = Sofia_Sans_Condensed({ variable: "--font-cyrillic", subsets: ["cyrillic"], weight: ["600", "700"], display: "swap", preload: false });
+/** Made from the letters of road signs. What counts in a pattern: ( is not mixed up with [, 0 with O, or 1 with l. */
+const code = Overpass_Mono({ variable: "--font-code", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteConfig.url),
@@ -51,7 +53,7 @@ const pages = [{ href: "/", title: "Home" }, ...navLinks.map(({ href, label }) =
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${sign.variable} ${text.variable} ${code.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${sign.variable} ${cyrillic.variable} ${text.variable} ${code.variable}`}>
       <body>
         <Arrive />
         <ThemeProvider>

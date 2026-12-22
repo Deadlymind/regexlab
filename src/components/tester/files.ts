@@ -64,7 +64,7 @@ async function fontRules(family: string, as: string, weight: string): Promise<st
 }
 
 export async function lineAsSvg(line: Line): Promise<Blob> {
-  const fonts = await Promise.all([fontRules(first(fontOf("--font-sign")), "Barlow Condensed", "600"), fontRules(first(fontOf("--font-code")), "B612 Mono", "400")]).catch(() => []);
+  const fonts = await Promise.all([fontRules(first(fontOf("--font-sign")), "Barlow Condensed", "600"), fontRules(first(fontOf("--font-code")), "Overpass Mono", "400")]).catch(() => []);
   return new Blob([toSvg(line, sheet(line), fonts.join(""))], { type: "image/svg+xml" });
 }
 

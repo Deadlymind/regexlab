@@ -16,11 +16,13 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
     const element = dialog.current;
     if (open && !element?.open) {
       element?.showModal();
-      // The browser would start at the button that closes it.
-      const field = element?.querySelector<HTMLInputElement>('input[type="text"], input[type="search"]');
-      field?.focus();
-      field?.select();
-      element?.querySelector<HTMLElement>("[data-first]")?.focus();
+      // The browser would start at the button that closes it. On a phone that is right for a list with a
+      // search field: its keyboard would cover half of the list.
+      const first = element?.querySelector<HTMLElement>("[data-first]") ?? element?.querySelector<HTMLElement>('input[type="text"], input[type="search"]');
+      if (first && !(first instanceof HTMLInputElement && first.type === "search" && window.matchMedia("(pointer: coarse)").matches)) {
+        first.focus();
+        if (first instanceof HTMLInputElement) first.select();
+      }
     }
     if (!open && element?.open) {
       element.close();

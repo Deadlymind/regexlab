@@ -320,6 +320,7 @@
 
 /* The controls of the train, and its timetable: steps from left to right, the place in the text upwards. */
 .controls {
+  direction: ltr;
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -409,7 +410,11 @@
   cursor: pointer;
   direction: ltr;
 }
+.where {
+  display: none;
+}
 .count {
+  unicode-bidi: plaintext;
   flex: none;
   min-width: 6.5rem;
   color: var(--band-soft);
@@ -446,6 +451,20 @@
 @media (max-width: 640px) {
   .count {
     display: none;
+  }
+  .where {
+    position: absolute;
+    inset-block-start: 2px;
+    inset-inline-start: 5px;
+    display: block;
+    padding-inline: 2px;
+    background: var(--band-up);
+    color: var(--band-soft);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    line-height: 1.15;
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
   }
   .go {
     min-width: 6rem;

@@ -109,7 +109,7 @@ function SavedList({ onClose }: { onClose: () => void }) {
   if (!saved.length) return <p>Nothing saved yet. Use Save to keep the pattern you are working on.</p>;
   return (
     <ul className={s.saved}>
-      {saved.map((one) => (
+      {saved.map((one, index) => (
         <li key={one.id}>
           <div className={s.name}>
             <input
@@ -152,6 +152,7 @@ function SavedList({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               className={`${ui.button} ${ui.main}`}
+              data-first={index === 0 || undefined}
               onClick={() => {
                 load(one.state, t("Loaded “{name}”", { name: one.name }));
                 onClose();

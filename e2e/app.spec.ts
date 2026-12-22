@@ -133,12 +133,15 @@ for (const size of ["desktop", "phone"] as const) {
         await expect(page.getByRole("button", { name: "Next match" })).toBeInViewport({ ratio: 1 });
         await expect(pattern(page)).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        // The last letter of the match is on the platform, too.
+        await expect(page.locator('[data-at="18"]')).toBeInViewport({ ratio: 1 });
         await picture(page, "tester-line-phone");
         // The line is higher than its box: from the depot to the last stop the train stays in sight.
         const box = page.locator("[data-scrolls]");
         expect(await box.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100);
         await depart.click();
-        await expect(page.getByText("Step 20 of 20")).toBeVisible({ timeout: 20_000 });
+        await expect(page.getByText("Arrived after 20 steps.")).toBeHidden();
+        await expect(page.getByText("Arrived after 20 steps.")).toBeVisible({ timeout: 20_000 });
         await page.waitForTimeout(500);
         const inside = await box.evaluate((element) => {
           const [frame, engine] = [element.getBoundingClientRect(), element.querySelector("[data-engine]")?.getBoundingClientRect()];
@@ -219,6 +222,8 @@ test("the windows of the tester", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Saved", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("textbox", { name: "Name" })).toHaveValue("My dates");
+  // A stray key must not rename the first pattern.
+  await expect(page.getByRole("dialog").getByRole("button", { name: "Load" })).toBeFocused();
   await picture(page, "tester-saved");
   await page.getByRole("dialog").getByRole("button", { name: "Delete My dates" }).click();
   await expect(page.getByText("Nothing saved yet.")).toBeVisible();
@@ -416,6 +421,11 @@ for (const lang of ["de", "uk", "ar"]) {
       for (const one of await overflow(page)) wide.push(`part ${nth + 1}: ${one}`);
       await picture(page, `small-${lang}-part-${nth + 1}`);
     }
+    // The curve ends on the right in every language, and so does its hand.
+    await bar.nth(1).click();
+    const range = page.locator("svg ~ input[type=range]");
+    await expect(range).toHaveValue((await range.getAttribute("max")) ?? "");
+    expect(await range.evaluate((element) => element.getBoundingClientRect().right - (element.parentElement?.querySelector("svg + span")?.getBoundingClientRect().right ?? 0))).toBeLessThan(8);
     expect(wide).toEqual([]);
   });
 }
@@ -433,6 +443,20 @@ test("a small laptop shows the whole railway at once", async ({ page }) => {
   await picture(page, "laptop-tester");
   await open(page, "/lessons/#again");
   await picture(page, "laptop-lessons");
+});
+
+test("typefaces for the pattern, for the eye", async ({ page }) => {
+  const names = ["Overpass Mono", "JetBrains Mono", "Roboto Mono", "Source Code Pro", "Red Hat Mono", "Sometype Mono", "B612 Mono"];
+  const sample = "^(?:[a-z]{1,2}|\\d+)*?(?<year>\\d{4})\\b.$ 0O 1lI| ;:,. (a) [a] {a}";
+  await page.setViewportSize({ width: 1200, height: 900 });
+  await page.setContent(
+    `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${names.map((name) => `family=${name.replaceAll(" ", "+")}:wght@400;700`).join("&")}&display=block">${names
+      .map((name) => `<p style="margin:14px 20px;font:22px '${name}'"><small style="font:13px sans-serif">${name}</small><br>${sample.replaceAll("<", "&lt;")}<br><b>${sample.replaceAll("<", "&lt;")}</b></p>`)
+      .join("")}`,
+  );
+  await page.waitForLoadState("networkidle");
+  await page.evaluate(() => document.fonts.ready);
+  await shoot(page, "typefaces", true);
 });
 
 test("the long panes, for the eye", async ({ page }) => {
@@ -455,6 +479,8 @@ test("pointing at a part lights it up in the pattern, on the line and in the exp
   await page.getByRole("group", { name: "Results" }).getByRole("button", { name: "Explanation" }).click();
   const lit = page.locator("svg [data-lit]");
   await expect(lit).toHaveCount(0);
+  // Whatever is pointed at below has to be in the window already, or the test scrolls there by itself.
+  await page.getByRole("button", { name: /named .month/ }).scrollIntoViewIfNeeded();
   const top = await page.evaluate(() => window.scrollY);
 
   // In the pattern: the {4} after \d.

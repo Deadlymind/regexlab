@@ -25,14 +25,21 @@ export function Platform({ text, scene, onText, start = 0, field }: { text: stri
   const strip = useRef<HTMLDivElement>(null);
   const focus = scene.asked?.[0] ?? scene.to;
 
-  // The place where the train is stays in sight.
+  // The place where the train is stays in sight, also when the platform is only now shown or gets another width.
   useEffect(() => {
     const box = strip.current;
-    const tile = box?.querySelector<HTMLElement>(`[data-at="${Math.max(start, focus)}"]`) ?? box?.querySelector<HTMLElement>("[data-at]:last-of-type");
-    if (!box || !tile || box.scrollWidth <= box.clientWidth) return;
-    const room = tile.offsetWidth * 3;
-    if (tile.offsetLeft < box.scrollLeft + room) box.scrollLeft = Math.max(0, tile.offsetLeft - room);
-    else if (tile.offsetLeft + tile.offsetWidth > box.scrollLeft + box.clientWidth - room) box.scrollLeft = tile.offsetLeft + tile.offsetWidth - box.clientWidth + room;
+    if (!box) return;
+    const keep = () => {
+      const tile = box.querySelector<HTMLElement>(`[data-at="${Math.max(start, focus)}"]`) ?? [...box.querySelectorAll<HTMLElement>("[data-at]")].at(-1);
+      if (!tile || box.scrollWidth <= box.clientWidth) return;
+      const room = tile.offsetWidth * 3;
+      if (tile.offsetLeft < box.scrollLeft + room) box.scrollLeft = Math.max(0, tile.offsetLeft - room);
+      else if (tile.offsetLeft + tile.offsetWidth > box.scrollLeft + box.clientWidth - room) box.scrollLeft = tile.offsetLeft + tile.offsetWidth - box.clientWidth + room;
+    };
+    keep();
+    const watch = new ResizeObserver(keep);
+    watch.observe(box);
+    return () => watch.disconnect();
   }, [focus, start]);
 
   let at = start;
