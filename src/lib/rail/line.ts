@@ -12,7 +12,7 @@ import type {
   QuantifiedNode,
   SetNode,
 } from "../regex/ast";
-import { walk } from "../regex/ast";
+import { flagsInside, walk } from "../regex/ast";
 
 /**
  * A pattern as a railway line. The parser's tree is turned into numbered pieces: stops that take a
@@ -171,9 +171,7 @@ class Builder {
     }
     if (node.kind === "non-capturing") {
       if (!node.modifiers) return this.body(node.body, flags);
-      const { add, remove } = node.modifiers;
-      const inside = [...new Set(flags + add)].filter((flag) => !remove.includes(flag)).join("");
-      return this.add<Zone>({ type: "zone", ...span, body: this.body(node.body, inside) });
+      return this.add<Zone>({ type: "zone", ...span, body: this.body(node.body, flagsInside(node, flags)) });
     }
     const behind = node.kind.endsWith("lookbehind");
     return this.add<Lookout>({ type: "lookout", ...span, behind, negative: node.kind.startsWith("negative"), body: this.body(node.body, flags) });

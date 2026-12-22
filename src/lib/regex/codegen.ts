@@ -1,6 +1,6 @@
 import { t as translate } from "../../i18n";
 import type { BackrefNode, GroupNode, PatternNode, RegexNode } from "./ast";
-import { walk } from "./ast";
+import { flagsAt, walk } from "./ast";
 import type { Mode } from "./state";
 import { parseTemplate, unescapeTemplate, type TemplateToken } from "./template";
 
@@ -57,7 +57,8 @@ interface Features {
   word: boolean;
   space: boolean;
   wordBoundary: boolean;
-  dot: boolean;
+  /** A dot that stops at line breaks, since the s flag is off there. */
+  shortDot: boolean;
   nonAscii: boolean;
   astral: boolean;
   maxRepeat: number;
@@ -66,7 +67,12 @@ interface Features {
   anyChar: boolean;
   /** \D or \W inside a class, which cannot be written out. */
   negatedInClass: boolean;
+  /** A ^ or $ that means the ends of a line, since the m flag is on there. */
   lineAnchors: boolean;
+  /** True when upper and lower case are the same, at least in a part of the pattern. */
+  anyCase: boolean;
+  /** Groups that switch flags, such as (?i:…). */
+  switches: boolean;
   duplicateNames: boolean;
   /** A backreference that can be reached before its group has taken anything. */
   emptyBackref: boolean;
@@ -111,7 +117,7 @@ function mayBeEmpty(ref: BackrefNode, around: readonly RegexNode[], groups: read
   });
 }
 
-function analyze(ast: PatternNode | null, pattern: string): Features {
+function analyze(ast: PatternNode | null, pattern: string, flags: string): Features {
   const f: Features = {
     lookahead: false,
     lookbehind: false,
@@ -125,7 +131,7 @@ function analyze(ast: PatternNode | null, pattern: string): Features {
     word: false,
     space: false,
     wordBoundary: false,
-    dot: false,
+    shortDot: false,
     nonAscii: /[^\x00-\x7f]/.test(pattern),
     astral: false,
     maxRepeat: 0,
@@ -133,6 +139,8 @@ function analyze(ast: PatternNode | null, pattern: string): Features {
     anyChar: false,
     negatedInClass: false,
     lineAnchors: false,
+    anyCase: flags.includes("i"),
+    switches: false,
     duplicateNames: false,
     emptyBackref: false,
     surrogates: false,
@@ -149,6 +157,8 @@ function analyze(ast: PatternNode | null, pattern: string): Features {
         if (node.kind === "lookahead" || node.kind === "negative-lookahead") f.lookahead = true;
         if (node.kind === "lookbehind" || node.kind === "negative-lookbehind") f.lookbehind = true;
         if (node.name) f.names.push(node.name);
+        if (node.modifiers) f.switches = true;
+        if (node.modifiers?.add.includes("i")) f.anyCase = true;
         if (node.kind === "capturing") groups.push({ node, around: [...parents] });
         break;
       case "quantified":
@@ -173,10 +183,10 @@ function analyze(ast: PatternNode | null, pattern: string): Features {
         break;
       case "anchor":
         if (node.kind === "word-boundary" || node.kind === "non-word-boundary") f.wordBoundary = true;
-        else f.lineAnchors = true;
+        else if (flagsAt(parents, flags).includes("m")) f.lineAnchors = true;
         break;
       case "dot":
-        f.dot = true;
+        if (!flagsAt(parents, flags).includes("s")) f.shortDot = true;
         f.anyChar = true;
         break;
       case "char":
@@ -247,10 +257,10 @@ const mixesNames = (ast: PatternNode | null) => ast !== null && ast.groups.some(
 function spellsOut(target: Target, input: CodegenInput, f: Features): boolean {
   if (target === "csharp" || target === "rust") return true;
   if (target === "php") return phpUnicode(input, f);
-  return target === "python" && !pythonAscii(input, f);
+  return target === "python" && !pythonAscii(f);
 }
 /** re.ASCII narrows \s and upper and lower case as well: it only helps when neither is in the pattern. */
-const pythonAscii = ({ flags }: CodegenInput, f: Features) => (f.digit || f.word || f.wordBoundary) && !f.space && !(flags.includes("i") && f.nonAscii);
+const pythonAscii = (f: Features) => (f.digit || f.word || f.wordBoundary) && !f.space && !(f.anyCase && f.nonAscii);
 /** Without its u modifier PHP takes text apart into bytes, also in the middle of a letter. */
 const phpUnicode = ({ flags }: CodegenInput, f: Features) => /[uv]/.test(flags) || f.nonAscii || f.anyChar || f.properties.length > 0;
 
@@ -261,7 +271,6 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
   const spelled = spellsOut(target, input, f);
   const mixed = target === "csharp" && mixesNames(ast);
   const edits: Edit[] = [];
-  const multiline = flags.includes("m");
   let dollarRewritten = false;
   const scriptValue = (property: string): string | null => {
     const m = /^(?:Script|sc|Script_Extensions|scx)=(.+)$/.exec(property);
@@ -339,7 +348,7 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
         break;
       }
       case "anchor":
-        if (node.kind === "end" && !multiline && !inClass && (target === "python" || target === "php" || target === "java" || target === "csharp")) {
+        if (node.kind === "end" && !flagsAt(parents, flags).includes("m") && !inClass && (target === "python" || target === "php" || target === "java" || target === "csharp")) {
           edits.push({ start: node.start, end: node.end, text: target === "python" ? "\\Z" : "\\z" });
           dollarRewritten = true;
         }
@@ -470,7 +479,7 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
 
   // Shorthand classes.
   if (target === "python") {
-    if (pythonAscii(input, f)) {
+    if (pythonAscii(f)) {
       notes.push({ level: "info", text: "re.ASCII was added so that \\d, \\w and \\b cover ASCII only, as they do in JavaScript. Remove it to match digits and letters of every script." });
     }
   }
@@ -488,16 +497,16 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "java" && f.wordBoundary) {
     notes.push({ level: "info", text: "Before Java 19, \\b also counted the letters of other scripts as word characters." });
   }
-  if (flags.includes("m") && f.lineAnchors && target !== "java") {
+  if (f.lineAnchors && target !== "java") {
     notes.push({ level: "info", text: "With the m flag, ^ and $ only know the line break \\n here. JavaScript's also stop at \\r and at the Unicode line separators." });
   }
   if ((target === "go" || target === "java") && f.space) {
     notes.push({ level: "info", text: `\\s is ASCII-only in ${name} (space, tab and line breaks). JavaScript's \\s also matches Unicode spaces such as the non-breaking space.` });
   }
-  if (f.dot && !flags.includes("s") && target !== "java") {
+  if (f.shortDot && target !== "java") {
     notes.push({ level: "info", text: "Without the s flag the dot stops at \\n here. JavaScript's dot also stops at \\r and the Unicode line separators." });
   }
-  if (flags.includes("i") && f.nonAscii && target === "java") {
+  if (f.anyCase && f.nonAscii && target === "java") {
     notes.push({ level: "info", text: "Pattern.UNICODE_CASE was added so that case-insensitive matching covers non-ASCII letters." });
   }
 
@@ -689,6 +698,8 @@ function scriptSnippet(typescript: boolean, input: CodegenInput, f: Features, no
   if (!literal && pattern !== "") notes.push({ level: "info", text: "The pattern contains a line break, so it is built with new RegExp() instead of a /literal/." });
   if (pattern === "") notes.push({ level: "info", text: "An empty pattern cannot be written as a literal (// starts a comment), so new RegExp() is used." });
   if (flags.includes("v")) notes.push({ level: "info", text: "The v flag needs a recent runtime: Chrome 112, Firefox 116, Safari 17 or Node.js 20." });
+  if (f.switches) notes.push({ level: "info", text: "Flags for a part of the pattern, such as (?i:…), need a recent runtime: Chrome 125, Firefox 132, Safari 26 or Node.js 23." });
+  if (f.duplicateNames) notes.push({ level: "info", text: "Two groups with the same name need a recent runtime: Chrome 125, Firefox 129, Safari 17 or Node.js 23." });
   if (flags.includes("y") && global) notes.push({ level: "info", text: "With both g and y, matchAll and replace stop at the first position where the pattern does not match." });
   if (typescript) {
     const needs: string[] = [];
@@ -717,7 +728,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
       if (insensitive) opts.push("re.IGNORECASE");
       if (multiline) opts.push("re.MULTILINE");
       if (dotAll) opts.push("re.DOTALL");
-      if (pythonAscii(input, f)) opts.push("re.ASCII");
+      if (pythonAscii(f)) opts.push("re.ASCII");
       const lines = ["import re", "", `pattern = re.compile(${pythonRaw(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""})`, `text = ${json(placeholder())}`, ""];
       if (mode === "replace") lines.push(`result = pattern.sub(${json(replacement)}, text${global ? "" : ", count=1"})`, "print(result)");
       else if (mode === "split") lines.push(`parts = pattern.split(text)`, "print(parts)");
@@ -742,7 +753,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
     case "java": {
       const opts: string[] = [];
       if (insensitive) opts.push("Pattern.CASE_INSENSITIVE");
-      if (insensitive && f.nonAscii) opts.push("Pattern.UNICODE_CASE");
+      if (f.anyCase && f.nonAscii) opts.push("Pattern.UNICODE_CASE");
       if (multiline) opts.push("Pattern.MULTILINE");
       if (dotAll) opts.push("Pattern.DOTALL");
       const body: string[] = [`Pattern pattern = Pattern.compile(${json(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""});`, `String text = ${json(placeholder())};`];
@@ -808,7 +819,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
 /** Builds a ready-to-paste snippet for one language, with notes on anything that does not carry over. */
 export function generateCode(language: LanguageId, input: CodegenInput): Snippet {
   const notes: CodeNote[] = [];
-  const f = analyze(input.ast, input.pattern);
+  const f = analyze(input.ast, input.pattern, input.flags);
   let code: string;
   let rewritten = false;
   if (language === "javascript" || language === "typescript") code = scriptSnippet(language === "typescript", input, f, notes);

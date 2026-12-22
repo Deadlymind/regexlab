@@ -46,6 +46,17 @@ describe("generateCode: JavaScript and TypeScript", () => {
   });
 });
 
+describe("generateCode: what only recent browsers know", () => {
+  it("is named for JavaScript and TypeScript", () => {
+    for (const language of ["javascript", "typescript"] as const) {
+      const remarks = (pattern: string) => levels(gen(language, pattern), "info").join(" ");
+      expect(remarks("(?i:a)")).toContain("Safari 26");
+      expect(remarks("(?<a>x)|(?<a>y)")).toContain("Firefox 129");
+      expect(remarks("(?:a)(?<a>x)|(?<b>y)")).not.toContain("Safari");
+    }
+  });
+});
+
 describe("generateCode: pattern translation", () => {
   it("rewrites named groups and named backreferences for Python", () => {
     const s = gen("python", "(?<q>a)\\k<q>");
@@ -69,6 +80,23 @@ describe("generateCode: pattern translation", () => {
     expect(gen("python", "a$", "m").code).toContain('r"a$"');
     expect(gen("go", "a$").code).toContain("`a$`");
     expect(gen("python", "[$]").code).toContain('r"[$]"');
+  });
+
+  it("minds flags that are switched for a part of the pattern", () => {
+    // Where the m flag is on, $ means the end of a line and stays.
+    expect(gen("python", "(?m:^a$)|b$").code).toContain('r"(?m:^a$)|b\\Z"');
+    expect(gen("php", "(?m:^a$)|b$").code).toContain("(?m:^a$)|b\\z");
+    expect(gen("csharp", "(?-m:a$)|b$", "m").code).toContain('@"(?-m:a\\z)|b$"');
+    expect(gen("java", "(?m:(?-m:a$)$)").code).toContain('"(?m:(?-m:a\\\\z)$)"');
+    // Upper and lower case beyond A to Z.
+    expect(gen("python", "(?i:é)\\d").code).not.toContain("re.ASCII");
+    expect(gen("java", "(?i:é)").code).toContain("Pattern.UNICODE_CASE");
+    expect(gen("java", "(?i:e)").code).not.toContain("Pattern.UNICODE_CASE");
+    const remarks = (...input: Parameters<typeof gen>) => levels(gen(...input), "info").join(" ");
+    expect(remarks("python", "(?s:.)")).not.toContain("Without the s flag");
+    expect(remarks("python", "(?-s:.)", "s")).toContain("Without the s flag");
+    expect(remarks("go", "(?m:^a)")).toContain("With the m flag");
+    expect(remarks("go", "(?-m:^a)", "m")).not.toContain("With the m flag");
   });
 
   it("converts escapes other engines read differently", () => {

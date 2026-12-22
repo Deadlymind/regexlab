@@ -23,6 +23,17 @@ describe("explain", () => {
     expect(lines('"')[0]).toContain("double quote");
   });
 
+  it("minds flags that are switched for a part of the pattern", () => {
+    const [group, start, letter, dot, end, outside] = lines("(?ims:^a.$)$");
+    expect(group).toContain("i, m, s switched on");
+    expect(start).toContain("the start of a line");
+    expect(letter).toContain("(upper or lower case)");
+    expect(dot).toContain("including line breaks");
+    expect(end).toContain("the end of a line");
+    expect(outside).toContain("the end of the text");
+    expect(lines("(?-m:^)(?-m:(?m:$))", "m").map((line) => line.replace(/.*= /, ""))).toEqual([expect.stringContaining("switched off"), expect.stringContaining("the start of the text"), expect.stringContaining("switched off"), expect.stringContaining("switched on"), expect.stringContaining("the end of a line")]);
+  });
+
   it("describes shorthand sets and the dot, taking flags into account", () => {
     expect(lines("\\d")[0]).toBe("\\d = a digit (0–9)");
     expect(lines("\\W")[0]).toContain("not a word character");

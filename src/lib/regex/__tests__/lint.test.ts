@@ -89,6 +89,9 @@ describe("lint", () => {
     expect(ids("^a$", "m", { text: "a\nb" })).not.toContain("anchors-without-multiline");
     expect(ids("^a$", "", { text: "a b" })).not.toContain("anchors-without-multiline");
     expect(ids("a", "", { text: "a\nb" })).not.toContain("anchors-without-multiline");
+    // The flag may be on for the part with the anchors only.
+    expect(ids("(?m:^a$)", "", { text: "a\nb" })).not.toContain("anchors-without-multiline");
+    expect(ids("(?m:^a)$", "", { text: "a\nb" })).toContain("anchors-without-multiline");
   });
 
   it("flags class mistakes", () => {

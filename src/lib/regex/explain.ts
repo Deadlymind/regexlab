@@ -13,6 +13,7 @@ import type {
   QuantifiedNode,
   SetNode,
 } from "./ast";
+import { flagsInside } from "./ast";
 
 export type ExplainKind =
   | "literal"
@@ -241,7 +242,8 @@ function ordinal(n: number): string {
 class Explainer {
   constructor(
     private readonly src: string,
-    private readonly flags: string,
+    /** The flags that count at the moment. A group may change them for what it holds. */
+    private flags: string,
   ) {}
 
   private item(node: { start: number; end: number }, kind: ExplainKind, text: string, children: ExplainItem[] = []): ExplainItem {
@@ -350,7 +352,10 @@ class Explainer {
   }
 
   private group(node: GroupNode): ExplainItem {
+    const outside = this.flags;
+    this.flags = flagsInside(node, outside);
     const children = this.body(node.body);
+    this.flags = outside;
     const empty = node.body.type === "alternative" && node.body.elements.length === 0;
     switch (node.kind) {
       case "capturing": {

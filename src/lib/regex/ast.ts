@@ -143,6 +143,16 @@ export function childrenOf(node: RegexNode): RegexNode[] {
   }
 }
 
+/** The flags that count inside a group: (?i:…) and (?-i:…) change them for what the group holds. */
+export function flagsInside(node: GroupNode, flags: string): string {
+  if (!node.modifiers) return flags;
+  const { add, remove } = node.modifiers;
+  return [...new Set(flags + add)].filter((flag) => !remove.includes(flag)).join("");
+}
+
+/** The flags that count for a node with these parents, the outermost first. */
+export const flagsAt = (parents: readonly RegexNode[], flags: string): string => parents.reduce((now, parent) => (parent.type === "group" ? flagsInside(parent, now) : now), flags);
+
 /** Calls `visit` for the node and everything below it. Return `false` from `visit` to skip a node's children. */
 export function walk(node: RegexNode, visit: (node: RegexNode, parents: RegexNode[]) => boolean | void, parents: RegexNode[] = []): void {
   if (visit(node, parents) === false) return;

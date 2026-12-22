@@ -1,6 +1,6 @@
 import { locale, t } from "../../i18n";
 import type { AlternativeNode, ClassNode, DisjunctionNode, ElementNode, PatternNode, QuantifiedNode, RegexNode } from "./ast";
-import { walk } from "./ast";
+import { flagsAt, walk } from "./ast";
 
 export interface LintWarning {
   /** Rule id. */
@@ -95,10 +95,11 @@ function bodyLoopsAmbiguously(body: DisjunctionNode | AlternativeNode): boolean 
   return alternativesOf(body).some(loopsAmbiguously);
 }
 
-function hasAnchor(node: RegexNode): boolean {
+/** Whether there is a ^ or a $. With `flags` only those count for which the m flag is off. */
+function hasAnchor(node: RegexNode, flags?: string): boolean {
   let found = false;
-  walk(node, (n) => {
-    if (n.type === "anchor" && (n.kind === "start" || n.kind === "end")) found = true;
+  walk(node, (n, parents) => {
+    if (n.type === "anchor" && (n.kind === "start" || n.kind === "end") && (flags === undefined || !flagsAt(parents, flags).includes("m"))) found = true;
     return !found;
   });
   return found;
@@ -357,7 +358,7 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
     });
   }
 
-  if (context.text !== undefined && /[\r\n]/.test(context.text) && !flags.includes("m") && hasAnchor(ast)) {
+  if (context.text !== undefined && /[\r\n]/.test(context.text) && !flags.includes("m") && hasAnchor(ast, flags)) {
     add({
       id: "anchors-without-multiline",
       severity: "info",
