@@ -58,7 +58,7 @@ The interesting parts live in `src/lib`:
 | `rail/examples.ts`, `rail/infer.ts` | Texts from a pattern, and patterns from pieces of text. Each answer is checked by the browser's engine before it is shown. |
 | `regex/codegen.ts` | The eight languages with their differences, down to group numbering in .NET and `\d` in Rust. |
 
-Two things are not part of the step view, and the app says so when they come up: classes that contain whole strings, such as `\p{RGI_Emoji}` with the `v` flag, and repeated emoji without the `u` flag.
+Three things are not part of the step view, and the app says so when they come up: classes that contain whole strings, such as `\p{RGI_Emoji}` with the `v` flag, repeated emoji without the `u` flag, and patterns with more than 1,200 parts.
 
 ## Development
 

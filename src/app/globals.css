@@ -272,8 +272,13 @@ html:is([lang="ar"], [lang="ur"], [lang="hi"], [lang="bn"])[lang][lang][lang] :i
 }
 
 @media (max-width: 379.98px) {
-  html {
-    --fit: 0.86;
+  :root {
+    --fit: 0.9;
+  }
+}
+@media (max-width: 344.98px) {
+  :root {
+    --fit: 0.8;
   }
 }
 

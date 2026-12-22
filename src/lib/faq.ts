@@ -21,7 +21,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "What does the train show?",
-    a: "The pattern is drawn as a railway line. Stops take a character, points are alternatives and loops are repeats. The train carries your text along it one step at a time, and backs up when it has to try another way. These steps come from a matcher of our own that works like the one in your browser. At the end the result is compared with the browser’s, and a difference would be reported. Two rare things are not part of the step view: classes that contain whole strings, and repeated emoji without the u flag.",
+    a: "The pattern is drawn as a railway line. Stops take a character, points are alternatives and loops are repeats. The train carries your text along it one step at a time, and backs up when it has to try another way. These steps come from a matcher of our own that works like the one in your browser. At the end the result is compared with the browser’s, and a difference would be reported. Three rare things are not part of the step view: classes that contain whole strings, repeated emoji without the u flag, and very long patterns.",
   },
   {
     q: "How does the explanation work?",

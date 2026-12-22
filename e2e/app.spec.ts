@@ -437,6 +437,34 @@ for (const lang of ["de", "uk", "ar"]) {
   });
 }
 
+test("no word of a heading is cut in two on the smallest phone", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  const cut: string[] = [];
+  for (const lang of ["de", "ru", "uk", "pl", "fr"]) {
+    for (const route of ["/library/", "/cheatsheet/", "/faq/", "/privacy/"]) {
+      await page.goto(`${route}?lang=${lang}`);
+      await page.waitForFunction((wanted) => document.documentElement.lang === wanted && document.documentElement.dataset.loadout === "ready", lang);
+      await page.evaluate(() => document.fonts.ready);
+      const heading = page.getByRole("heading", { level: 1 });
+      const words = await heading.evaluate((element) => {
+        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+        const found: string[] = [];
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          for (const word of (node.nodeValue ?? "").matchAll(/\p{L}{2,}/gu)) {
+            const range = document.createRange();
+            range.setStart(node, word.index);
+            range.setEnd(node, word.index + word[0].length);
+            if (new Set([...range.getClientRects()].map((one) => Math.round(one.top))).size > 1) found.push(word[0]);
+          }
+        }
+        return found;
+      });
+      for (const word of words) cut.push(`${lang} ${route} ${word}`);
+    }
+  }
+  expect(cut).toEqual([]);
+});
+
 test("a phone held sideways, for the eye", async ({ page }) => {
   await page.setViewportSize({ width: 844, height: 390 });
   const wide: string[] = [];
