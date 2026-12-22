@@ -74,6 +74,22 @@
     display: block;
   }
 }
+/* What goes when the words of a language are longer: first the small pictures, then the tools, which stand in the menu as well. */
+.bar:is([data-room="words"], [data-room="menu"], [data-room="least"]) .wide svg {
+  display: none;
+}
+.bar[data-room="words"] .wide > button {
+  padding-inline: 0.5rem;
+}
+.bar:is([data-room="menu"], [data-room="least"]) .wide {
+  display: none;
+}
+.bar:is([data-room="menu"], [data-room="least"]) .more {
+  display: block;
+}
+.bar[data-room="least"] .end > button > svg:first-child {
+  display: none;
+}
 @media (max-width: 699.98px) {
   .bar {
     min-height: 3.5rem;

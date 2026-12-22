@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { appOf, apps, besidesOf, groups, kindsOf, originOf, takersOf } from "./apps";
+import { answers, appOf, apps, besidesOf, groups, kindsOf, originOf, takersOf } from "./apps";
 import { everyKey } from "./commands";
 import { readLetter, readTicket } from "./handoff";
 import { amend, back, begin, change, forward } from "./history";
@@ -42,6 +42,12 @@ describe("the list of apps", () => {
     expect(takers).toContain("imagepress");
     expect(takers).not.toContain("shotframe");
     expect(takersOf({ name: "x.glb", type: "" }).map(({ app }) => app.id)).toEqual(["scenestage"]);
+  });
+
+  it("sends files only to apps that can take them", () => {
+    const [pdf, press] = ["pdfkit", "imagepress"].map((id) => appOf(id));
+    if (!pdf || !press) throw new Error("an app is missing");
+    expect([answers(press, "shotframe.deadlymind.com"), answers(pdf, "formforge.localhost")]).toEqual([true, true]);
   });
 
   it("finds the other apps next to a local preview, and online otherwise", () => {

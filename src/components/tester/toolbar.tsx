@@ -1,7 +1,7 @@
 "use client";
 
 import { BookOpen, Bookmark, Download, Eraser, Ellipsis, FolderOpen, Highlighter, Link2, Redo2, ScrollText, Undo2 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Menu } from "@/components/ui/menu";
 import ui from "@/components/ui/ui.module.css";
 import { locale, plural, t } from "@/i18n";
@@ -63,11 +63,39 @@ function useExports() {
   return { make, send, copyMatches, busy, undrawn, found: Boolean(result?.total), output: Boolean(output), mode };
 }
 
+/** Some languages need more room than others. The row leaves out more and more (see the style sheet) until it is one row again. */
+function useOneRow() {
+  const row = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const bar = row.current;
+    if (!bar) return;
+    const [title, pair, , end] = bar.children;
+    let frame = 0;
+    const fit = () => {
+      for (const room of ["all", "words", "menu", "least"]) {
+        bar.dataset.room = room;
+        if (end.getBoundingClientRect().top < pair.getBoundingClientRect().bottom) return;
+      }
+    };
+    const observer = new ResizeObserver(() => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(fit);
+    });
+    for (const one of [bar, title, end]) observer.observe(one);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
+  return row;
+}
+
 /** Undo, redo, what can be opened, and at the end what goes out: always in the same place. */
 export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
   useLocale();
   const { load, work, undo, redo, canUndo, canRedo, draft } = useLab();
   const { make, send, copyMatches, busy, undrawn, found, output, mode } = useExports();
+  const row = useOneRow();
   const { pattern, text } = work;
   const empty = !pattern && !text && !work.tests.length;
   const clear = () => load(emptyWork, t("Cleared the pattern, the text and the tests"));
@@ -98,7 +126,7 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
   ];
   const kind = mode !== "match" && output ? "result" : "csv";
   return (
-    <div className={`${s.bar} wrap`} role="group" aria-label={t("Tools")}>
+    <div className={`${s.bar} wrap`} ref={row} role="group" aria-label={t("Tools")}>
       <div className={s.title}>
         <h1>Regex tester</h1>
         <p data-refused={draft.refused || undefined} data-user-content="">

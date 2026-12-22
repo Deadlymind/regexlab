@@ -140,6 +140,40 @@ test("every text has a translation or is on the list", async ({ page }) => {
   report("words-left", Object.fromEntries(found));
 });
 
+test("no word of a heading or a button is cut in two on small phones", async ({ page }) => {
+  test.setTimeout(600_000);
+  const cut: string[] = [];
+  for (const lang of ["en", "fr", "ar", "tr", "es", "de", "it", "pt", "nl", "pl", "ru", "uk", "hi", "bn", "id", "vi", "ur"]) {
+    for (const width of [320, 360]) {
+      await page.setViewportSize({ width, height: 700 });
+      for (const route of ["/", "/tester/", "/lessons/", "/library/", "/cheatsheet/", "/faq/", "/privacy/"]) {
+        await page.goto(`${route}?lang=${lang}`);
+        await page.waitForFunction((wanted) => document.documentElement.lang === wanted && document.documentElement.dataset.loadout === "ready", lang);
+        await settle(page, 150);
+        const found = await page.evaluate(() => {
+          const out: string[] = [];
+          for (const element of document.querySelectorAll<HTMLElement>("h1, h2, h3, h4, button, label, legend, summary, nav a, dt")) {
+            if (!element.getClientRects().length || element.closest("[translate=no], code, pre")) continue;
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              for (const word of (node.nodeValue ?? "").matchAll(/[\p{L}\p{M}]{2,}/gu)) {
+                const range = document.createRange();
+                range.setStart(node, word.index);
+                range.setEnd(node, word.index + word[0].length);
+                const tops = new Set([...range.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top / 8)));
+                if (tops.size > 1 && range.getBoundingClientRect().height > 1.5 * Number.parseFloat(getComputedStyle(element).fontSize) && range.getClientRects().length > 1) out.push(`${element.tagName.toLowerCase()} ${word[0]}`);
+              }
+            }
+          }
+          return out;
+        });
+        for (const one of found) cut.push(`${lang} ${width} ${route} ${one}`);
+      }
+    }
+  }
+  report("words-cut", cut);
+});
+
 /** Words of about 40 % more letters, as another language may need. */
 const longer = (text: string): string => text.replace(/\{\w+\}|\p{L}{2,}/gu, (word) => (word.startsWith("{") ? word : word + word.slice(-Math.max(1, Math.round(word.length * 0.4))).toLowerCase()));
 const letters: Record<string, string> = { a: "а", b: "б", c: "с", d: "д", e: "е", f: "ф", g: "г", h: "х", i: "и", j: "й", k: "к", l: "л", m: "м", n: "н", o: "о", p: "п", q: "к", r: "р", s: "с", t: "т", u: "у", v: "в", w: "ш", x: "ж", y: "ы", z: "з" };
