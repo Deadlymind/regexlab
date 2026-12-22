@@ -132,6 +132,9 @@
   font-size: 0.9375rem;
 }
 .example > code:first-child {
+  padding: 0.05rem 0.4rem;
+  border-radius: 2px;
+  background: var(--panel);
   overflow-wrap: anywhere;
 }
 .example > span:last-child {

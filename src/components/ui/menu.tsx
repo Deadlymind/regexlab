@@ -44,7 +44,7 @@ export function Menu({
     const start = document.documentElement.dir === "rtl" ? from.right - width : from.left;
     menu.style.left = `${Math.min(Math.max(8, start), Math.max(8, window.innerWidth - width - 8))}px`;
   };
-  const close = () => sheet.current?.hidePopover();
+  const close = () => document.getElementById(id)?.hidePopover();
   const press = (event: KeyboardEvent<HTMLDivElement>) => {
     const by = { ArrowDown: 1, ArrowUp: -1 }[event.key];
     if (!by || !(event.target instanceof HTMLElement) || event.target.matches("input, select, textarea")) return;

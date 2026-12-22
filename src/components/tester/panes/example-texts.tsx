@@ -10,10 +10,10 @@ import { useLab } from "../lab";
 import { useAnswer } from "../use-answer";
 import s from "./panes.module.css";
 
-/** A text with everything that would not be seen: line breaks, tabs, and spaces at its ends. */
+/** A text with everything that would not be seen: line breaks, tabs, and spaces at its ends or in a row. */
 export const visible = (text: string): string =>
   text
-    .replace(/^ +| +$/g, (spaces) => "␣".repeat(spaces.length))
+    .replace(/^ +| +$| {2,}/g, (spaces) => "␣".repeat(spaces.length))
     .replaceAll("\r", "␍")
     .replaceAll("\n", "↵")
     .replaceAll("\t", "⇥");

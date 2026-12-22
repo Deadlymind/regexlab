@@ -430,7 +430,7 @@ export function searchLibrary(query: string): LibraryEntry[] {
   const words = query.toLocaleLowerCase(locale()).split(/\s+/).filter(Boolean);
   if (words.length === 0) return LIBRARY;
   return LIBRARY.filter((e) => {
-    const haystack = `${e.title} ${e.summary} ${e.category} ${e.pattern} ${t(e.title)} ${t(e.summary)} ${t(e.category)} ${t(e.explanation)}`.toLocaleLowerCase(locale());
+    const haystack = `${e.id} ${e.title} ${e.summary} ${e.category} ${e.pattern} ${t(e.title)} ${t(e.summary)} ${t(e.category)} ${t(e.explanation)}`.toLocaleLowerCase(locale());
     return words.every((w) => haystack.includes(w));
   });
 }

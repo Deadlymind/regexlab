@@ -1,4 +1,5 @@
 import { Hero } from "@/components/home/hero";
+import { LineOfLessons } from "@/components/home/line-of-lessons";
 import { Runaway } from "@/components/home/runaway";
 import { SignalBox } from "@/components/home/signal-box";
 import { departures, tryAll } from "@/lib/rail/board";
@@ -39,6 +40,7 @@ export default function HomePage() {
         <p>RegexLab draws a pattern as a railway line and sends your text through it, character by character. Press Go and watch where it has to back up.</p>
       </Hero>
       <Runaway wild={stepsOf(wildPattern)} tame={stepsOf(tamePattern)} />
+      <LineOfLessons />
       <SignalBox first={tryAll(departures(lines), text)} text={text} />
     </>
   );

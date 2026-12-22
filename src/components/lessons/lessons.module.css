@@ -1,0 +1,344 @@
+.page {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  gap: 0 clamp(2rem, 4.5vw, 4.5rem);
+  align-items: start;
+}
+.head {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.25rem 2rem;
+  padding-block: clamp(0.75rem, 2vw, 1.5rem) clamp(1rem, 2vw, 1.75rem);
+}
+.head h1 {
+  font-size: calc(var(--big) * clamp(2.3rem, 4.4vw, 3.6rem));
+}
+.head p {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The twenty lessons as the stations of one line. A solved one is green. */
+.strip {
+  position: sticky;
+  inset-block-start: 1rem;
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+}
+.strip li {
+  position: relative;
+}
+.strip li::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0.5625rem;
+  width: 7px;
+  background: var(--red);
+}
+.strip li:first-child::before {
+  inset-block-start: 50%;
+}
+.strip li:last-child::before {
+  inset-block-end: 50%;
+}
+.strip a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 2.15rem;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.strip a:hover span {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.strip a[aria-current] {
+  font-weight: 700;
+}
+.station {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5625rem;
+  height: 1.5625rem;
+  border: 4px solid #1c2126;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #ffffff;
+  scale: 0.8;
+}
+[data-solved] > .station {
+  background: #22803a;
+}
+[aria-current] > .station {
+  scale: 1;
+  box-shadow: 0 0 0 4px var(--amber);
+}
+:global(html.dark) .station {
+  outline: 1.5px solid var(--ground);
+}
+.forget {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-block-start: 0.5rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.forget:hover {
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+/* On a narrow page the line folds away into one button between two arrows. */
+.turns {
+  display: none;
+}
+
+.puzzle > h2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 1rem;
+  font-size: calc(var(--big) * 2.35rem);
+}
+.puzzle > h2 code {
+  padding: 0.3rem 0.65rem;
+  border: 2px solid var(--ink);
+  border-radius: 3px;
+  background: var(--panel);
+  font-size: 1.25rem;
+  font-weight: 400;
+  line-height: 1.2;
+}
+.puzzle > p {
+  max-width: 46rem;
+  margin-block-start: 0.6rem;
+}
+.puzzle > .task {
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+.board {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin-block-start: 1rem;
+  padding: 0.6rem 1.1rem;
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--on-board);
+}
+.board label {
+  font-family: var(--sign);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.field {
+  --field-size: 1.35rem;
+  --field-pad: 0.35rem 0.8rem;
+  border-radius: 2px;
+}
+.board > :last-child:not(.flags) {
+  grid-column: 2 / -1;
+}
+.flags {
+  font-family: var(--code);
+  font-size: 1.25rem;
+}
+.under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  margin-block-start: 0.6rem;
+}
+.under > p {
+  flex: 1 1 12rem;
+  font-weight: 600;
+}
+.under > p[data-tone="good"] {
+  color: var(--green-text);
+  font-family: var(--sign);
+  font-size: 1.9rem;
+  line-height: 1;
+}
+.under > p[data-tone="bad"] {
+  color: var(--red-text);
+}
+.help {
+  padding: 0.7rem 1rem;
+  border-inline-start: 7px solid var(--amber);
+  background: var(--panel);
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 2.5rem;
+  margin-block-start: 1.1rem;
+}
+.find {
+  margin-block-start: 1.1rem;
+}
+.sentence {
+  margin-block-end: 1rem;
+  font-family: var(--code);
+  font-size: 1.1875rem;
+  overflow-wrap: anywhere;
+}
+.sentence mark {
+  padding-block: 0.1rem;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--red) 22%, var(--ground));
+  box-shadow: 0 3px 0 var(--red);
+  color: inherit;
+}
+.sentence mark[data-right="true"] {
+  background: color-mix(in srgb, var(--green) 22%, var(--ground));
+  box-shadow: 0 3px 0 var(--green);
+}
+.puzzle h3 {
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+.lines {
+  margin-block-start: 0.35rem;
+  border-block-start: 2px solid var(--ink);
+}
+.lines li {
+  border-block-end: 1.5px solid var(--panel-line);
+}
+.lines button {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: transparent;
+  text-align: start;
+}
+.lines button:hover {
+  background: color-mix(in srgb, var(--panel) 60%, transparent);
+}
+.lines button[aria-pressed="true"] {
+  background: var(--panel);
+}
+.lines code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A signal of the railway: dark until something has run, then green or red. */
+.lamp {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.45rem;
+  height: 1.45rem;
+  border: 3px solid #1c2126;
+  border-radius: 50%;
+  background: #6a747b;
+  color: #ffffff;
+}
+:global(html.dark) .lamp {
+  outline: 1.5px solid var(--edge);
+}
+.lines [data-right="true"] .lamp {
+  background: #22803a;
+}
+.lines [data-right="false"] .lamp {
+  background: #e0323d;
+}
+.words {
+  margin-inline-start: auto;
+  color: var(--red-text);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  text-align: end;
+}
+.lines [data-right="true"] .words {
+  color: var(--soft);
+  font-weight: 400;
+}
+
+.ride {
+  margin-block-start: 1.25rem;
+}
+.ride[data-dim] > :first-child {
+  opacity: 0.35;
+}
+.empty {
+  padding-block: 2rem;
+  color: var(--soft);
+}
+.platform {
+  overflow: hidden;
+  border-radius: 4px;
+  background: var(--band);
+  color: var(--on-band);
+  --focus: #f0ad2c;
+}
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0.8rem 1rem;
+}
+@media (max-width: 900px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .strip {
+    display: none;
+  }
+  .turns {
+    display: flex;
+    gap: 0.5rem;
+    margin-block-end: 1.25rem;
+  }
+  .all {
+    flex: 1;
+  }
+  .board {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.6rem;
+  }
+  .board label {
+    grid-column: 1 / -1;
+    font-size: 1.3rem;
+  }
+  .board > :last-child:not(.flags) {
+    grid-column: 1 / -1;
+  }
+  .field {
+    --field-size: 1.15rem;
+  }
+  .lines button {
+    min-height: 2.75rem;
+  }
+}
+@media (max-width: 560px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (pointer: coarse) {
+  .strip a {
+    min-height: 2.75rem;
+  }
+}

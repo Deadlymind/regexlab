@@ -50,8 +50,9 @@ export function loadSaved(): SavedPattern[] {
   return out;
 }
 
+/** Whoever adds a pattern looks at {@link MAX_SAVED} first. Here nothing is cut off, or it would be lost without a word. */
 export function storeSaved(list: SavedPattern[]): boolean {
-  return write(SAVED_KEY, list.slice(0, MAX_SAVED));
+  return write(SAVED_KEY, list);
 }
 
 /** The work in progress was kept here until December 2026. It now lies where the kit keeps drafts. */

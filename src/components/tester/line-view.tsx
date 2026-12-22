@@ -1,18 +1,18 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, ChevronUp, CircleCheck, Maximize2, TriangleAlert } from "lucide-react";
-import { type RefObject, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Controls, Tell } from "@/components/rail/controls";
 import { NetworkMap, type Sight } from "@/components/rail/network-map";
 import { Platform } from "@/components/rail/platform";
 import rail from "@/components/rail/rail.module.css";
-import { Train } from "@/components/rail/train";
-import { type Player, usePlayer } from "@/components/rail/use-player";
+import { Track } from "@/components/rail/track";
+import { usePlayer } from "@/components/rail/use-player";
 import { useTrainKeys } from "@/components/rail/use-train-keys";
 import ui from "@/components/ui/ui.module.css";
 import { locale, plural, t } from "@/i18n";
 import { type Gap, type Line } from "@/lib/rail/line";
-import { type Network, survey } from "@/lib/rail/network";
+import type { Network } from "@/lib/rail/network";
 import { type Journey, run } from "@/lib/rail/stepper";
 import { heatAt, sceneAt } from "@/lib/rail/trip";
 import type { MatchResult } from "@/lib/regex/engine";
@@ -23,26 +23,6 @@ import s from "./line-view.module.css";
 /** So many steps are kept to be shown one by one. */
 const MOST = 4000;
 const nowhere: Journey = { steps: [], count: 0, backs: 0, tries: [], arrival: null, over: false };
-
-/** Before the page knows its width, the style sheet picks one of these. */
-const rooms = [
-  { room: 1180, name: s.wide },
-  { room: 640, name: s.middle },
-  { room: 400, name: s.narrow },
-];
-
-function useWidth(box: RefObject<HTMLElement | null>): number | null {
-  const [width, setWidth] = useState<number | null>(null);
-  useEffect(() => {
-    if (!box.current) return;
-    const observer = new ResizeObserver(([entry]) => {
-      if (entry.contentRect.width) setWidth(Math.floor(entry.contentRect.width));
-    });
-    observer.observe(box.current);
-    return () => observer.disconnect();
-  }, [box]);
-  return width;
-}
 
 /** Where the search for a match begins: after the one before it, and one character on when that was empty. */
 function startAfter(text: string, before: MatchResult | undefined, flags: string): number {
@@ -73,45 +53,11 @@ function piece(text: string, focus: number): { text: string; start: number; more
   return { text: text.slice(start, start + 220), start, more: true };
 }
 
-function LineMap({ line, journey, text, player, sight, onFull, onHide }: { line: Line; journey: Journey; text: string; player: Player; sight: Sight; onFull: () => void; onHide: () => void }) {
-  const lang = useLocale();
-  const { span, light, pin } = useLit();
-  const box = useRef<HTMLDivElement>(null);
-  const width = useWidth(box);
-  const scale = width !== null && width < 700 ? 0.9 : 1;
-  const shown = useMemo(() => {
-    void lang;
-    if (width === null) return rooms.map(({ room, name }) => ({ name, network: survey(line, { width: room }) }));
-    return [{ name: "", network: survey(line, { width: Math.max(300, width / scale) }) }];
-  }, [line, width, scale, lang]);
-  const wide = width !== null && shown[0].network.width * scale > width + 1;
-  return (
-    <div className={s.map} ref={box} data-wide={wide || undefined}>
-      <div className={s.scroll} tabIndex={wide ? 0 : undefined} role={wide ? "group" : undefined} aria-label={wide ? t("The pattern as a railway line") : undefined}>
-        {shown.map(({ name, network }) => (
-          <div key={name} className={name}>
-            <NetworkMap line={line} network={network} sight={sight} lit={span} onLight={light} onPick={pin} scale={scale} bleed={!wide} className={s.svg}>
-              <Train network={network} journey={journey} text={text} player={player} speed={journey.steps.length > 400 ? 2.5 : 1} />
-            </NetworkMap>
-          </div>
-        ))}
-      </div>
-      <div className={s.corner}>
-        <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={onFull} aria-label={t("Open full size")} title={t("Open full size")}>
-          <Maximize2 size={19} aria-hidden="true" />
-        </button>
-        <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={onHide} aria-label={t("Hide the line")} title={t("Hide the line")}>
-          <ChevronUp size={22} aria-hidden="true" />
-        </button>
-      </div>
-    </div>
-  );
-}
-
 /** The pattern as a line, and the train that carries a match along it step by step. */
 export function LineView({ onFull, onHide }: { onFull: () => void; onHide: () => void }) {
   useLocale();
   const { work, trip, result, fresh, chosen, choose, departure, guest, invite } = useLab();
+  const { span, light, pin } = useLit();
   const { pattern, flags, text } = work;
   // An invalid pattern keeps the last good line, but nothing runs on it.
   const [good, setGood] = useState<Line | null>(trip.ok && pattern ? trip.line : null);
@@ -191,7 +137,16 @@ export function LineView({ onFull, onHide }: { onFull: () => void; onHide: () =>
   );
   return (
     <section className={s.band} aria-label={t("Line")} data-dim={!trip.ok || undefined}>
-      <LineMap line={line} journey={journey} text={subject} player={player} sight={sight} onFull={onFull} onHide={onHide} />
+      <Track line={line} journey={journey} text={subject} player={player} sight={sight} lit={span} onLight={light} onPick={pin}>
+        <div className={s.corner}>
+          <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={onFull} aria-label={t("Open full size")} title={t("Open full size")}>
+            <Maximize2 size={19} aria-hidden="true" />
+          </button>
+          <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={onHide} aria-label={t("Hide the line")} title={t("Hide the line")}>
+            <ChevronUp size={22} aria-hidden="true" />
+          </button>
+        </div>
+      </Track>
       <div className={s.platform}>
         <div className={rail.edge} />
         <div className={`${s.inside} wrap`}>

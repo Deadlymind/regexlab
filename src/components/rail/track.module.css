@@ -1,0 +1,36 @@
+/* The line in the width that is there. */
+.map {
+  position: relative;
+}
+.scroll {
+  max-height: 58vh;
+  overflow-x: clip;
+  overflow-y: auto;
+  padding-block: 0.25rem 1rem;
+}
+.map[data-wide] .scroll {
+  overflow-x: auto;
+}
+.svg {
+  margin-inline: auto;
+}
+.wide,
+.middle,
+.narrow {
+  display: none;
+}
+@media (min-width: 1080px) {
+  .wide {
+    display: block;
+  }
+}
+@media (min-width: 700px) and (max-width: 1079.98px) {
+  .middle {
+    display: block;
+  }
+}
+@media (max-width: 699.98px) {
+  .narrow {
+    display: block;
+  }
+}

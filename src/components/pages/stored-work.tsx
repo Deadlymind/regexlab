@@ -27,7 +27,7 @@ export function StoredWork() {
   const draft = useDraft<Work>("tester", null, setWork);
   const [aside, setAside] = useState<Work | null>(null);
   const saved = useSaved();
-  const solved = Object.keys(useProgress()).length;
+  const lessons = Object.values(useProgress());
   const [asking, setAsking] = useState(false);
 
   // With different work in two tabs one of them is set aside.
@@ -48,7 +48,7 @@ export function StoredWork() {
   if (work && draft.savedAt !== null) kept.push([t("The pattern in the tester"), contents(work)]);
   if (aside) kept.push([t("A version from another tab"), contents(aside)]);
   if (saved.length) kept.push([t("Saved patterns"), saved.map((one) => one.name).join(", ")]);
-  if (solved) kept.push([t("Lessons"), plural(solved, "{count} solved", "{count} solved")]);
+  if (lessons.length) kept.push([t("Lessons"), t("{solved} solved", { solved: lessons.filter((lesson) => lesson.solved).length })]);
 
   const clear = async () => {
     await draft.forget();

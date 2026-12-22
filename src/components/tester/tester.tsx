@@ -10,6 +10,7 @@ import { decodeText } from "@/lib/text-file";
 import { useLocale } from "@/use-locale";
 import { Dialog } from "../ui/dialog";
 import { CheatDialog, LibraryDialog, SavedDialog, SaveDialog, ShareDialog, type Window } from "./dialogs";
+import { ExamplesDialog } from "./from-examples";
 import { LabProvider, useLab } from "./lab";
 import { LineView, WholeLine } from "./line-view";
 import { Checks } from "./panes/checks";
@@ -213,6 +214,7 @@ function Desk() {
       <SavedDialog open={window_ === "saved"} onClose={close} />
       <SaveDialog open={window_ === "save"} onClose={close} />
       <ShareDialog open={window_ === "share"} onClose={close} />
+      <ExamplesDialog open={window_ === "examples"} onClose={close} />
       <Dialog open={window_ === "line"} onClose={close} title={t("The whole line")} wide>
         {window_ === "line" && trip.ok ? <WholeLine line={trip.line} network={survey(trip.line)} /> : null}
       </Dialog>

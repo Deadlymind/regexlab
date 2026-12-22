@@ -100,7 +100,7 @@ for (const size of ["desktop", "phone"] as const) {
       const svg = await saved(page, () => pick("Line as a drawing (SVG)"));
       expect(svg.name).toBe("pattern as a line.svg");
       expect(svg.text).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
-      expect(svg.text).toContain(">year<");
+      expect(svg.text).toContain("group 1 “year”");
       expect(svg.text.match(/@font-face/g)).toHaveLength(2);
       const png = await saved(page, () => pick("Line as a picture (PNG)"));
       expect(png.bytes.subarray(1, 4).toString("latin1")).toBe("PNG");
@@ -216,3 +216,79 @@ test("the windows of the tester", async ({ page }) => {
   await expect(count(second)).toContainText("3 matches");
   await other.close();
 });
+
+test("a pattern is made from two marked pieces of the text", async ({ page }) => {
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+  await text(page).fill("Order AB-1234 and order XY-77 but not ab-12, see page 1234.");
+  await page.getByRole("button", { name: "From examples" }).click();
+  const window_ = page.getByRole("dialog", { name: "A pattern from examples" });
+  const field = window_.getByRole("textbox", { name: "Your text, to mark pieces in" });
+  await expect(field).toBeFocused();
+  const select = async (piece: string) => {
+    await field.evaluate((element: HTMLTextAreaElement, wanted) => {
+      const start = element.value.indexOf(wanted);
+      element.focus();
+      element.setSelectionRange(start, start + wanted.length);
+    }, piece);
+    await field.press("Enter");
+    await expect(window_.getByRole("button", { name: `Remove the mark from “${piece}”` })).toBeVisible();
+  };
+  await select("AB-1234");
+  await expect(window_.getByRole("radio")).not.toHaveCount(0);
+  await select("XY-77");
+  await expect(window_.getByText("finds your 2 pieces and nothing else").first()).toBeVisible();
+  await shoot(page, "tester-from-examples");
+  await window_.getByRole("button", { name: "Use this pattern" }).click();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(pattern(page)).toHaveValue(String.raw`[A-Z]{2}-\d{2,4}`);
+  await expect(count(page)).toContainText("2 matches");
+  await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+  await expect(pattern(page)).toHaveValue(/year/);
+});
+
+for (const size of ["desktop", "phone"] as const) {
+  test.describe(`lessons on a ${size}`, () => {
+    test.use({ viewport: sizes[size], ...(size === "phone" ? { hasTouch: true, isMobile: true } : {}) });
+
+    test("a puzzle is solved, kept, and put back", async ({ page }) => {
+      const problems = watch(page);
+      await open(page, "/lessons/");
+      await settle(page);
+      await shoot(page, `lessons-start-${size}`);
+      const status = page.locator("#lesson-status");
+      await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("Plain letters");
+      const field = page.getByRole("textbox", { name: "Pattern", exact: true });
+      await field.fill("ca");
+      await expect(status).toContainText("of 6 are right");
+      await field.fill("cat");
+      await expect(status).toHaveText("Solved.");
+      await shoot(page, `lessons-solved-${size}`);
+      await page.getByRole("link", { name: "Next: Any character" }).click();
+      await expect(page).toHaveURL(/\/lessons\/#dot$/);
+      await expect(field).toHaveValue("bag");
+      await page.getByRole("button", { name: "Hint" }).click();
+      await expect(page.getByText("Put the dot where the letters differ.")).toBeVisible();
+      await field.fill("b.g");
+      await expect(status).toHaveText("Solved.");
+      await kept(page);
+      await page.goto("/lessons/");
+      await page.waitForFunction(() => document.documentElement.dataset.loadout === "ready");
+      // Without an address, the first lesson that is not solved yet.
+      await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("A real dot");
+      await expect(page.getByText("2 of 20 solved")).toBeVisible();
+      await page.goto("/lessons/#runaway");
+      await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("runaway", { ignoreCase: true });
+      await shoot(page, `lessons-runaway-${size}`, true);
+      if (size === "desktop") {
+        await page.getByRole("button", { name: "Start again" }).click();
+        await expect(page.getByText("0 of 20 solved")).toBeVisible();
+        await page.getByRole("button", { name: "Undo", exact: true }).last().click();
+        await expect(page.getByText("2 of 20 solved")).toBeVisible();
+      }
+      expect(await covered(page)).toEqual([]);
+      expect(await overflow(page)).toEqual([]);
+      expect(problems).toEqual([]);
+    });
+  });
+}

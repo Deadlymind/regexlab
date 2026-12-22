@@ -28,6 +28,7 @@ export const socialImage = { url: "/social/en.png", width: 1200, height: 630, al
 
 export const navLinks = [
   { href: "/tester/", label: "Tester" },
+  { href: "/lessons/", label: "Lessons" },
   { href: "/library/", label: "Library" },
   { href: "/cheatsheet/", label: "Cheat sheet" },
   { href: "/faq/", label: "FAQ" },

@@ -1,6 +1,6 @@
 "use client";
 
-import { BookOpen, Bookmark, Download, Eraser, Ellipsis, FolderOpen, Link2, Redo2, ScrollText, Undo2 } from "lucide-react";
+import { BookOpen, Bookmark, Download, Eraser, Ellipsis, FolderOpen, Highlighter, Link2, Redo2, ScrollText, Undo2 } from "lucide-react";
 import { useState } from "react";
 import { Menu } from "@/components/ui/menu";
 import ui from "@/components/ui/ui.module.css";
@@ -71,6 +71,7 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
     { id: "saved", title: t("Saved patterns"), group: t("File"), run: () => onOpen("saved") },
     { id: "library", title: t("Pattern library"), group: t("File"), run: () => onOpen("library") },
     { id: "cheatsheet", title: t("Cheat sheet"), group: t("File"), run: () => onOpen("cheatsheet") },
+    { id: "from-examples", title: t("Make a pattern from examples"), group: t("File"), run: () => onOpen("examples") },
     { id: "share", title: t("Share link"), group: t("File"), run: () => onOpen("share"), when: !empty },
     { id: "csv", title: t("Export the matches as a table (CSV)"), group: t("File"), run: () => send("csv"), when: found },
     { id: "json", title: t("Export the matches as JSON"), group: t("File"), run: () => send("json"), when: found },
@@ -83,6 +84,7 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
   const opens: [Window, typeof BookOpen, string][] = [
     ["library", BookOpen, "Library"],
     ["cheatsheet", ScrollText, "Cheat sheet"],
+    ["examples", Highlighter, "From examples"],
     ["saved", FolderOpen, "Saved"],
   ];
   const kind = mode !== "match" && output ? "result" : "csv";

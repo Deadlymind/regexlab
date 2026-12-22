@@ -19,6 +19,7 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
       const field = element?.querySelector<HTMLInputElement>('input[type="text"], input[type="search"]');
       field?.focus();
       field?.select();
+      element?.querySelector<HTMLElement>("[data-first]")?.focus();
     }
     if (!open && element?.open) element.close();
   }, [open]);

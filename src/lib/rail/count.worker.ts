@@ -1,4 +1,5 @@
 import { type Examples, makeExamples } from "./examples";
+import { type Idea, infer, type Mark } from "./infer";
 import { run } from "./stepper";
 import { type Strain, strain } from "./strain";
 import { planTrip } from "./trip";
@@ -27,8 +28,8 @@ export interface Count {
 }
 
 /** Questions with a single answer. */
-export type Question = { ask: "examples"; pattern: string; flags: string; seed: number } | { ask: "strain"; pattern: string; flags: string };
-export type Answer<Q extends Question> = Q extends { ask: "examples" } ? Examples | null : Strain | "none" | null;
+export type Question = { ask: "examples"; pattern: string; flags: string; seed: number } | { ask: "strain"; pattern: string; flags: string } | { ask: "ideas"; text: string; marks: Mark[] };
+export type Answer<Q extends Question> = Q extends { ask: "examples" } ? Examples | null : Q extends { ask: "ideas" } ? Idea[] : Strain | "none" | null;
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent<CountJob | (Question & { id: number })>) => void) | null;
@@ -38,7 +39,7 @@ const scope = self as unknown as WorkerScope;
 
 scope.onmessage = ({ data }) => {
   if ("ask" in data) {
-    const answer = data.ask === "examples" ? makeExamples(data.pattern, data.flags, data.seed) : strain(data.pattern, data.flags);
+    const answer = data.ask === "examples" ? makeExamples(data.pattern, data.flags, data.seed) : data.ask === "ideas" ? infer(data.text, data.marks) : strain(data.pattern, data.flags);
     return scope.postMessage({ id: data.id, answer });
   }
   const trip = planTrip(data.pattern, data.flags);

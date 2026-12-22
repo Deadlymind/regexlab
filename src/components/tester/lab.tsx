@@ -9,12 +9,13 @@ import type { RunSuccess } from "@/lib/regex/engine";
 import { explain, type ExplainItem } from "@/lib/regex/explain";
 import { lint, type LintWarning } from "@/lib/regex/lint";
 import { tryParse } from "@/lib/regex/parser";
-import { RegexRunner, type RunOutcome } from "@/lib/regex/runner";
+import type { RunOutcome } from "@/lib/regex/runner";
 import { decodeShare } from "@/lib/regex/share";
 import { EMPTY_STATE, type LabState, sameState } from "@/lib/regex/state";
 import { dropOldDraft, oldDraft } from "@/lib/regex/storage";
 import { exampleIn, inWords, startWork, type Work, workOf } from "@/lib/regex/work";
 import { useLocale } from "@/use-locale";
+import { useRun } from "./use-run";
 
 /** Everything the parts of the tester share. */
 export interface Lab {
@@ -75,40 +76,6 @@ export const useLit = (): Lit => need(useContext(LitContext));
 export const useNear = (): Near => need(useContext(NearContext));
 
 const same = (a: Span | null, b: Span | null) => a === b || (a !== null && b !== null && a.start === b.start && a.end === b.end);
-
-/** Runs the work in the background, a moment after the last change. */
-function useRun(work: LabState): { outcome: RunOutcome | null; running: boolean; fresh: boolean } {
-  const { pattern, flags, text, mode, replacement, template, tests } = work;
-  const [state, setState] = useState<{ outcome: RunOutcome | null; running: boolean; of: string[] }>({ outcome: null, running: false, of: [] });
-  const runner = useRef<RegexRunner | null>(null);
-  useEffect(() => {
-    const mine = new RegexRunner();
-    runner.current = mine;
-    return () => {
-      mine.dispose();
-      runner.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    if (!pattern) return;
-    let active = true;
-    let slow: ReturnType<typeof setTimeout> | undefined;
-    const timer = setTimeout(() => {
-      slow = setTimeout(() => setState((was) => ({ ...was, running: true })), 250);
-      void runner.current?.run({ pattern, flags, text, mode, replacement, template, tests }).then((outcome) => {
-        clearTimeout(slow);
-        if (active && outcome) setState({ outcome, running: false, of: [pattern, flags, text] });
-      });
-    }, 40);
-    return () => {
-      active = false;
-      clearTimeout(timer);
-      clearTimeout(slow);
-    };
-  }, [pattern, flags, text, mode, replacement, template, tests]);
-  if (!pattern) return { outcome: null, running: false, fresh: false };
-  return { ...state, fresh: state.of[0] === pattern && state.of[1] === flags && state.of[2] === text };
-}
 
 export function LabProvider({ children }: { children: ReactNode }) {
   const lang = useLocale();

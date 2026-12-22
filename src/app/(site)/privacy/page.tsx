@@ -19,7 +19,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "What stays in your browser",
     body: [
-      "So that nothing is lost when you close the tab, your browser keeps the pattern you are working on with its flags, text and tests, the patterns you save, the lessons you have solved, your language, your theme and whether the line is folded away. If two tabs hold different work, it keeps both for a while.",
+      "So that nothing is lost when you close the tab, your browser keeps the pattern you are working on with its flags, text and tests, the patterns you save, what you wrote in the lessons, your language, your theme and whether the line is folded away. If two tabs hold different work, it keeps both for a while.",
       "All of it stays on this device. The button above removes the work, the saved patterns and the lessons. Clearing the data of this site in your browser settings removes everything.",
     ],
   },
