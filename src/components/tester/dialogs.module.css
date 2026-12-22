@@ -1,0 +1,100 @@
+.lead {
+  max-width: 44rem;
+  margin-block-end: 1.25rem;
+}
+.form {
+  display: grid;
+  gap: 1rem;
+}
+.form label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 600;
+}
+.form label input {
+  font-weight: 400;
+}
+.note {
+  color: var(--soft);
+}
+.link {
+  font-family: var(--code);
+  font-size: 0.9375rem;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+.saved {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr));
+  gap: 1.75rem 2rem;
+}
+.saved li {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: 0.6rem;
+  min-width: 0;
+  padding-block-start: 0.5rem;
+  border-block-start: 6px solid var(--red);
+}
+.name {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+.name input {
+  flex: 1;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: transparent;
+  font-family: var(--sign);
+  font-size: 1.45rem;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.name input:hover {
+  border-block-end-color: var(--edge);
+}
+.name input:focus-visible {
+  outline: none;
+  border-block-end-color: var(--focus);
+}
+.pattern {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  max-height: 6.2rem;
+  overflow: hidden auto;
+  padding: 0.55rem 0.8rem;
+  border-radius: 3px;
+  background: var(--ground);
+}
+.pattern code {
+  min-width: 0;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  word-break: break-all;
+}
+.pattern > span {
+  margin-inline-start: auto;
+  color: var(--soft);
+  font-family: var(--code);
+  font-size: 0.9375rem;
+}
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.foot p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1rem;
+  color: var(--soft);
+}

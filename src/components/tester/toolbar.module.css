@@ -1,0 +1,83 @@
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-height: 3.75rem;
+  padding-block: 0.4rem;
+}
+.bar h1 {
+  margin-inline-end: 0.6rem;
+  font-size: 1.75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pair,
+.wide,
+.end {
+  display: flex;
+  align-items: center;
+}
+.end {
+  gap: 0.5rem;
+  margin-inline-start: auto;
+}
+.end .wide {
+  gap: 0.5rem;
+}
+.kept {
+  margin-inline-end: 0.4rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.more {
+  display: none;
+}
+/* The kit's own button, dressed as an entry of the menu. */
+.send {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.bar .wide > button {
+  padding-inline: 0.75rem;
+}
+@media (max-width: 1239.98px) {
+  .kept {
+    display: none;
+  }
+}
+@media (max-width: 1079.98px) {
+  .wide {
+    display: none;
+  }
+  .more {
+    display: block;
+  }
+  .kept {
+    display: block;
+  }
+}
+@media (max-width: 699.98px) {
+  .bar {
+    min-height: 3.5rem;
+    padding-block: 0.3rem;
+  }
+  .bar h1 {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .pair {
+    margin-inline-start: -0.6rem;
+  }
+  .kept {
+    font-size: 0.875rem;
+  }
+}
+@media (max-width: 380px) {
+  .kept {
+    display: none;
+  }
+}

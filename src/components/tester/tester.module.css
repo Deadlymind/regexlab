@@ -1,0 +1,198 @@
+.desk {
+  display: flex;
+  flex-direction: column;
+}
+.line {
+  scroll-margin-block-start: 0.5rem;
+}
+.closed {
+  border-block-start: 6px dotted var(--amber);
+  background: var(--band);
+  color: var(--on-band);
+  --focus: #f0ad2c;
+}
+.closed button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+}
+.closed button:hover {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.work {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.75rem 2.5rem;
+  padding-block: 1.25rem 3rem;
+}
+.side {
+  min-width: 0;
+  scroll-margin-block-start: 0.5rem;
+}
+
+/* The tabs hang on a line, like the names on a map. */
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.35rem;
+  margin-block-end: 1rem;
+  border-block-end: 6px solid var(--red);
+}
+.tabs button {
+  position: relative;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  min-height: 2.75rem;
+  padding: 0.35rem 0 0.7rem;
+  border: 0;
+  background: transparent;
+  color: var(--soft);
+  font-family: var(--sign);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+.tabs button:hover {
+  color: var(--ink);
+}
+.tabs button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.tabs button[aria-pressed="true"]::after {
+  content: "";
+  position: absolute;
+  inset-block-end: -13px;
+  inset-inline-start: calc(50% - 10px);
+  width: 20px;
+  height: 20px;
+  border: 4px solid #1c2126;
+  border-radius: 50%;
+  background: #ffffff;
+}
+.tabs b {
+  color: var(--soft);
+  font-family: var(--text);
+  font-size: 1rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.tabs b[data-bad] {
+  color: var(--red-text);
+}
+.pane {
+  min-width: 0;
+}
+.pane[data-pane="checks"] {
+  display: none;
+}
+.desk[data-view="checks"] .pane[data-pane="checks"] {
+  display: block;
+}
+.desk[data-view="checks"] .pane[data-pane="explanation"] {
+  display: none;
+}
+.only {
+  display: none;
+}
+.stops {
+  display: none;
+}
+@media (min-width: 1080px) {
+  .work {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+/* A phone shows one part at a time, chosen on a bar at the bottom that is always in reach. */
+@media (max-width: 699.98px) {
+  .desk {
+    min-height: calc(100dvh - 3.75rem);
+  }
+  .work {
+    flex: 1;
+    align-content: start;
+    gap: 1.25rem;
+    padding-block: 0.5rem 1.5rem;
+  }
+  .desk:not([data-view="line"]) .line,
+  .desk[data-view="line"] .work,
+  .desk:not([data-view="matches"]) .text,
+  .tabs {
+    display: none;
+  }
+  .desk[data-view="line"] .line {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .desk[data-view] .pane {
+    display: block;
+  }
+  .pane + .pane {
+    margin-block-start: 2rem;
+  }
+  .only {
+    display: block;
+    margin-block-end: 0.75rem;
+    font-size: 1.6rem;
+  }
+  .stops {
+    position: sticky;
+    z-index: 5;
+    inset-block-end: 0;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin-block-start: auto;
+    padding-block-end: env(safe-area-inset-bottom);
+    border-block-start: 2px solid var(--ink);
+    background: var(--panel);
+  }
+  .stops button {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 0.15rem;
+    min-height: 3.5rem;
+    padding: 0.35rem 0.1rem;
+    border: 0;
+    background: transparent;
+    color: var(--soft);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.1;
+  }
+  .stops button > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .stops [aria-current] {
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: inset 0 5px var(--red);
+  }
+  .stops [data-bad]::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 0.55rem;
+    inset-inline-start: calc(50% + 0.7rem);
+    width: 0.6rem;
+    height: 0.6rem;
+    border-radius: 50%;
+    background: var(--red);
+  }
+  :global(:root):has(.stops) {
+    --k-toast-bottom: 4.5rem;
+  }
+}

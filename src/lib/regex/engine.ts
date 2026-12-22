@@ -41,15 +41,20 @@ export interface TestResult {
 
 export interface RunSuccess {
   ok: true;
+  /** The first matches, at most `maxMatches`. */
   matches: MatchResult[];
+  /** How many there are in all. */
+  total: number;
   /** True when there were more matches than `maxMatches`. */
   truncated: boolean;
   /** Names of the capture groups by number: `groupNames[0]` belongs to group 1. */
   groupNames: (string | undefined)[];
-  /** Result of replace or list mode. */
+  /** Result of replace or list mode, and of split mode with one piece on each line. Always complete. */
   output?: string;
-  /** Result of split mode. */
+  /** The first pieces of split mode. */
   parts?: (string | undefined)[];
+  /** How many pieces there are in all. */
+  partCount?: number;
   tests: TestResult[];
   /** Milliseconds spent matching. */
   elapsed: number;
@@ -64,7 +69,7 @@ export interface RunFailure {
 export type RunResult = RunSuccess | RunFailure;
 
 export const DEFAULT_MAX_MATCHES = 5000;
-const MAX_PARTS = 10000;
+const MAX_PARTS = 2000;
 
 function now(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -121,6 +126,21 @@ function runTests(pattern: string, flags: string, tests: TestCase[]): TestResult
   });
 }
 
+/** Writes the template of list mode for one match after the other. */
+function listing(request: RunRequest, groupNames: readonly (string | undefined)[]): (match: MatchResult) => string {
+  const hasNamed = groupNames.some((n) => n !== undefined);
+  const tokens = parseTemplate(unescapeTemplate(request.template), groupNames.length, hasNamed);
+  return (match) => {
+    // No prototype: $<toString> must not print a built-in function.
+    const named: Record<string, string | undefined> = Object.create(null);
+    groupNames.forEach((name, i) => {
+      // With duplicate names in different alternatives, the one that took part wins.
+      if (name !== undefined && (match.groups[i] !== null || !(name in named))) named[name] = match.groups[i]?.text;
+    });
+    return expandTemplate(tokens, { text: match.text, index: match.index, input: request.text, groups: match.groups.map((g) => g?.text), named });
+  };
+}
+
 /** Compiles the pattern and does everything the current mode asks for. Never throws for an invalid pattern. */
 export function runRegex(request: RunRequest): RunResult {
   const { pattern, flags, text } = request;
@@ -132,53 +152,44 @@ export function runRegex(request: RunRequest): RunResult {
   } catch (error) {
     return { ok: false, error: cleanNativeMessage(error instanceof Error ? error.message : String(error)) };
   }
-  const started = now();
   const unicode = re.unicode || flags.includes("v");
   const matches: MatchResult[] = [];
-  let truncated = false;
+  let total = 0;
+  const groupNames = groupNamesOf(pattern, flags);
+  const lister = request.mode === "list" ? listing(request, groupNames) : null;
+  let listed = "";
+  const started = now();
 
+  // Only the first matches are shown one by one, but all of them are counted, and listed where that was asked for.
+  const take = (m: RegExpExecArray) => {
+    total += 1;
+    if (matches.length >= maxMatches && !lister) return;
+    const match = toMatch(m);
+    if (matches.length < maxMatches) matches.push(match);
+    if (lister) listed += lister(match);
+  };
   if (re.global) {
     let m: RegExpExecArray | null;
     while ((m = re.exec(text)) !== null) {
-      if (matches.length >= maxMatches) {
-        truncated = true;
-        break;
-      }
-      matches.push(toMatch(m));
+      take(m);
       if (m[0] === "") re.lastIndex = advance(text, re.lastIndex, unicode);
     }
   } else {
     const m = re.exec(text);
-    if (m) matches.push(toMatch(m));
+    if (m) take(m);
   }
 
-  const groupNames = groupNamesOf(pattern, flags);
-  const result: RunSuccess = { ok: true, matches, truncated, groupNames, tests: [], elapsed: 0 };
+  const result: RunSuccess = { ok: true, matches, total, truncated: total > matches.length, groupNames, tests: [], elapsed: 0 };
 
   if (request.mode === "replace") {
     result.output = text.replace(new RegExp(pattern, flags), unescapeTemplate(request.replacement));
   } else if (request.mode === "split") {
-    result.parts = text.split(new RegExp(pattern, flags), MAX_PARTS);
+    const parts: (string | undefined)[] = text.split(new RegExp(pattern, flags));
+    result.partCount = parts.length;
+    result.output = parts.map((part) => part ?? "").join("\n");
+    result.parts = parts.slice(0, MAX_PARTS);
   } else if (request.mode === "list") {
-    const hasNamed = groupNames.some((n) => n !== undefined);
-    const tokens = parseTemplate(unescapeTemplate(request.template), groupNames.length, hasNamed);
-    let output = "";
-    for (const match of matches) {
-      // No prototype: $<toString> must not print a built-in function.
-      const named: Record<string, string | undefined> = Object.create(null);
-      groupNames.forEach((name, i) => {
-        // With duplicate names in different alternatives, the one that took part wins.
-        if (name !== undefined && (match.groups[i] !== null || !(name in named))) named[name] = match.groups[i]?.text;
-      });
-      output += expandTemplate(tokens, {
-        text: match.text,
-        index: match.index,
-        input: text,
-        groups: match.groups.map((g) => g?.text),
-        named,
-      });
-    }
-    result.output = output;
+    result.output = listed;
   }
 
   result.tests = runTests(pattern, flags, request.tests);

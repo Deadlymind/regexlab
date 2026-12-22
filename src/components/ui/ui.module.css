@@ -1,0 +1,218 @@
+/* Buttons are small enamel signs: square, with an ink border. */
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0.45rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color var(--quick),
+    border-color var(--quick);
+}
+.button:hover {
+  border-color: var(--ink);
+  background: color-mix(in srgb, var(--panel) 90%, var(--ink));
+}
+.button:active {
+  transform: translateY(1px);
+}
+.button:disabled,
+.button[aria-disabled="true"] {
+  opacity: 0.55;
+  transform: none;
+  cursor: not-allowed;
+}
+.button[aria-pressed="true"] {
+  border-color: var(--board);
+  background: var(--board);
+  color: var(--on-board);
+}
+.main {
+  border-color: var(--board);
+  background: var(--board);
+  color: var(--on-board);
+}
+.main:hover {
+  border-color: var(--board-deep);
+  background: var(--board-deep);
+}
+.quiet {
+  border-color: transparent;
+  background: transparent;
+}
+.quiet:hover {
+  border-color: transparent;
+  background: color-mix(in srgb, currentcolor 10%, transparent);
+}
+.small {
+  min-height: 2.25rem;
+  padding: 0.25rem 0.7rem;
+  font-size: 0.9375rem;
+}
+.bare {
+  width: 2.75rem;
+  padding: 0;
+}
+.bare.small {
+  width: 2.25rem;
+}
+@media (pointer: coarse) {
+  .small {
+    min-height: 2.75rem;
+  }
+  .bare.small {
+    width: 2.75rem;
+  }
+}
+.caret {
+  margin-inline-start: -0.1rem;
+}
+
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: max-content;
+  min-width: 12rem;
+  max-width: min(22rem, calc(100vw - 16px));
+  overflow-y: auto;
+  padding: 0.35rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1.3;
+  box-shadow: 0 10px 30px rgb(10 14 18 / 0.28);
+}
+.menu > :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+.menu > :is(a, button):hover,
+.menu > :is(a, button):focus-visible {
+  background: color-mix(in srgb, var(--blue) 15%, transparent);
+}
+.menu > :is(a, button):focus-visible {
+  outline-offset: -3px;
+}
+.menu > [aria-current="page"] {
+  font-weight: 600;
+  box-shadow: inset 4px 0 var(--red);
+}
+.menu > hr {
+  margin: 0.35rem 0.75rem;
+  border: 0;
+  border-top: 1px solid var(--panel-line);
+}
+.menu > p {
+  padding: 0.5rem 0.75rem 0.25rem;
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+
+.dialog {
+  width: min(34rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: 0;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 24px 80px rgb(10 14 18 / 0.4);
+}
+.dialog[data-wide] {
+  width: min(64rem, calc(100vw - 24px));
+}
+.dialog::backdrop {
+  background: rgb(12 16 20 / 0.55);
+}
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+  animation: come var(--quick) var(--ease);
+}
+@keyframes come {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+.inside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  max-height: inherit;
+}
+.inside > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0.75rem 0.6rem 1.35rem;
+  border-bottom: 2px solid var(--ink);
+}
+[dir="rtl"] .inside > header {
+  padding: 0.75rem 1.35rem 0.6rem 0.75rem;
+}
+.inside > header h2 {
+  font-size: 1.75rem;
+}
+.content {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 1.25rem 1.35rem 1.5rem;
+}
+@media (max-width: 640px) {
+  .dialog,
+  .dialog[data-wide] {
+    width: 100vw;
+    max-width: none;
+    max-height: calc(100dvh - 2.5rem);
+    margin: auto 0 0;
+    border-width: 2px 0 0;
+    border-radius: 0;
+  }
+}
+
+.field {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 1rem;
+}
+.field::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.field:focus-visible {
+  border-color: var(--focus);
+  outline-offset: 0;
+}

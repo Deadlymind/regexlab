@@ -1,6 +1,6 @@
 import { newId, sanitizeState, type LabState } from "./state";
 
-/** Saved patterns and the working draft live in the browser's localStorage and nowhere else. */
+/** Saved patterns live in the browser's localStorage and nowhere else. */
 
 export interface SavedPattern {
   id: string;
@@ -11,7 +11,7 @@ export interface SavedPattern {
 
 const SAVED_KEY = "regexlab:saved";
 const DRAFT_KEY = "regexlab:draft";
-const MAX_SAVED = 200;
+export const MAX_SAVED = 200;
 
 function read(key: string): unknown {
   try {
@@ -54,10 +54,23 @@ export function storeSaved(list: SavedPattern[]): boolean {
   return write(SAVED_KEY, list.slice(0, MAX_SAVED));
 }
 
-export function loadDraft(): LabState | null {
+/** The work in progress was kept here until December 2026. It now lies where the kit keeps drafts. */
+export function oldDraft(): LabState | null {
   return sanitizeState(read(DRAFT_KEY));
 }
 
-export function storeDraft(state: LabState): boolean {
-  return write(DRAFT_KEY, state);
+export function dropOldDraft(): void {
+  try {
+    window.localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    // Storage is blocked: then there is nothing in it either.
+  }
+}
+
+export function clearSaved(): void {
+  try {
+    window.localStorage.removeItem(SAVED_KEY);
+  } catch {
+    // As above.
+  }
 }

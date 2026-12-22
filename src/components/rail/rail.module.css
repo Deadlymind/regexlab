@@ -1,0 +1,520 @@
+/* The line network, the train on it, and the platform with the text. */
+.map {
+  display: block;
+  max-width: none;
+  overflow: hidden;
+  direction: ltr;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.map[data-bleed] {
+  overflow: visible;
+}
+.map text {
+  font-family: var(--sign);
+}
+.track {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 9;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.track[data-kind="scout"] {
+  stroke: var(--edge);
+  stroke-width: 5;
+}
+.caption {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.area rect {
+  fill: color-mix(in srgb, var(--line) 15%, var(--ground));
+}
+.area text {
+  fill: var(--line-text);
+  font-size: 15px;
+  font-weight: 700;
+}
+.area[data-lit] rect {
+  fill: color-mix(in srgb, var(--line) 30%, var(--ground));
+}
+.lookout rect {
+  fill: color-mix(in srgb, var(--panel) 55%, var(--ground));
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+.lookout text {
+  fill: var(--ink);
+  font-size: 15px;
+  font-weight: 700;
+}
+.lookout[data-lit] rect {
+  fill: color-mix(in srgb, var(--amber) 34%, var(--ground));
+}
+.wire {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+
+.plate,
+.gate {
+  --face: var(--plate);
+  --words: var(--plate-ink);
+}
+.gate {
+  --face: var(--gate);
+  --words: var(--gate-ink);
+}
+.face {
+  fill: var(--face);
+  stroke: var(--plate-edge);
+  stroke-width: 2;
+  transition: fill var(--quick);
+}
+.gate .face {
+  stroke: var(--gate-edge);
+}
+.plate[data-warm="1"] {
+  --face: color-mix(in srgb, var(--amber) 22%, var(--plate));
+}
+.plate[data-warm="2"] {
+  --face: color-mix(in srgb, var(--amber) 45%, var(--plate));
+}
+.plate[data-warm="3"] {
+  --face: color-mix(in srgb, var(--amber) 70%, var(--plate));
+}
+.plate[data-warm="4"] {
+  --face: var(--amber);
+}
+.word {
+  fill: var(--words);
+  font-size: 17px;
+  font-weight: 600;
+}
+.map .sign {
+  fill: var(--words);
+  font-family: var(--code);
+  font-size: 16px;
+}
+.cell {
+  fill: transparent;
+}
+.stop {
+  fill: #ffffff;
+  stroke: #1c2126;
+  stroke-width: 3;
+}
+.bar {
+  fill: var(--ink);
+}
+.heat {
+  fill: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--ground);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+.map [data-lit] > .face {
+  stroke: var(--blue);
+  stroke-width: 4;
+}
+.map [data-lit] > .cell {
+  fill: color-mix(in srgb, var(--blue) 30%, transparent);
+}
+/* The stop where the train is: green when the character fits, red when it does not. */
+.map [data-state="fit"] > .face {
+  stroke: #17642b;
+  stroke-width: 4;
+}
+.map [data-state="miss"] > .face {
+  stroke: #cf202b;
+  stroke-width: 4;
+}
+.map [data-state="fit"]:not(:has(.cell)) {
+  --face: #22803a;
+  --words: #ffffff;
+}
+.map [data-state="miss"]:not(:has(.cell)) {
+  --face: #cf202b;
+  --words: #ffffff;
+}
+.map [data-state="fit"] [data-on] > .cell {
+  fill: #22803a;
+}
+.map [data-state="miss"] [data-on] > .cell {
+  fill: #cf202b;
+}
+.map [data-state] [data-on] {
+  --words: #ffffff;
+}
+.map [data-span] {
+  cursor: default;
+}
+.map[data-picks] [data-span] {
+  cursor: pointer;
+}
+
+.signal path {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 4;
+}
+.signal rect {
+  fill: #1c2126;
+  stroke: var(--gate-edge);
+  stroke-width: 2;
+}
+.signal circle {
+  fill: #6a747b;
+  transition: fill var(--quick);
+}
+.signal[data-state="arrived"] circle {
+  fill: #4be07a;
+}
+.signal[data-state="stopped"] circle {
+  fill: #ff5a64;
+}
+
+.train {
+  pointer-events: none;
+}
+.train rect {
+  fill: #ffffff;
+  stroke: #1c2126;
+  stroke-width: 2.25;
+}
+.map .train text {
+  fill: #1c2126;
+  font-family: var(--code);
+  font-size: 15px;
+  font-weight: 700;
+}
+.engine path {
+  fill: #1c2126;
+  stroke: #1c2126;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
+}
+:global(html.dark) .engine path {
+  stroke: #e4e7e2;
+}
+.engine circle {
+  fill: #ffb81f;
+}
+.scout circle:first-child {
+  fill: #ffb81f;
+  stroke: #1c2126;
+  stroke-width: 2.5;
+}
+.scout circle:last-child {
+  fill: #1c2126;
+}
+
+/* The platform: a dark band with the studded edge that keeps people away from the track. */
+.edge {
+  height: 13px;
+  background-color: var(--amber);
+  background-image: radial-gradient(circle at 50% 50%, #8a5a00 0 2px, transparent 2.6px);
+  background-size: 13px 13px;
+  background-position: 50% 0;
+}
+.strip {
+  --pitch: clamp(1.18rem, 5.1vw, 2.1rem);
+  --size: calc(var(--pitch) * 0.72);
+  direction: ltr;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--band-line) transparent;
+  border-radius: 3px;
+}
+.strip:focus-within {
+  outline: 3px solid #f0ad2c;
+  outline-offset: 4px;
+}
+.tiles {
+  position: relative;
+  display: flex;
+  width: max-content;
+  min-width: 100%;
+  height: calc(var(--pitch) * 1.42);
+  align-items: stretch;
+  font-family: var(--code);
+  font-size: var(--size);
+}
+.tile {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--pitch);
+  border-inline-end: 1px solid var(--band);
+  background: var(--band-up);
+  color: #ffffff;
+  line-height: 1;
+}
+.tile[data-as="space"] {
+  color: var(--band-line);
+}
+.tile[data-state="gone"] {
+  background: transparent;
+  color: var(--band-soft);
+}
+.tile[data-state="aboard"] {
+  background: #ffffff;
+  color: #1c2126;
+}
+.tile[data-state="aboard"][data-as="space"] {
+  color: #8a9298;
+}
+.tile[data-state="fits"] {
+  background: #2b8f46;
+  color: #ffffff;
+}
+.tile[data-state="miss"] {
+  background: #cf202b;
+  color: #ffffff;
+}
+.tile[data-state="match"] {
+  background: #2b8f46;
+  color: #ffffff;
+}
+.tile[data-look] {
+  box-shadow: inset 0 0 0 3px #ffb81f;
+}
+.type {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  padding-inline-start: calc((var(--pitch) - 1ch) / 2);
+  border: 0;
+  background: transparent;
+  color: transparent;
+  caret-color: #ffb81f;
+  font-family: var(--code);
+  font-size: var(--size);
+  letter-spacing: calc(var(--pitch) - 1ch);
+  white-space: pre;
+}
+.type:focus,
+.type:focus-visible {
+  outline: none;
+}
+.type::selection {
+  background: rgb(255 184 31 / 0.45);
+  color: transparent;
+}
+.nothing {
+  align-self: center;
+  color: var(--band-soft);
+  font-family: var(--text);
+  font-size: 1rem;
+}
+
+/* The controls of the train, and its timetable: steps from left to right, the place in the text upwards. */
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.go,
+.nudge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  flex: none;
+  height: 3rem;
+  border: 2px solid transparent;
+  border-radius: 3px;
+  color: #ffffff;
+  cursor: pointer;
+}
+.go {
+  min-width: 7.25rem;
+  padding: 0 1.1rem;
+  background: #22803a;
+  font-family: var(--sign);
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.go:hover {
+  background: #1b6b30;
+}
+.nudge {
+  width: 3rem;
+  padding: 0;
+  border-color: var(--band-line);
+  background: transparent;
+}
+.nudge:hover {
+  border-color: #ffffff;
+}
+.nudge:disabled {
+  opacity: 0.45;
+}
+.timetable {
+  position: relative;
+  flex: 1;
+  min-width: 5rem;
+  height: 3rem;
+  border-radius: 3px;
+  background: var(--band-up);
+}
+.timetable:focus-within {
+  outline: 3px solid #f0ad2c;
+  outline-offset: 2px;
+}
+.timetable svg {
+  position: absolute;
+  inset: 7px 0;
+  width: 100%;
+  height: calc(100% - 14px);
+  overflow: visible;
+}
+.timetable polyline {
+  fill: none;
+  stroke: var(--band-line);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.timetable .run {
+  stroke: #ffb81f;
+}
+.hand {
+  position: absolute;
+  inset-block: 0;
+  width: 3px;
+  margin-inline-start: -1.5px;
+  background: #ffffff;
+  pointer-events: none;
+}
+.timetable input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+  direction: ltr;
+}
+.count {
+  flex: none;
+  min-width: 6.5rem;
+  color: var(--band-soft);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.tell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.6rem;
+  min-height: 1.85rem;
+  font-size: 1.0625rem;
+}
+.tell strong {
+  font-family: var(--sign);
+  font-size: 1.55rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+.tell[data-tone="fit"] strong,
+.tell[data-tone="arrived"] strong {
+  color: #7fe09a;
+}
+.tell[data-tone="miss"] strong,
+.tell[data-tone="stopped"] strong {
+  color: #ff9aa0;
+}
+.tell span {
+  color: var(--band-soft);
+}
+@media (max-width: 640px) {
+  .count {
+    display: none;
+  }
+  .go {
+    min-width: 6rem;
+    padding: 0 0.8rem;
+  }
+  .tell {
+    min-height: 3.2rem;
+    align-content: start;
+  }
+  .tell strong {
+    font-size: 1.4rem;
+  }
+  .tell span {
+    font-size: 1rem;
+  }
+}
+
+/* A line in miniature. */
+.mini {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  overflow: visible;
+  direction: ltr;
+}
+.mini path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mini .rail,
+.mini .set {
+  stroke: var(--line);
+  stroke-width: 7;
+}
+.mini .gates {
+  stroke: var(--ink);
+  stroke-width: 5;
+  stroke-linecap: butt;
+}
+.mini .rims {
+  stroke: #1c2126;
+  stroke-width: 14;
+}
+.mini .dots {
+  stroke: #ffffff;
+  stroke-width: 8;
+}
+.mini[data-panel] .rail {
+  stroke: #4a555d;
+  stroke-width: 6;
+}
+.mini[data-panel] .rims {
+  stroke: var(--band);
+}
+.mini[data-panel] :is(.gates, .dots) {
+  stroke: #97a2a9;
+}
+.mini[data-panel] .set {
+  opacity: 0.5;
+}
+.mini[data-panel][data-on] .set {
+  opacity: 1;
+}
+.mini[data-panel][data-on] :is(.gates, .dots) {
+  stroke: #ffffff;
+}
+.red {
+  fill: #ff5a64;
+  stroke: var(--band);
+  stroke-width: 3;
+}

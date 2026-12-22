@@ -1,0 +1,173 @@
+/* The panel of a signal box: dark tracks, and the ones that are set light up. */
+.box {
+  background: var(--band);
+  color: var(--on-band);
+  padding-block: clamp(3.5rem, 7vw, 6rem);
+  --focus: #f0ad2c;
+}
+.top {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 1rem clamp(2rem, 6vw, 6rem);
+  align-items: end;
+}
+.top h2 {
+  grid-row: span 3;
+  align-self: start;
+  max-width: 11ch;
+  font-size: calc(var(--big) * clamp(2.75rem, 6.6vw, 5.5rem));
+}
+.top > p {
+  max-width: 36rem;
+  color: var(--band-soft);
+  font-size: 1.125rem;
+}
+.ask {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.25rem 1rem;
+}
+.ask label {
+  font-family: var(--sign);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.field {
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.4rem 0.9rem;
+  border: 0;
+  border-radius: 3px;
+  background: #ffffff;
+  color: #1c2126;
+  font-family: var(--code);
+  font-size: 1.35rem;
+}
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.picks button {
+  min-height: 2.25rem;
+  padding: 0.2rem 0.7rem;
+  border: 1.5px solid var(--band-line);
+  border-radius: 3px;
+  background: transparent;
+  color: var(--on-band);
+  font-family: var(--code);
+  font-size: 0.875rem;
+}
+.picks button:hover {
+  border-color: #ffffff;
+}
+.picks button[aria-pressed="true"] {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: #1c2126;
+}
+.sum {
+  margin-block: clamp(2rem, 4vw, 3.25rem) 1.25rem;
+  padding-block-start: 1rem;
+  border-block-start: 2px solid var(--band-line);
+  font-family: var(--sign);
+  font-size: 1.6rem;
+  font-weight: 600;
+}
+.panel {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.5rem clamp(1.75rem, 3.6vw, 3.25rem);
+}
+.panel li {
+  min-width: 0;
+  max-width: 100%;
+}
+.panel a {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  min-width: 9rem;
+  color: var(--band-soft);
+  text-decoration: none;
+}
+.panel strong {
+  font-family: var(--sign);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.panel [data-on] strong {
+  color: #ffffff;
+}
+.panel a:hover strong {
+  color: #ffffff;
+  text-decoration: underline;
+}
+.word {
+  min-height: 1.4em;
+  max-width: 20rem;
+  overflow: hidden;
+  color: #7fe09a;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.view,
+.long,
+.short {
+  display: block;
+}
+.short {
+  display: none;
+}
+.end {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block-start: 2.5rem;
+}
+.end :is(a, button) {
+  border-color: var(--band-line);
+  background: transparent;
+  color: var(--on-band);
+}
+.end :is(a, button):hover {
+  border-color: #ffffff;
+  background: var(--band-up);
+}
+.more {
+  display: none;
+}
+@media (max-width: 900px) {
+  .top {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .top h2 {
+    max-width: none;
+  }
+  .long {
+    display: none;
+  }
+  .short {
+    display: block;
+  }
+}
+@media (max-width: 640px) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .picks button {
+    min-height: 2.75rem;
+  }
+  .panel:not([data-all]) > [data-late]:not([data-on]) {
+    display: none;
+  }
+  .more {
+    display: inline-flex;
+  }
+}

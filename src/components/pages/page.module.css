@@ -1,0 +1,306 @@
+/* Pages to read and to look things up in. */
+.head {
+  padding-block: clamp(1.5rem, 4vw, 3.25rem) clamp(1.75rem, 4vw, 3rem);
+}
+.head h1 {
+  max-width: 18ch;
+  font-size: calc(var(--big) * clamp(3rem, 7.4vw, 6rem));
+  line-height: 0.92;
+}
+.head p {
+  max-width: 44rem;
+  margin-block-start: 1.1rem;
+  font-size: 1.1875rem;
+}
+
+/* A line with its stops beside the page, as above the door of a train. */
+.guide {
+  display: grid;
+  grid-template-columns: 13.5rem minmax(0, 1fr);
+  gap: 0 clamp(2rem, 4.5vw, 4.5rem);
+  align-items: start;
+}
+.strip {
+  position: sticky;
+  inset-block-start: 1.5rem;
+  max-height: calc(100dvh - 3rem);
+  overflow-y: auto;
+  padding-block: 0.25rem;
+}
+.strip ol {
+  position: relative;
+}
+.strip li {
+  position: relative;
+}
+.strip li::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 7px;
+  width: 7px;
+  background: var(--red);
+}
+.strip li:first-child::before {
+  inset-block-start: 50%;
+}
+.strip li:last-child::before {
+  inset-block-end: 50%;
+}
+.strip a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+}
+.strip a::before {
+  content: "";
+  flex: none;
+  width: 21px;
+  height: 21px;
+  border: 4px solid #1c2126;
+  border-radius: 50%;
+  background: #ffffff;
+}
+:global(html.dark) .strip a::before {
+  box-shadow: 0 0 0 1.5px var(--ground);
+}
+.strip a:hover {
+  text-decoration: underline;
+}
+.search {
+  position: relative;
+  display: block;
+}
+.search svg {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0.8rem;
+  translate: 0 -50%;
+  pointer-events: none;
+}
+.search input {
+  min-height: 3.25rem;
+  padding-inline-start: 2.75rem;
+  font-size: 1.125rem;
+}
+.sum {
+  margin-block-start: 0.6rem;
+  color: var(--soft);
+}
+.none {
+  padding-block: 3rem;
+  font-size: 1.25rem;
+  overflow-wrap: anywhere;
+}
+.part {
+  margin-block-start: 2.75rem;
+  scroll-margin-block-start: 1rem;
+}
+.part > h2 {
+  padding-block-end: 0.7rem;
+  border-block-end: 8px solid var(--red);
+  font-size: calc(var(--big) * 2.5rem);
+}
+@media (max-width: 900px) {
+  .guide {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .strip {
+    position: static;
+    max-height: none;
+    margin-block-end: 1.25rem;
+  }
+  .strip ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+  .strip li::before {
+    display: none;
+  }
+  .strip a {
+    gap: 0.5rem;
+  }
+  .strip a::before {
+    width: 15px;
+    height: 15px;
+    border: 3px solid var(--red);
+  }
+}
+
+/* Long texts. */
+.prose {
+  display: grid;
+  gap: 2.5rem;
+}
+.prose section {
+  display: grid;
+  grid-template-columns: minmax(0, 17rem) minmax(0, 42rem);
+  gap: 0.75rem clamp(2rem, 5vw, 5rem);
+  padding-block-start: 1rem;
+  border-block-start: 2px solid var(--ink);
+}
+.prose h2 {
+  font-size: calc(var(--big) * 1.85rem);
+  line-height: 1.02;
+}
+.prose section > div {
+  display: grid;
+  gap: 0.9rem;
+}
+.date {
+  color: var(--soft);
+}
+@media (max-width: 760px) {
+  .prose section {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.questions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.9fr);
+  gap: 2rem clamp(2rem, 6vw, 6rem);
+  align-items: start;
+  padding-block-start: clamp(1.5rem, 4vw, 3.25rem);
+}
+.aside {
+  position: sticky;
+  inset-block-start: 1.5rem;
+}
+.aside h1 {
+  font-size: calc(var(--big) * clamp(3rem, 5.6vw, 4.75rem));
+  line-height: 0.92;
+}
+.aside p {
+  margin-block: 1.1rem 1.5rem;
+}
+.questions details {
+  border-block-start: 2px solid var(--ink);
+}
+.questions details:last-child {
+  border-block-end: 2px solid var(--ink);
+}
+.questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block: 0.85rem;
+  font-family: var(--sign);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.12;
+  list-style: none;
+}
+.questions summary::-webkit-details-marker {
+  display: none;
+}
+.questions summary h2 {
+  font: inherit;
+}
+/* A signal arm: level when the answer is closed, down when it is open. */
+.questions summary::after {
+  content: "";
+  flex: none;
+  width: 1.7rem;
+  height: 0.5rem;
+  background: var(--red);
+  transform-origin: 85% 50%;
+  transition: rotate var(--calm) var(--ease);
+}
+.questions details[open] summary::after {
+  rotate: -45deg;
+  background: var(--green);
+}
+.questions details > p {
+  max-width: 44rem;
+  padding-block-end: 1.35rem;
+}
+@media (max-width: 860px) {
+  .questions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .aside {
+    position: static;
+  }
+}
+
+.lost {
+  padding-block: clamp(2rem, 6vw, 5rem);
+}
+.lost h1 {
+  max-width: 14ch;
+  font-size: calc(var(--big) * clamp(3.25rem, 9vw, 7.5rem));
+  line-height: 0.9;
+}
+.lost p {
+  margin-block: 1.1rem 1.6rem;
+  font-size: 1.1875rem;
+}
+.lost nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+.lost svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 7rem;
+  margin-block: 0 2rem;
+  direction: ltr;
+  overflow: visible;
+}
+
+.stored {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem 2.5rem;
+  margin-block-end: 3rem;
+  padding: 1.25rem 1.4rem 1.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 4px;
+  background: var(--panel);
+}
+.stored > div {
+  flex: 1 1 24rem;
+  min-width: 0;
+}
+.stored h2 {
+  margin-block-end: 0.6rem;
+  font-size: calc(var(--big) * 1.85rem);
+}
+.stored dl {
+  display: grid;
+  gap: 0.45rem;
+}
+.stored dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 14rem) minmax(0, 1fr);
+  gap: 0 1.5rem;
+}
+.stored dt {
+  font-weight: 600;
+}
+.stored dd {
+  overflow-wrap: anywhere;
+}
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block-start: 1.25rem;
+}
+@media (max-width: 640px) {
+  .stored dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

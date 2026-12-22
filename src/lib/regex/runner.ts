@@ -1,8 +1,8 @@
-import { runRegex, type RunRequest, type RunResult } from "./engine";
+import type { RunRequest, RunResult } from "./engine";
 import type { WorkerJob, WorkerReply } from "./regex.worker";
 
-/** What came back from a run: a result, or word that the time limit was hit. */
-export type RunOutcome = RunResult | { ok: false; timeout: true; limit: number };
+/** What came back from a run: a result, or word that the time limit was hit, or that there is no safe place to run it. */
+export type RunOutcome = RunResult | { ok: false; timeout: true; limit: number } | { ok: false; alone: true };
 
 export const DEFAULT_TIMEOUT_MS = 2000;
 /** A run that has been going this long is abandoned when newer work arrives, instead of making it wait. */
@@ -17,7 +17,8 @@ interface Pending {
  * Runs matching jobs in a Web Worker, one at a time, newest wins.
  * - A job that runs past the time limit has its worker terminated and resolves with `timeout`.
  * - A job that is superseded before it finishes resolves with null.
- * Falls back to the main thread (without a time limit) where workers are unavailable.
+ * Where workers are unavailable nothing runs: on the page itself, a pattern that backtracks without
+ * end could not be stopped, and the page would freeze.
  */
 export class RegexRunner {
   private worker: Worker | null = null;
@@ -27,11 +28,6 @@ export class RegexRunner {
   private queued: Pending | null = null;
 
   constructor(private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS) {}
-
-  /** True when jobs run on the main thread because a worker could not be started. */
-  get unprotected(): boolean {
-    return this.workerFailed;
-  }
 
   run(request: RunRequest): Promise<RunOutcome | null> {
     return new Promise((resolve) => {
@@ -74,7 +70,7 @@ export class RegexRunner {
         if (job) {
           clearTimeout(job.timer);
           this.current = null;
-          job.resolve(runRegex(job.request));
+          job.resolve({ ok: false, alone: true });
           this.startNext();
         }
       };
@@ -92,7 +88,7 @@ export class RegexRunner {
     this.queued = null;
     const worker = this.ensureWorker();
     if (!worker) {
-      next.resolve(runRegex(next.request));
+      next.resolve({ ok: false, alone: true });
       return;
     }
     const id = this.nextId++;

@@ -1,0 +1,147 @@
+.hero {
+  display: flex;
+  flex-direction: column;
+}
+.hero h1 {
+  max-width: 24ch;
+  margin-block: clamp(0.75rem, 2.6vh, 2rem) 0;
+  font-size: calc(var(--big) * clamp(3.1rem, 7.4vw, 6.4rem));
+  line-height: 0.9;
+}
+.hero h1 + p {
+  max-width: 40rem;
+  margin-block: 1rem 0;
+  font-size: 1.1875rem;
+  line-height: 1.45;
+}
+
+/* The board that carries the pattern. */
+.board {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.6rem 1.1rem;
+  margin-block-start: clamp(1rem, 2.6vh, 1.75rem);
+  padding: 0.7rem 0.75rem 0.7rem 1.25rem;
+  border-radius: 4px;
+  background: var(--board);
+  color: var(--on-board);
+}
+[dir="rtl"] .board {
+  padding: 0.7rem 1.25rem 0.7rem 0.75rem;
+}
+.board label {
+  font-family: var(--sign);
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 1;
+}
+.field {
+  --field-size: 1.5rem;
+  --field-pad: 0.35rem 0.8rem;
+  border-radius: 2px;
+}
+.board > a {
+  border-color: transparent;
+}
+.board > a:focus-visible {
+  outline-color: #f0ad2c;
+}
+.problem {
+  min-height: 1.6rem;
+  padding-block-start: 0.35rem;
+  color: var(--red-text);
+  font-weight: 500;
+}
+
+.map {
+  overflow-x: clip;
+  padding-block: 0.25rem 1.5rem;
+  transition: opacity var(--calm);
+}
+.map[data-dim] {
+  opacity: 0.35;
+}
+.wide,
+.middle,
+.narrow {
+  display: none;
+}
+.map [data-wide] {
+  overflow-x: auto;
+}
+.svg {
+  height: auto;
+  margin-inline: auto;
+}
+@media (min-width: 1080px) {
+  .wide {
+    display: block;
+    zoom: 1;
+  }
+  .wide .svg {
+    width: calc(var(--w) * clamp(1.32px, 0.104vw, 1.72px));
+  }
+}
+@media (min-width: 700px) and (max-width: 1079.98px) {
+  .middle {
+    display: block;
+  }
+  .middle .svg {
+    width: calc(var(--w) * 0.168vw);
+  }
+}
+@media (max-width: 699.98px) {
+  .narrow {
+    display: block;
+  }
+  .narrow .svg {
+    width: calc(var(--w) * min(0.244vw, 1.25px));
+  }
+}
+
+.platform {
+  background: var(--band);
+  color: var(--on-band);
+}
+.inside {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.9rem;
+  padding-block: 1.1rem 1.35rem;
+}
+@media (min-width: 1080px) {
+  .inside {
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 0.9rem 2.5rem;
+  }
+  .inside > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 860px) {
+  .board {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding: 0.6rem;
+  }
+  [dir="rtl"] .board {
+    padding: 0.6rem;
+  }
+  .board label {
+    padding-inline-start: 0.25rem;
+    font-size: 1.4rem;
+  }
+  .field {
+    --field-size: 1.15rem;
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .board > a {
+    min-height: 2.5rem;
+  }
+  .hero h1 + p {
+    margin-block-start: 0.6rem;
+    font-size: 1.0625rem;
+  }
+}

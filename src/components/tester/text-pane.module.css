@@ -1,0 +1,222 @@
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  min-width: 0;
+}
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  min-height: 2.75rem;
+}
+.bar label {
+  font-family: var(--sign);
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1;
+}
+.count {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-inline-start: auto;
+  color: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.count strong {
+  color: var(--ink);
+  font-weight: 600;
+}
+.turn {
+  animation: turn 1s linear infinite;
+}
+@keyframes turn {
+  to {
+    rotate: 360deg;
+  }
+}
+.scroll {
+  min-height: 12.5rem;
+  max-height: 32rem;
+  overflow: auto;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
+  background: var(--panel);
+}
+.scroll:focus-within {
+  border-color: var(--focus);
+  box-shadow: 0 0 0 1px var(--focus);
+}
+.field {
+  display: grid;
+  min-height: 12.25rem;
+}
+.field > pre,
+.field > textarea {
+  grid-area: 1 / 1;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0.7rem 0.85rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--code);
+  font-size: 1rem;
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  line-height: 1.65;
+  tab-size: 4;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+.field > textarea {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  resize: none;
+  color: transparent;
+  caret-color: var(--ink);
+}
+.field > textarea::placeholder {
+  color: var(--soft);
+  font-family: var(--text);
+  opacity: 1;
+}
+.field > textarea:focus-visible {
+  outline: none;
+}
+.match {
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--line) 20%, transparent);
+  box-shadow: 0 2px 0 var(--line);
+}
+.match[data-odd] {
+  background: color-mix(in srgb, var(--line) 36%, transparent);
+}
+.point {
+  position: relative;
+}
+/* A match with nothing in it: only the place can be shown. */
+.point::after {
+  content: "";
+  position: absolute;
+  inset-block: -0.1em;
+  inset-inline-start: -1px;
+  width: 2px;
+  background: var(--line);
+}
+.match[data-chosen] {
+  box-shadow: 0 2px 0 var(--line), 0 5px 0 var(--ink);
+}
+.match[data-near],
+.point[data-near] {
+  outline: 2px solid var(--ink);
+}
+.note {
+  color: var(--soft);
+}
+
+/* The four modes: a switch with four positions. */
+.modes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.modes button {
+  min-height: 2.5rem;
+  padding: 0.25rem 1rem;
+  border: 2px solid var(--edge);
+  border-radius: 3px;
+  background: transparent;
+  font-weight: 600;
+}
+.modes button:hover {
+  border-color: var(--ink);
+}
+.modes button[aria-pressed="true"] {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--ground);
+}
+.output {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+.how {
+  display: grid;
+  gap: 0.35rem;
+}
+.how label {
+  font-weight: 600;
+}
+.code {
+  font-family: var(--code);
+}
+.help {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+.help code {
+  color: var(--ink);
+  font-weight: 700;
+}
+.help code:not(:first-child) {
+  margin-inline-start: 0.7rem;
+}
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.top h3 {
+  font-size: 1.4rem;
+}
+.result,
+.pieces {
+  max-height: 24rem;
+  overflow: auto;
+  padding: 0.7rem 0.85rem;
+  border-inline-start: 6px solid var(--green);
+  background: var(--panel);
+  font-family: var(--code);
+  font-size: 1rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.pieces {
+  list-style: decimal inside;
+}
+.pieces li::marker {
+  color: var(--soft);
+}
+.pieces span {
+  background: color-mix(in srgb, var(--green) 18%, transparent);
+}
+.pieces i {
+  color: var(--soft);
+  font-family: var(--text);
+}
+.stopped {
+  display: grid;
+  gap: 0.6rem;
+  padding: 1rem 1.1rem;
+  border-inline-start: 6px solid var(--red);
+  background: var(--panel);
+}
+.stopped h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.4rem;
+}
+.stopped svg {
+  color: var(--red-text);
+}

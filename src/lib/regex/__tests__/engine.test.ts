@@ -144,7 +144,7 @@ describe("library", () => {
     const out = (id: string) => {
       const r = runRegex({ ...libraryState(LIBRARY.find((e) => e.id === id)!) });
       if (!r.ok) throw new Error(r.error);
-      return r.output ?? r.parts;
+      return r.parts ?? r.output;
     };
     expect(out("thousands")).toBe("Population: 8,336,817\nBudget: 1,250,000.5075\nSmall: 999\nLarge: 1,234,567,890");
     expect(out("trim")).toBe("leading spaces\ntrailing spaces\nboth sides\nclean line");

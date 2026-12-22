@@ -1,39 +1,32 @@
 import type { Metadata } from "next";
-import { ShieldCheck } from "lucide-react";
+import page from "@/components/pages/page.module.css";
+import { StoredWork } from "@/components/pages/stored-work";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
-  description:
-    "RegexLab tests, explains and converts your regular expressions entirely in your browser. No uploads, no accounts, no database and no tracking.",
+  description: "RegexLab tests, explains and converts your regular expressions entirely in your browser. No uploads, no accounts, no database and no tracking.",
   alternates: { canonical: "/privacy/" },
 };
 
 const sections: { title: string; body: string[] }[] = [
   {
-    title: "The short version",
-    body: [
-      "RegexLab never receives your patterns or your test text. Everything you type is parsed, matched and explained by code running inside your own browser tab. We have no servers that process your input, no database and no user accounts.",
-    ],
-  },
-  {
     title: "What happens to what you type",
     body: [
-      "Your pattern is read by a parser that is part of the page, and matched against your text by your browser's own regular expression engine, in a background thread (a Web Worker) on your device. The explanation, the diagram, the warnings and the code snippets are all generated locally from the same input.",
-      "Test text is often real data, such as log lines or customer records. It stays in the tab's memory and, as described below, in your browser's local storage. It is not transmitted anywhere.",
+      "Your pattern is read by a parser that is part of the page, and matched against your text by your browser's own regular expression engine, in the background of the same tab. The line, the explanation, the examples, the checks and the code are made on your device from the same input.",
+      "Test text is often real data, such as log lines or customer records. It stays in the tab and, as described below, in the storage of your browser. It is not transmitted anywhere.",
     ],
   },
   {
-    title: "Data we collect",
+    title: "What stays in your browser",
     body: [
-      "RegexLab does not collect, store or transmit your patterns, your test text, your tests or any personal information.",
-      "The site is delivered as static files. Like any website, the hosting provider that serves those files may keep standard technical access logs (such as IP address, browser type and time of request) for security and reliability. These logs never contain what you type into the tester.",
+      "So that nothing is lost when you close the tab, your browser keeps the pattern you are working on with its flags, text and tests, the patterns you save, the lessons you have solved, your language, your theme and whether the line is folded away. If two tabs hold different work, it keeps both for a while.",
+      "All of it stays on this device. The button above removes the work, the saved patterns and the lessons. Clearing the data of this site in your browser settings removes everything.",
     ],
   },
   {
-    title: "Cookies and local storage",
+    title: "Files",
     body: [
-      "RegexLab does not use tracking or advertising cookies. Three things are saved in your browser's local storage so they persist between visits: your light or dark theme preference, the experiment you are working on (pattern, flags, test text, tests and mode), and any patterns you save with the Save button.",
-      "This data stays on your device. You can remove saved patterns one by one in the Saved panel, and clear everything at any time from your browser settings.",
+      "A text file that you open or drop on the page is read by the page itself. Exported files are made on your device too. If you choose another Loadout app under “Send to…”, it opens in a new tab and takes the file over from this tab, without a server in between.",
     ],
   },
   {
@@ -44,14 +37,15 @@ const sections: { title: string; body: string[] }[] = [
     ],
   },
   {
-    title: "Clipboard access",
-    body: ["The Copy buttons write to your clipboard when you press them. RegexLab never reads your clipboard."],
+    title: "Data we collect",
+    body: [
+      "RegexLab does not collect, store or transmit your patterns, your test text, your tests or any personal information.",
+      "The site is delivered as static files. Like any website, the hosting provider that serves those files may keep standard technical access logs (such as IP address, browser type and time of request) for security and reliability. These logs never contain what you type into the tester.",
+    ],
   },
   {
     title: "Third parties",
-    body: [
-      "No third-party analytics, advertising or tracking scripts are loaded by the application. Fonts are bundled with the site and served from the same place as the rest of the pages.",
-    ],
+    body: ["No third-party analytics, advertising or tracking scripts are loaded by the application. Fonts are bundled with the site and served from the same place as the rest of the pages."],
   },
   {
     title: "Working offline",
@@ -65,28 +59,25 @@ const sections: { title: string; body: string[] }[] = [
 
 export default function PrivacyPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 sm:py-24">
-      <p className="text-sm font-semibold text-brand-ink">Privacy</p>
-      <h1 className="mt-2 text-4xl font-bold tracking-tight">Privacy policy</h1>
-      <p className="mt-3 text-sm text-muted-foreground">Last updated: December 19, 2026</p>
-      <div className="mt-8 flex items-start gap-3 rounded-2xl border border-brand-ink/30 bg-brand-soft/60 p-5">
-        <ShieldCheck className="mt-0.5 size-5 shrink-0 text-brand-ink" aria-hidden="true" />
-        <p className="text-[15px] leading-relaxed">
-          Your patterns and test text are processed on your device and are never uploaded. There is no account, no database and no tracking.
-        </p>
+    <div className="wrap">
+      <div className={page.head}>
+        <h1>Privacy policy</h1>
+        <p>Your patterns and test text are processed on your device and are never uploaded. There is no account, no database and no tracking.</p>
       </div>
-      <div className="mt-10 space-y-9">
-        {sections.map((s) => (
-          <section key={s.title}>
-            <h2 className="text-xl font-semibold tracking-tight">{s.title}</h2>
-            <div className="mt-3 space-y-3 text-[15px] leading-relaxed text-muted-foreground">
-              {s.body.map((p) => (
-                <p key={p}>{p}</p>
+      <StoredWork />
+      <div className={page.prose}>
+        {sections.map((section) => (
+          <section key={section.title}>
+            <h2>{section.title}</h2>
+            <div>
+              {section.body.map((text) => (
+                <p key={text}>{text}</p>
               ))}
             </div>
           </section>
         ))}
       </div>
+      <p className={page.date}>Last changed on 22 December 2026</p>
     </div>
   );
 }

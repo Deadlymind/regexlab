@@ -1,0 +1,95 @@
+/* A pattern on white enamel, in the colours of the lines. */
+.field {
+  display: grid;
+  min-width: 0;
+  background: var(--panel);
+  color: var(--ink);
+  font-family: var(--code);
+}
+.field > pre,
+.field > textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  width: 100%;
+  margin: 0;
+  padding: var(--field-pad, 0.6rem 0.8rem);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--code);
+  font-size: var(--field-size, 1.35rem);
+  font-variant-ligatures: none;
+  letter-spacing: 0;
+  line-height: 1.5;
+  tab-size: 4;
+  text-align: left;
+  white-space: pre-wrap;
+  word-break: break-all;
+  overflow-wrap: anywhere;
+}
+.field > pre {
+  pointer-events: none;
+}
+.field > textarea {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  resize: none;
+  color: transparent;
+  caret-color: var(--ink);
+}
+.field > textarea::placeholder {
+  color: var(--soft);
+  font-family: var(--text);
+  opacity: 1;
+}
+.field > textarea:focus-visible {
+  outline: none;
+}
+.field:focus-within {
+  outline: 3px solid #f0ad2c;
+  outline-offset: 0;
+}
+.coloured {
+  color: var(--ink);
+  font-variant-ligatures: none;
+}
+.coloured span[data-type="set"],
+.coloured span[data-type="backref"] {
+  color: var(--blue-text);
+}
+.coloured span[data-type="escape"] {
+  color: var(--teal-text);
+}
+.coloured span[data-type="anchor"],
+.coloured span[data-type="alternation"] {
+  color: var(--red-text);
+}
+.coloured span[data-type="quantifier"] {
+  color: var(--amber-text);
+}
+.coloured span[data-type="class"],
+.coloured span[data-type="class-range"] {
+  color: var(--green-text);
+}
+.coloured span[data-type="group"] {
+  color: var(--soft);
+}
+.coloured span[data-type="group"][data-line] {
+  background: color-mix(in srgb, var(--line) 24%, transparent);
+  color: var(--line-text);
+}
+.coloured span[data-lit] {
+  background: color-mix(in srgb, var(--blue) 26%, transparent);
+  box-shadow: 0 3px 0 var(--blue);
+}
+.coloured span[data-pair] {
+  outline: 2px solid var(--ink);
+  outline-offset: -1px;
+  border-radius: 2px;
+}
+.coloured span[data-wrong] {
+  background: color-mix(in srgb, var(--red) 24%, transparent);
+  box-shadow: 0 3px 0 var(--red);
+  color: var(--red-text);
+}
