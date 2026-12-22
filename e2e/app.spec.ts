@@ -437,29 +437,37 @@ for (const lang of ["de", "uk", "ar"]) {
   });
 }
 
-test("no word of a heading is cut in two on the smallest phone", async ({ page }) => {
-  await page.setViewportSize({ width: 320, height: 640 });
+test("no word of a heading or a button is cut in two on phones", async ({ page }) => {
+  test.setTimeout(120_000);
   const cut: string[] = [];
   for (const lang of ["de", "ru", "uk", "pl", "fr"]) {
-    for (const route of ["/library/", "/cheatsheet/", "/faq/", "/privacy/"]) {
+    for (const route of ["/tester/", "/library/", "/cheatsheet/", "/faq/", "/privacy/"]) {
       await page.goto(`${route}?lang=${lang}`);
       await page.waitForFunction((wanted) => document.documentElement.lang === wanted && document.documentElement.dataset.loadout === "ready", lang);
       await page.evaluate(() => document.fonts.ready);
-      const heading = page.getByRole("heading", { level: 1 });
-      const words = await heading.evaluate((element) => {
-        const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-        const found: string[] = [];
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          for (const word of (node.nodeValue ?? "").matchAll(/\p{L}{2,}/gu)) {
-            const range = document.createRange();
-            range.setStart(node, word.index);
-            range.setEnd(node, word.index + word[0].length);
-            if (new Set([...range.getClientRects()].map((one) => Math.round(one.top))).size > 1) found.push(word[0]);
+      for (const width of [390, 360, 320]) {
+        await page.setViewportSize({ width, height: 700 });
+        await page.waitForTimeout(120);
+        const words = await page.evaluate(() => {
+          const found: string[] = [];
+          for (const element of document.querySelectorAll("h1, h2, h3, main button, main label")) {
+            // Names that are only read out have no width.
+            if (element.getBoundingClientRect().width < 4 || element.closest("[translate=no]:not(html)")) continue;
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+              if (node.parentElement?.closest("code, [translate=no]:not(html)")) continue;
+              for (const word of (node.nodeValue ?? "").matchAll(/\p{L}{2,}/gu)) {
+                const range = document.createRange();
+                range.setStart(node, word.index);
+                range.setEnd(node, word.index + word[0].length);
+                if (new Set([...range.getClientRects()].filter((one) => one.width > 0).map((one) => Math.round(one.top))).size > 1) found.push(word[0]);
+              }
+            }
           }
-        }
-        return found;
-      });
-      for (const word of words) cut.push(`${lang} ${route} ${word}`);
+          return found;
+        });
+        for (const word of words) cut.push(`${lang} ${width} ${route} ${word}`);
+      }
     }
   }
   expect(cut).toEqual([]);
