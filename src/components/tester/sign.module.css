@@ -68,6 +68,8 @@
   font-weight: 600;
 }
 .open b {
+  position: relative;
+  inset-block-start: 0.1em;
   font-family: var(--code);
   font-size: 1.0625rem;
 }
@@ -134,15 +136,21 @@
     padding-block: 0.2rem;
   }
 }
+/* The buttons of the line stand at the end of this row. */
+@media (min-width: 700px) {
+  .under[data-drawn] {
+    padding-inline-end: calc(var(--side) + 5.75rem);
+  }
+}
 /* On a phone this stands with the line, which has a screen of its own there. */
 @media (max-width: 699.98px) {
   .numbers {
     display: none;
   }
-  :global([data-view="line"]) .hint:has(.numbers) {
+  :global([data-view="line"]) .hint[data-general] {
     display: none;
   }
-  :global([data-view="line"]) .under:has(.numbers) {
+  :global([data-view="line"]) .under:has([data-general]) {
     min-height: 0;
     padding-block: 0;
   }

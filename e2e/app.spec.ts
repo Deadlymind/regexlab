@@ -445,6 +445,11 @@ test("a phone held sideways, for the eye", async ({ page }) => {
     await settle(page);
     for (const one of [...(await overflow(page)), ...(await covered(page))]) wide.push(`${route} ${one}`);
     await picture(page, `sideways-${name}`);
+    if (name !== "tester") continue;
+    // The buttons of the line stand above the drawing, never on it.
+    const [buttons, drawing] = await page.evaluate(() => [document.querySelector("[aria-label='Open full size']")?.getBoundingClientRect().bottom ?? 0, document.querySelector("[data-scrolls]")?.getBoundingClientRect().top ?? 0]);
+    expect(buttons).toBeGreaterThan(100);
+    expect(buttons).toBeLessThanOrEqual(drawing + 1);
   }
   expect(wide).toEqual([]);
 });

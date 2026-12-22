@@ -139,7 +139,7 @@ export function LineView({ onFull, onHide }: { onFull: () => void; onHide: () =>
     <section className={s.band} aria-label={t("Line")} data-dim={!trip.ok || undefined}>
       <Track line={line} journey={journey} text={subject} player={player} sight={sight} lit={span} onLight={light} onPick={pin}>
         <div className={s.corner}>
-          <p className={s.legend}>{t("The numbers at the stops count how often each one was tried.")}</p>
+          <p className={s.legend}>{program ? t("The numbers at the stops count how often each one was tried.") : null}</p>
           <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={onFull} aria-label={t("Open full size")} title={t("Open full size")}>
             <Maximize2 size={19} aria-hidden="true" />
           </button>

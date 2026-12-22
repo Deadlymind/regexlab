@@ -27,9 +27,9 @@ export function itemFor(items: ExplainItem[], start: number, end: number): Expla
 const clip = (text: string, most = 28) => (text.length > most ? `${text.slice(0, most - 1)}…` : text);
 
 /** The board that carries the pattern, with its flags, and one line below that explains what is pointed at. */
-export function Sign({ field, onChecks }: { field: RefObject<HTMLTextAreaElement | null>; onChecks: () => void }) {
+export function Sign({ field, drawn, onChecks }: { field: RefObject<HTMLTextAreaElement | null>; /** True when the line is shown below. */ drawn: boolean; onChecks: () => void }) {
   useLocale();
-  const { work, edit, items, problem, outcome, warnings } = useLab();
+  const { work, edit, items, problem, outcome, warnings, trip } = useLab();
   const { span, light } = useLit();
   const [caret, setCaret] = useState<number | null>(null);
   const [flag, setFlag] = useState<string | null>(null);
@@ -113,7 +113,7 @@ export function Sign({ field, onChecks }: { field: RefObject<HTMLTextAreaElement
           </div>
         </div>
       </div>
-      <div className={`${s.under} wrap`} data-user-content="">
+      <div className={`${s.under} wrap`} data-drawn={(drawn && pattern !== "") || undefined} data-user-content="">
         {problem || refused ? (
           <p id="pattern-hint" role="alert" className={s.problem}>
             <CircleAlert size={20} aria-hidden="true" />
@@ -130,7 +130,7 @@ export function Sign({ field, onChecks }: { field: RefObject<HTMLTextAreaElement
             </span>
           </p>
         ) : (
-          <p id="pattern-hint" className={s.hint}>
+          <p id="pattern-hint" className={s.hint} data-general={!(pointed || shown?.source) || undefined}>
             {pointed ? (
               <>
                 <code translate="no">{pointed.flag}</code> {t(pointed.summary)}
@@ -142,11 +142,11 @@ export function Sign({ field, onChecks }: { field: RefObject<HTMLTextAreaElement
                 </code>{" "}
                 {shown.text}
               </>
-            ) : (
+            ) : pattern ? (
               <>
-                {t("Point at a part of the pattern, or move the caret through it, to read what it does.")} <span className={s.numbers}>{t("The numbers at the stops count how often each one was tried.")}</span>
+                {t("Point at a part of the pattern, or move the caret through it, to read what it does.")} {drawn && trip.ok && trip.program && !warnings.length ? <span className={s.numbers}>{t("The numbers at the stops count how often each one was tried.")}</span> : null}
               </>
-            )}
+            ) : null}
           </p>
         )}
         {warnings.length ? (

@@ -131,7 +131,7 @@ function Desk() {
   return (
     <div className={s.desk} data-view={view}>
       <Toolbar onOpen={setWindow} />
-      <Sign field={field} onChecks={() => show("checks")} />
+      <Sign field={field} drawn={open} onChecks={() => show("checks")} />
       <div className={s.line} ref={line}>
         {open ? (
           <LineView onFull={() => setWindow("line")} onHide={() => setTrack("closed")} />

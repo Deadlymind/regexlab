@@ -27,6 +27,8 @@ function useExports() {
   const [busy, setBusy] = useState(false);
   const { pattern, flags, mode } = work;
   const line = trip.ok && pattern && !trip.line.gaps.includes("long") ? trip.line : null;
+  /** Why there is no picture of the line. */
+  const undrawn = line ? null : trip.ok && pattern ? t("This pattern is too long to be drawn as a line.") : t("There is no line to draw yet.");
   const output = mode === "match" ? "" : (result?.output ?? "");
 
   const collect = async () => (await import("./files")).everyMatch(work, fresh ? result : null);
@@ -39,7 +41,7 @@ function useExports() {
         : new File([matchesToJson(matches, groupNames, { pattern, flags })], fileName(t("matches"), "json"), { type: "application/json" });
     }
     if (kind === "result") return new File([await files.wholeOutput(work, exact ? result : null)], fileName(t("result"), "txt"), { type: "text/plain" });
-    if (!line) throw new Error(t("There is no line to draw yet."));
+    if (!line) throw new Error(undrawn ?? "");
     const picture = kind === "svg" ? await files.lineAsSvg(line) : await files.lineAsPng(line);
     return new File([picture], fileName(t("pattern as a line"), kind), { type: picture.type });
   };
@@ -58,14 +60,14 @@ function useExports() {
     if (result && fresh && !result.truncated) give(result);
     else collect().then(give, (error: unknown) => toast.error(t("The matches could not be copied."), { description: error instanceof Error ? error.message : undefined }));
   };
-  return { make, send, copyMatches, busy, line: Boolean(line), found: Boolean(result?.total), output: Boolean(output), mode };
+  return { make, send, copyMatches, busy, undrawn, found: Boolean(result?.total), output: Boolean(output), mode };
 }
 
 /** Undo, redo, what can be opened, and at the end what goes out: always in the same place. */
 export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
   useLocale();
   const { load, work, undo, redo, canUndo, canRedo, draft } = useLab();
-  const { make, send, copyMatches, busy, line, found, output, mode } = useExports();
+  const { make, send, copyMatches, busy, undrawn, found, output, mode } = useExports();
   const { pattern, text } = work;
   const empty = !pattern && !text && !work.tests.length;
   const clear = () => load(emptyWork, t("Cleared the pattern, the text and the tests"));
@@ -83,8 +85,8 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
     { id: "csv", title: t("Export the matches as a table (CSV)"), group: t("File"), run: () => send("csv"), when: found },
     { id: "json", title: t("Export the matches as JSON"), group: t("File"), run: () => send("json"), when: found },
     { id: "result", title: t("Export the result as text"), group: t("File"), run: () => send("result"), when: output },
-    { id: "svg", title: t("Export the line as SVG"), group: t("File"), run: () => send("svg"), when: line },
-    { id: "png", title: t("Export the line as PNG"), group: t("File"), run: () => send("png"), when: line },
+    { id: "svg", title: t("Export the line as SVG"), group: t("File"), run: () => send("svg"), when: !undrawn },
+    { id: "png", title: t("Export the line as PNG"), group: t("File"), run: () => send("png"), when: !undrawn },
     { id: "copy-matches", title: t("Copy the matches"), group: t("File"), run: copyMatches, when: found },
   ]);
 
@@ -151,6 +153,7 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
                     <Link2 size={19} aria-hidden="true" />
                     <span>Share</span>
                   </button>
+                  {pattern ? null : <p>Type a pattern first</p>}
                   <hr />
                   {opens.map(([window, Icon, label]) => (
                     <button key={window} type="button" onClick={go(() => onOpen(window))}>
@@ -189,13 +192,15 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
                     <span>Result as text</span>
                   </button>
                 )}
+                {mode !== "match" && found && !output ? <p>The result is empty.</p> : null}
                 <hr />
-                <button type="button" onClick={go("svg")} disabled={!line || busy}>
+                <button type="button" onClick={go("svg")} disabled={undrawn !== null || busy}>
                   <span>Line as a drawing (SVG)</span>
                 </button>
-                <button type="button" onClick={go("png")} disabled={!line || busy}>
+                <button type="button" onClick={go("png")} disabled={undrawn !== null || busy}>
                   <span>Line as a picture (PNG)</span>
                 </button>
+                {undrawn ? <p data-user-content="">{undrawn}</p> : null}
                 {found || output ? (
                   <>
                     <hr />

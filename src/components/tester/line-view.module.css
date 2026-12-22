@@ -2,12 +2,12 @@
 .band[data-dim] > :first-child {
   opacity: 0.35;
 }
+/* At the end of the row above, so that nothing of the line is ever under these buttons. */
 .corner {
   position: absolute;
-  inset-block-start: 0.25rem;
-  inset-inline-end: var(--side);
+  inset-block-end: 100%;
+  inset-inline-end: calc(max(var(--side), (100% - var(--page)) / 2) - 0.6rem);
   display: flex;
-  background: var(--ground);
 }
 .legend {
   display: none;
@@ -114,6 +114,9 @@
 @media (min-width: 700px) and (max-height: 740px) {
   .inside {
     padding-block: 0.55rem 0.5rem;
+  }
+  .corner button {
+    min-height: 2.4rem;
   }
 }
 /* On a phone the line has the screen to itself: there is nothing to fold away, and the button stands above it. */
