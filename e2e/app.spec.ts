@@ -128,8 +128,8 @@ for (const size of ["desktop", "phone"] as const) {
       await expect(count(page)).toContainText("3 matches");
       if (phone) {
         await go(page, "Line");
-        const go = page.getByRole("button", { name: "Go", exact: true });
-        await expect(go).toBeInViewport({ ratio: 1 });
+        const depart = page.getByRole("button", { name: "Go", exact: true });
+        await expect(depart).toBeInViewport({ ratio: 1 });
         await expect(page.getByRole("button", { name: "Next match" })).toBeInViewport({ ratio: 1 });
         await expect(pattern(page)).toBeInViewport({ ratio: 1 });
         expect(await page.evaluate(() => window.scrollY)).toBe(0);
@@ -137,7 +137,7 @@ for (const size of ["desktop", "phone"] as const) {
         // The line is higher than its box: from the depot to the last stop the train stays in sight.
         const box = page.locator("[data-scrolls]");
         expect(await box.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100);
-        await go.click();
+        await depart.click();
         await expect(page.getByText("Step 20 of 20")).toBeVisible({ timeout: 20_000 });
         await page.waitForTimeout(500);
         const inside = await box.evaluate((element) => {
