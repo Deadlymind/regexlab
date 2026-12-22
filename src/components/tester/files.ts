@@ -64,7 +64,8 @@ export async function lineAsPng(line: Line): Promise<Blob> {
   // Twice the size of the screen, or what the largest canvas of a phone still takes.
   const scale = Math.min(2, 8000 / width, 8000 / height, Math.sqrt(16_000_000 / (width * height)));
   const fonts = { sign: fontOf("--sign"), code: fontOf("--code") };
-  await Promise.all([document.fonts.load(`600 15px ${fonts.sign}`), document.fonts.load(`400 16px ${fonts.code}`)]);
+  // Only the fonts of this page. Asked for the whole list, a browser gives up when one of the others is not installed.
+  await Promise.allSettled([document.fonts.load(`600 15px "${first(fonts.sign)}"`), document.fonts.load(`400 16px "${first(fonts.code)}"`)]);
   const canvas = document.createElement("canvas");
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);

@@ -28,6 +28,7 @@ function TextField() {
   const matches = result?.matches ?? none;
   const long = text.length > COLOURED;
   const copyOf = useRef<HTMLPreElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
 
   const parts = useMemo(() => {
     if (long) return text;
@@ -48,7 +49,13 @@ function TextField() {
     if (!root || !match) return;
     const marked = root.querySelectorAll<HTMLElement>(`[data-m="${match.index}"]`);
     for (const one of marked) one.dataset.near = "";
-    if (match.from === "list") marked[0]?.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const box = scroller.current;
+    if (match.from === "list" && box && marked[0]) {
+      // Only the text moves, never the page under the pointer.
+      const [seen, wanted] = [box.getBoundingClientRect(), marked[0].getBoundingClientRect()];
+      if (wanted.top < seen.top + 8) box.scrollTop -= seen.top + 8 - wanted.top;
+      else if (wanted.bottom > seen.bottom - 8) box.scrollTop += wanted.bottom - seen.bottom + 8;
+    }
     return () => {
       for (const one of marked) delete one.dataset.near;
     };
@@ -69,7 +76,7 @@ function TextField() {
   };
   return (
     <>
-      <div className={s.scroll}>
+      <div className={s.scroll} ref={scroller}>
         <div className={s.field} dir="ltr" translate="no">
           <pre ref={copyOf} aria-hidden="true">
             {parts}

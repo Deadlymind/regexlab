@@ -27,7 +27,7 @@ export function SignalBox({ first, text: start }: { first: Panel[]; text: string
   };
   const lit = panels.filter((panel) => panel.takes === "all" || panel.takes === "part").length;
   return (
-    <section className={s.box} aria-labelledby="signal-box">
+    <section className={s.box} aria-labelledby="signal-box" data-dark="">
       <div className="wrap">
         <div className={s.top}>
           <h2 id="signal-box">Which patterns take your text?</h2>

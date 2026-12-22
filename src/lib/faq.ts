@@ -32,6 +32,10 @@ export const faqs: { q: string; a: string }[] = [
     a: "They are made from your pattern. RegexLab travels along the line, picks a way at every turn and writes down the characters. For the texts that nearly match it makes one small mistake in such a text. Your browser’s own engine then checks every one of them before it is shown.",
   },
   {
+    q: "Can RegexLab write the pattern for me?",
+    a: "It can make a first draft. Put your text into the tester, open From examples and mark two or three pieces that should be found. RegexLab offers patterns that fit them, from narrow to wide, and says for each whether it finds exactly your pieces or others as well. It goes by the characters of your examples, not by their meaning: it sees that a date is made of digits and hyphens, but not that there is no month 13.",
+  },
+  {
     q: "How do replace, split and list modes work?",
     a: "Replace swaps every match for your replacement text, which can refer to capture groups with $1, to named groups with $<name> and to the whole match with $&. Split cuts the text at every match, exactly as String.prototype.split does. List writes a template once for each match, which is a quick way to extract a column of values, build a CSV or reformat data.",
   },

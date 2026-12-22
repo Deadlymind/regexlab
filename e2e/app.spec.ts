@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, type Page, test } from "@playwright/test";
+import { png } from "./samples";
 import { covered, overflow, settle, shoot, sizes, watch } from "./site";
 
 /** Opens a page and waits until it listens. */
@@ -192,7 +193,7 @@ test("the windows of the tester", async ({ page }) => {
   await expect(pattern(page)).toHaveValue(/year/);
 
   await page.getByRole("button", { name: "Save", exact: true }).click();
-  await page.getByRole("textbox", { name: "Name" }).fill("My dates");
+  await page.getByRole("combobox", { name: "Name" }).fill("My dates");
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Saved", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("textbox", { name: "Name" })).toHaveValue("My dates");
@@ -237,7 +238,8 @@ test("a pattern is made from two marked pieces of the text", async ({ page }) =>
   await select("AB-1234");
   await expect(window_.getByRole("radio")).not.toHaveCount(0);
   await select("XY-77");
-  await expect(window_.getByText("finds your 2 pieces and nothing else").first()).toBeVisible();
+  await expect(window_.getByRole("status")).toHaveText("It finds your 2 pieces and nothing else.");
+  await expect(window_.getByRole("button", { name: "Use this pattern" })).toBeEnabled();
   await shoot(page, "tester-from-examples");
   await window_.getByRole("button", { name: "Use this pattern" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -260,7 +262,7 @@ for (const size of ["desktop", "phone"] as const) {
       await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("Plain letters");
       const field = page.getByRole("textbox", { name: "Pattern", exact: true });
       await field.fill("ca");
-      await expect(status).toContainText("of 6 are right");
+      await expect(status).toHaveText("6 of 7 are right.");
       await field.fill("cat");
       await expect(status).toHaveText("Solved.");
       await shoot(page, `lessons-solved-${size}`);
@@ -292,3 +294,114 @@ for (const size of ["desktop", "phone"] as const) {
     });
   });
 }
+
+test("a text file is opened, whatever wrote it, and a picture is turned away", async ({ page }) => {
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+  const choose = async (file: { name: string; mimeType: string; buffer: Buffer }) => {
+    const [chooser] = await Promise.all([page.waitForEvent("filechooser"), page.getByRole("button", { name: "Open a file" }).click()]);
+    await chooser.setFiles(file);
+  };
+  await choose({ name: "termine.txt", mimeType: "text/plain", buffer: Buffer.from("\ufeffGrüße vom 2026-12-24\r\nund 2027-01-01", "utf16le") });
+  await expect(text(page)).toHaveValue("Grüße vom 2026-12-24\nund 2027-01-01");
+  await expect(count(page)).toContainText("2 matches");
+  await choose(png());
+  await expect(page.getByText("“picture.png” is not a text file")).toBeVisible();
+  await expect(text(page)).toHaveValue("Grüße vom 2026-12-24\nund 2027-01-01");
+  await page.getByRole("button", { name: "Undo", exact: true }).first().click();
+  await expect(count(page)).toContainText("3 matches");
+});
+
+test("everything that was kept can be cleared", async ({ page }) => {
+  await open(page, "/lessons/#dot");
+  await page.getByRole("textbox", { name: "Pattern", exact: true }).fill("b.g");
+  await expect(page.locator("#lesson-status")).toHaveText("Solved.");
+  await open(page, "/tester/");
+  await pattern(page).fill("secret\\d+");
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("combobox", { name: "Name" }).fill("My secret");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await kept(page);
+  await open(page, "/privacy/");
+  const stored = page.getByRole("region", { name: "What is kept in this browser right now" });
+  await expect(stored).toContainText("secret\\d+");
+  await expect(stored).toContainText("My secret");
+  await expect(stored).toContainText("1 solved");
+  await stored.getByRole("button", { name: "Clear saved work" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Clear saved work" }).click();
+  await expect(stored.getByRole("button", { name: "Clear saved work" })).toBeDisabled();
+  // Nothing of it is left, wherever it may have been.
+  const left = await page.evaluate(async () => {
+    const found = Object.entries(localStorage).map((entry) => entry.join(" "));
+    for (const { name } of await indexedDB.databases()) {
+      const base = await new Promise<IDBDatabase>((done, failed) => {
+        const request = indexedDB.open(name ?? "");
+        request.onsuccess = () => done(request.result);
+        request.onerror = () => failed(request.error);
+      });
+      for (const store of base.objectStoreNames) {
+        const all = await new Promise<unknown[]>((done) => {
+          const request = base.transaction(store).objectStore(store).getAll();
+          request.onsuccess = () => done(request.result);
+        });
+        found.push(...all.map((one) => JSON.stringify(one)));
+      }
+      base.close();
+    }
+    return found.filter((one) => /secret|b\.g/i.test(one));
+  });
+  expect(left).toEqual([]);
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+});
+
+test("work in two tabs is not lost", async ({ page, context }) => {
+  await open(page, "/tester/");
+  const other = await context.newPage();
+  await open(other, "/tester/");
+  await pattern(page).fill("first");
+  await kept(page);
+  await pattern(other).fill("second");
+  await kept(other);
+  await page.reload();
+  await expect(pattern(page)).toHaveValue("second");
+  // The other one was set aside, and a message offers it.
+  await page.getByRole("button", { name: "Show the other one" }).first().click();
+  await expect(pattern(page)).toHaveValue("first");
+});
+
+for (const lang of ["de", "uk", "ar"]) {
+  test(`the smallest phone holds everything in ${lang}`, async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    const wide: string[] = [];
+    for (const route of ["/", "/tester/", "/lessons/#look", "/library/"]) {
+      await page.goto(route.replace("#", `?lang=${lang}#`) + (route.includes("#") ? "" : `?lang=${lang}`));
+      await page.waitForFunction((wanted) => document.documentElement.lang === wanted && document.documentElement.dataset.loadout === "ready", lang);
+      await settle(page);
+      for (const one of [...(await overflow(page)), ...(await covered(page))]) wide.push(`${route} ${one}`);
+      await shoot(page, `small-${lang}-${route.replace(/\W+/g, "") || "home"}`);
+    }
+    await page.goto(`/tester/?lang=${lang}`);
+    const bar = page.locator("nav:has(button:nth-of-type(5)) > button");
+    for (let nth = 0; nth < 5; nth++) {
+      await bar.nth(nth).click();
+      for (const one of await overflow(page)) wide.push(`part ${nth + 1}: ${one}`);
+      await shoot(page, `small-${lang}-part-${nth + 1}`);
+    }
+    expect(wide).toEqual([]);
+  });
+}
+
+test("pictures of the long panes", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+  const part = (name: string) => page.getByRole("group", { name: "Results" }).getByRole("button", { name }).click();
+  await part("Tests");
+  await expect(page.getByRole("heading", { name: "These nearly match" })).toBeVisible();
+  await shoot(page, "whole-tests", true);
+  await pattern(page).fill("^(\\w+\\s?)*$");
+  await part("Checks");
+  await expect(page.getByRole("heading", { name: "Runs away" })).toBeVisible();
+  await shoot(page, "whole-checks", true);
+});

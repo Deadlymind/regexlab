@@ -1,7 +1,9 @@
+/* No box of its own, so that the board can stay at the top for as long as the tester is there. */
 .sign {
-  position: relative;
+  display: contents;
 }
 .board {
+  position: relative;
   background: var(--board);
   color: var(--on-board);
   --focus: #f0ad2c;
@@ -122,6 +124,13 @@
 }
 .checks svg {
   color: var(--amber-text);
+}
+@media (min-width: 700px) and (min-height: 560px) {
+  .board {
+    position: sticky;
+    z-index: 6;
+    inset-block-start: 0;
+  }
 }
 @media (max-width: 1099.98px) {
   .flags {

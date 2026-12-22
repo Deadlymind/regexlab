@@ -112,7 +112,7 @@
 }
 .ideas label {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: start;
   gap: 0.75rem;
   padding: 0.7rem 0.75rem;
@@ -120,7 +120,7 @@
   cursor: pointer;
 }
 .ideas label:has(:checked) {
-  background: var(--panel);
+  background: var(--ground);
   box-shadow: inset 5px 0 var(--red);
 }
 [dir="rtl"] .ideas label:has(:checked) {
@@ -140,6 +140,47 @@
   display: grid;
   gap: 0.15rem;
   min-width: 0;
+}
+.ideas label > span > span {
+  color: var(--soft);
+  font-size: 0.9375rem;
+}
+/* Signal lamps: green for exactly the marked pieces, amber for more, red for fewer. */
+.ideas label > .verdict {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.6rem;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.verdict::before {
+  content: "";
+  width: 0.95rem;
+  height: 0.95rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: #cf202b;
+}
+.verdict[data-lamp="good"]::before {
+  background: #2ea04f;
+}
+.verdict[data-lamp="more"]::before {
+  background: #f0ad2c;
+}
+/* Always in reach, however long the list is. */
+.use {
+  position: sticky;
+  inset-block-end: 0;
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  width: 100%;
+  margin-block-end: -1.5rem;
+  padding-block: 0.75rem 1.5rem;
+  border-block-start: 2px solid var(--ink);
+  background: var(--panel);
 }
 .ideas code {
   font-size: 1.0625rem;

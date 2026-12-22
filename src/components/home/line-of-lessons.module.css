@@ -39,6 +39,8 @@
   content: "";
   position: absolute;
   background: #ffffff;
+  /* It reaches over the station before. */
+  pointer-events: none;
 }
 .line a {
   color: inherit;

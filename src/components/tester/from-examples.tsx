@@ -18,10 +18,12 @@ const MOST = 12_000;
 
 const kinds = (): Record<Kind, string> => ({ shape: t("The same build and lengths"), loose: t("The same build, any length"), signs: t("Any mixture of these characters"), words: t("Only these pieces") });
 
-function finds({ missed, extra }: Idea, marks: number): string {
-  if (missed) return t("misses {count} of your pieces", { count: missed });
-  if (!extra) return plural(marks, "finds your piece and nothing else", "finds your {count} pieces and nothing else");
-  return plural(extra, "finds your pieces and {count} more", "finds your pieces and {count} more");
+/** What an idea finds, in two words for the list and in a sentence for the chosen one. */
+function verdict({ finds, missed, extra }: Idea): { lamp: "good" | "more" | "bad"; short: string; long: string } {
+  const marks = finds.length - extra + missed;
+  if (missed) return { lamp: "bad", short: t("misses {count}", { count: missed }), long: plural(missed, "It misses {count} of your pieces.", "It misses {count} of your pieces.") };
+  if (!extra) return { lamp: "good", short: t("only yours"), long: plural(marks, "It finds your piece and nothing else.", "It finds your {count} pieces and nothing else.") };
+  return { lamp: "more", short: t("+{count} more", { count: extra }), long: `${plural(extra, "It finds your pieces and {count} other place, underlined in blue.", "It finds your pieces and {count} other places, underlined in blue.")} ${t("Mark one of them too if it belongs, or choose a narrower pattern.")}` };
 }
 
 /** The text cut at every place where a mark or a find begins or ends. */
@@ -133,38 +135,45 @@ function Marking({ onClose }: { onClose: () => void }) {
           </ul>
         ) : null}
       </div>
-      <div aria-live="polite">
+      <div>
         {!marks.length ? (
           <p className={s.note}>{t("Patterns that fit your pieces will stand here, from narrow to wide.")}</p>
         ) : answer === "late" ? (
-          <p>{t("This took too long on this device and was stopped.")}</p>
+          <p role="status">{t("This took too long on this device and was stopped.")}</p>
         ) : ideas.length ? (
           <>
             <fieldset className={s.ideas} data-old={!fresh || undefined}>
               <legend>{t("Patterns that fit")}</legend>
-              {ideas.map((one) => (
-                <label key={one.pattern}>
-                  <input type="radio" name="idea" checked={one === idea} onChange={() => setPicked(one.pattern)} />
-                  <span>
-                    <PatternText pattern={one.pattern} flags={one.flags} />
+              {ideas.map((one) => {
+                const { lamp, short } = verdict(one);
+                return (
+                  <label key={one.pattern}>
+                    <input type="radio" name="idea" checked={one === idea} onChange={() => setPicked(one.pattern)} />
                     <span>
-                      {kinds()[one.kind]}: {finds(one, marks.length)}
+                      <PatternText pattern={one.pattern} flags={one.flags} />
+                      <span>{kinds()[one.kind]}</span>
                     </span>
-                  </span>
-                </label>
-              ))}
+                    <span className={s.verdict} data-lamp={lamp}>
+                      {short}
+                    </span>
+                  </label>
+                );
+              })}
             </fieldset>
-            {idea?.extra ? <p className={s.note}>{t("What it finds besides is underlined in blue. Mark it too if it belongs, or choose a narrower pattern.")}</p> : null}
-            <button
-              type="button"
-              className={`${ui.button} ${ui.main}`}
-              onClick={() => {
-                load({ ...work, pattern: idea.pattern, flags: idea.flags }, t("The pattern made from your examples is in the tester"));
-                onClose();
-              }}
-            >
-              {t("Use this pattern")}
-            </button>
+            <div className={s.use}>
+              <p role="status">{verdict(idea).long}</p>
+              <button
+                type="button"
+                className={`${ui.button} ${ui.main}`}
+                disabled={!fresh}
+                onClick={() => {
+                  load({ ...work, pattern: idea.pattern, flags: idea.flags }, t("The pattern made from your examples is in the tester"));
+                  onClose();
+                }}
+              >
+                {t("Use this pattern")}
+              </button>
+            </div>
           </>
         ) : null}
       </div>

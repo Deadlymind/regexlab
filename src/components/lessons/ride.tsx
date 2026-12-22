@@ -44,8 +44,12 @@ export function Ride({ trip, pattern, text, from }: { trip: Trip; pattern: strin
         <div className={rail.edge} />
         <div className={s.inside}>
           <Platform text={text} scene={sceneAt(journey, text, shown)} />
-          <Controls journey={journey} player={player} />
-          {line ? <Tell line={line} journey={journey} text={text} at={shown} live={!player.playing} /> : null}
+          {program ? (
+            <>
+              <Controls journey={journey} player={player} />
+              {line ? <Tell line={line} journey={journey} text={text} at={shown} live={!player.playing} /> : null}
+            </>
+          ) : null}
         </div>
       </div>
     </section>

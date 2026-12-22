@@ -3,7 +3,7 @@
   flex-direction: column;
 }
 .line {
-  scroll-margin-block-start: 0.5rem;
+  scroll-margin-block-start: 7rem;
 }
 .closed {
   border-block-start: 6px dotted var(--amber);
@@ -33,7 +33,8 @@
 }
 .side {
   min-width: 0;
-  scroll-margin-block-start: 0.5rem;
+  /* Below the board, which stays at the top. */
+  scroll-margin-block-start: 7rem;
 }
 
 /* The tabs hang on a line, like the names on a map. */
@@ -109,6 +110,13 @@
   .work {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     align-items: start;
+  }
+}
+/* A long list of matches scrolls past the text, which stays beside it. */
+@media (min-width: 1080px) and (min-height: 860px) {
+  .text {
+    position: sticky;
+    inset-block-start: 7rem;
   }
 }
 

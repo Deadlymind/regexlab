@@ -101,7 +101,8 @@ export function PatternField({
         <Coloured pattern={value} tokens={tokens} marks={marks} />
         {/* Something that is missing at the very end has no character of its own to mark. */}
         {error && error.index >= value.length ? <span data-wrong="">{" "}</span> : null}
-        {"\n"}
+        {/* In an element of its own: a browser drops a line break that comes right after <pre>. */}
+        <span>{"\n"}</span>
       </pre>
       <textarea
         ref={field}

@@ -333,6 +333,9 @@
   }
 }
 @media (max-width: 560px) {
+  .under > p {
+    flex-basis: 100%;
+  }
   .sides {
     grid-template-columns: minmax(0, 1fr);
   }

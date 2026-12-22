@@ -16,10 +16,11 @@ const titles: Record<Growth, string> = {
   steep: "Very slow with long texts",
   runaway: "Runs away",
 };
-/** More steps than this take a fast computer seconds. */
-const ENDLESS = 1e9;
+/** The number in the sentence, and what no computer gets through before a search is stopped. */
+const BILLION = 1e9;
+const ENDLESS = 5e10;
 
-/** Rounds after which a runaway needs more steps than {@link ENDLESS}. */
+/** Rounds after which a runaway needs more steps than that. */
 function roundsTo(strain: Strain, steps: number): number {
   const last = strain.points[strain.points.length - 1];
   return last.times + Math.max(0, Math.ceil(Math.log(steps / last.steps) / Math.log(strain.factor)));
@@ -51,13 +52,14 @@ export function LoadTest({ onWatch, onText }: { onWatch: (text: string) => void;
     const last = points[points.length - 1];
     const calm = [...points].reverse().find(({ steps }) => steps <= 3000) ?? points[0];
     const hard = growth === "runaway" ? roundsTo(answer, ENDLESS) : last.times;
+    const billion = growth === "runaway" ? roundsTo(answer, BILLION) : 0;
     const curve = points.map(({ times, steps }) => `${times / last.times},${1 - steps / last.steps}`).join(" ");
     result = (
       <>
         <h3 data-growth={growth}>{t(titles[growth])}</h3>
         <p>
           {growth === "runaway"
-            ? t("Each further round takes about {factor} times the steps. A text of {count} characters already needs more than a billion.", { factor: number(factor, 1), count: number(textOf(answer, hard).length) })
+            ? t("Each further round takes about {factor} times the steps. A text of {count} characters already needs more than a billion.", { factor: number(factor, 1), count: number(textOf(answer, billion).length) })
             : words(answer)}
         </p>
         <figure className={s.growth} data-growth={growth}>

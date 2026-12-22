@@ -119,6 +119,10 @@
   color: var(--on-band);
   --focus: #f0ad2c;
 }
+/* After a dark section only the red line stands between the two. */
+:global(main):has(> [data-dark]:last-child) + .footer {
+  margin-block-start: 0;
+}
 .bottom {
   display: flex;
   flex-wrap: wrap;

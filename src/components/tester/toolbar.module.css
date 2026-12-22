@@ -1,5 +1,6 @@
 .bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.35rem;
   min-height: 3.75rem;
@@ -40,13 +41,14 @@
 }
 .bar .wide > button {
   padding-inline: 0.75rem;
+  white-space: nowrap;
 }
-@media (max-width: 1239.98px) {
+@media (max-width: 1379.98px) {
   .kept {
     display: none;
   }
 }
-@media (max-width: 1079.98px) {
+@media (max-width: 1159.98px) {
   .wide {
     display: none;
   }

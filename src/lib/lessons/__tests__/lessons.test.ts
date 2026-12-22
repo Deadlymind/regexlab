@@ -31,6 +31,14 @@ describe("lessons", () => {
     });
   }
 
+  it("do not let half a solution pass", () => {
+    const halves: Record<string, string[]> = { letters: ["ca", "at"], escape: ["\\.", "report.pdf"], class: ["[bcr]", "[bcr]a", ".at"], range: ["[0-9a-f]", "#[0-f]", "#[0-9af]"], perhaps: ["ou?r", "colou*r"], group: ["^\\d+(\\.\\d+)", "^\\d+(.\\d+)+$"], again: ["(\\w+) \\1", "\\b(\\w+) \\1", "(\\w+) \\1\\b"], look: ["(?<=\\[)\\w+", "\\w+(?=\\])"], unless: ["^(?!.*mp$).+$"] };
+    for (const [id, patterns] of Object.entries(halves)) {
+      const lesson = LESSONS.find((one) => one.id === id);
+      for (const pattern of patterns) expect(lesson && solves(lesson, pattern), `${id}: ${pattern}`).toBe(false);
+    }
+  });
+
   it("the runaway needs far more steps than it may, and the solution far less", () => {
     const lesson = LESSONS[19];
     expect(underLoad(lesson, lesson.start)).toMatchObject({ over: true, steps: 400 });
