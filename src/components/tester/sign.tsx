@@ -129,7 +129,7 @@ export function Sign({ field, onChecks }: { field: RefObject<HTMLTextAreaElement
                 {shown.text}
               </>
             ) : (
-              t("Point at any part of the pattern, or move the caret through it, to see what it does.")
+              t("Move the caret through the pattern: this line says what each part does.")
             )}
           </p>
         )}

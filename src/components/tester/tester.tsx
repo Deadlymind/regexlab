@@ -81,6 +81,12 @@ function Desk() {
     requestAnimationFrame(() => line.current?.scrollIntoView({ block: "nearest" }));
   }, [setTrack]);
 
+  /** Sends the train along another text than the one in the field. */
+  const ride = (text: string) => {
+    invite(text);
+    watch();
+  };
+
   const insert = (syntax: string) => {
     const element = field.current;
     const end = work.pattern.length;
@@ -168,18 +174,13 @@ function Desk() {
               </div>
               <div className={s.pane} data-pane="checks">
                 <h2 className={s.only}>Checks</h2>
-                <Checks />
+                <Checks onWatch={ride} onText={() => show("matches")} />
               </div>
             </>
           ) : null}
           {view === "tests" ? (
             <div className={s.pane}>
-              <Tests
-                onWatch={(text) => {
-                  invite(text);
-                  watch();
-                }}
-              />
+              <Tests onWatch={ride} />
             </div>
           ) : null}
           {view === "code" ? (

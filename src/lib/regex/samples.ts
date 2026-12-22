@@ -30,10 +30,10 @@ export function sampleText(id: string, source: string): string {
       return source.replace("Not colours: #12345, #ggg, 123456", invalid("#12345, #ggg, 123456"));
     case "phone-us":
       return lines(
-        t("Call {first} or {second}.", { first: "(415) 555-2671", second: "415.555.2671" }),
+        t("Call {first} or {second}.", { first: "(415) 555-0132", second: "415.555.0147" }),
         t("Toll free: {number}", { number: "+1 800 555 0199" }),
-        t("Office: {number}", { number: "4155552671" }),
-        invalid("555-2671"),
+        t("Office: {number}", { number: "4155550168" }),
+        invalid("555-0132"),
       );
     case "uuid":
       return lines(

@@ -1,15 +1,15 @@
 export const faqs: { q: string; a: string }[] = [
   {
     q: "Is RegexLab really free?",
-    a: "Yes. RegexLab is free to use with no account, no daily limit and no cap on the length of your pattern or text. There are no paid tiers and no ads.",
+    a: "Yes. There is no account, no daily limit, no paid tier and no advertising.",
   },
   {
     q: "Is my pattern or test text sent to a server?",
-    a: "No. Patterns are parsed, explained and matched by your own browser. Nothing you type is sent to a server, stored in a database or shared with anyone. Once the page has loaded you can go offline and keep working.",
+    a: "No. Patterns are parsed, explained and matched by your own browser. Nothing you type is sent to a server, stored in a database or shared with anyone. After the first visit the app even opens without a connection.",
   },
   {
     q: "Which regex flavour does RegexLab use?",
-    a: "JavaScript (ECMAScript), the flavour built into every browser and into Node.js, Deno and Bun. Matching is done by your browser's own RegExp engine, so what you see is exactly what your JavaScript or TypeScript code will do. Other languages are close but not identical: the Code tab translates what it can and tells you what does not carry over.",
+    a: "JavaScript (ECMAScript), the flavour built into every browser and into Node.js, Deno and Bun. Matching is done by your browser's own RegExp engine, so what you see is exactly what your JavaScript or TypeScript code will do. Other languages are close but not identical: Code in the tester translates what it can and tells you what does not carry over.",
   },
   {
     q: "What do the flags g, i, m, s, u, v, y and d mean?",
@@ -17,11 +17,19 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "What is catastrophic backtracking, and why did my pattern time out?",
-    a: "JavaScript's regex engine tries one way of matching and, when the rest of the pattern fails, goes back and tries the next. If part of a pattern can match the same text in many ways, for example a repeat inside a repeat like (a+)+, the number of ways doubles with every extra character, and a 30-character string can take a billion steps. RegexLab runs every search in a background worker with a two-second limit, so a pattern like that is stopped and explained instead of freezing the page. The fix is usually to make sure a repeated part cannot match the same text in two different ways.",
+    a: "JavaScript's regex engine tries one way of matching and, when the rest of the pattern fails, goes back and tries the next. If part of a pattern can match the same text in many ways, for example a repeat inside a repeat like (a+)+, the number of ways doubles with every extra character, and a 30-character string can take a billion steps. RegexLab runs every search in a background worker with a two-second limit, so a pattern like that is stopped and explained instead of freezing the page. The load test under Checks looks for such a text and counts the steps it takes. The fix is usually to make sure a repeated part cannot match the same text in two different ways.",
+  },
+  {
+    q: "What does the train show?",
+    a: "The pattern is drawn as a railway line. Stops take a character, points are alternatives and loops are repeats. The train carries your text along it one step at a time, and backs up when it has to try another way. These steps come from a matcher of our own that works like the one in your browser. At the end the result is compared with the browser’s, and a difference would be reported. Two rare things are not part of the step view: classes that contain whole strings, and repeated emoji without the u flag.",
   },
   {
     q: "How does the explanation work?",
-    a: "RegexLab has its own parser that turns your pattern into a tree: groups, alternatives, character classes, quantifiers, anchors and so on. The Explain tab walks that tree and describes each part in plain language, and the Diagram tab draws the same tree as a railroad diagram. Point at any part of the pattern, the explanation or the diagram and the matching part is marked in the other two.",
+    a: "RegexLab has its own parser that turns your pattern into a tree: groups, alternatives, character classes, quantifiers, anchors and so on. The explanation describes each part of that tree in plain language, and the line draws the same tree. Point at a part of the pattern, of the explanation or of the line, and it is marked in the other two.",
+  },
+  {
+    q: "Where do the examples come from?",
+    a: "They are made from your pattern. RegexLab travels along the line, picks a way at every turn and writes down the characters. For the texts that nearly match it makes one small mistake in such a text. Your browser’s own engine then checks every one of them before it is shown.",
   },
   {
     q: "How do replace, split and list modes work?",
@@ -33,19 +41,23 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Can I use the pattern in Python, PHP, Java, C#, Go or Rust?",
-    a: "The Code tab writes a ready-to-paste snippet for JavaScript, TypeScript, Python, PHP, Java, C#, Go and Rust, and rewrites the syntax that differs, such as named groups in Python and Go. It also warns when a feature does not exist in the target language: Go and Rust, for example, do not support lookaround or backreferences. Always run your own tests in the target language, because engines differ in details such as what \\d and \\w match.",
+    a: "Code in the tester writes a ready-to-paste snippet for JavaScript, TypeScript, Python, PHP, Java, C#, Go and Rust. It rewrites what is spelled differently there, such as named groups in Python or \\d where it would cover every script. For each language it says whether the pattern does the same, may find something else or does not run at all: Go and Rust, for example, know neither lookaround nor backreferences. Still run your own tests in the target language.",
   },
   {
     q: "How do share links work?",
     a: "Share packs the pattern, flags, test text, mode and tests into the part of the link after the # sign. Browsers never send that part to a server, so the content of a shared link is only read by the browser that opens it. Because everything is in the link itself, very long test texts make very long links.",
   },
   {
-    q: "Where are my saved patterns kept?",
-    a: "In your browser's local storage, on your device. They are not synced to an account or to other devices, and clearing your browsing data removes them. Use a share link to move a pattern to another browser.",
+    q: "How long may the text be?",
+    a: "A text file may have up to 5 MB. Up to 400,000 characters the matches are coloured in the text itself; above that they are only listed. Each search may take two seconds before it is stopped.",
   },
   {
-    q: "Why does a warning appear under my pattern?",
-    a: "RegexLab checks valid patterns for common mistakes: an unescaped dot in something that looks like a domain or file name, a greedy .* between two delimiters, a validation pattern with no ^ and $ anchors, ranges like A-z that include punctuation, and nested quantifiers that risk catastrophic backtracking. A warning is a hint, not an error: the pattern still runs.",
+    q: "Where are my saved patterns kept?",
+    a: "In your browser’s storage, on your device. They are not copied to an account or to other devices, and clearing your browsing data removes them. Use a share link to move a pattern to another browser. The page about privacy has a button that clears everything RegexLab has saved.",
+  },
+  {
+    q: "What are the things to check under my pattern?",
+    a: "RegexLab checks valid patterns for common mistakes: an unescaped dot in something that looks like a domain or file name, a greedy .* between two delimiters, a validation pattern with no ^ and $ anchors, ranges like A-z that include punctuation, and nested quantifiers that risk catastrophic backtracking. Each is a hint, not an error: the pattern still runs.",
   },
   {
     q: "Is a regular expression enough to validate an email address or a URL?",
@@ -53,6 +65,6 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Does RegexLab work offline and on a phone?",
-    a: "Yes. After the first load everything runs locally, so the tester keeps working without a connection. The layout adapts to small screens, and every control can be reached with the keyboard.",
+    a: "Yes. After the first visit it opens and works without a connection. On a phone each part of the tester has a page of its own, and every control can be reached with the keyboard.",
   },
 ];

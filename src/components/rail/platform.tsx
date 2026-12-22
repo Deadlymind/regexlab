@@ -37,8 +37,9 @@ export function Platform({ text, scene, onText, start = 0, field }: { text: stri
 
   let at = start;
   return (
-    <div className={s.strip} ref={strip} data-user-content="">
+    <div className={s.strip} ref={strip} data-user-content="" {...(onText ? {} : { tabIndex: 0, role: "group", "aria-label": t("The text on the platform") })}>
       <div className={s.tiles} translate="no">
+        {onText ? null : <span className="sr">{text}</span>}
         {[...text].map((char) => {
           const place = at;
           at += char.length;

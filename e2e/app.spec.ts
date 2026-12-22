@@ -5,7 +5,7 @@ import { covered, overflow, settle, shoot, sizes, watch } from "./site";
 /** Opens a page and waits until it listens. */
 async function open(page: Page, address: string): Promise<void> {
   await page.goto(address);
-  await page.waitForFunction(() => !("typedEarly" in window));
+  await page.waitForFunction(() => document.documentElement.dataset.loadout === "ready");
 }
 /** Presses a button and gives back the file that it saves. */
 async function saved(page: Page, act: () => Promise<unknown>): Promise<{ name: string; text: string; bytes: Buffer }> {
@@ -66,11 +66,11 @@ for (const size of ["desktop", "phone"] as const) {
       await expect(count(page)).toContainText("3 matches");
       await shoot(page, `tester-start-${size}`);
       await pattern(page).fill(String.raw`\d+`);
-      await expect(count(page)).toContainText("24 matches");
+      await expect(count(page)).toContainText("18 matches");
       await page.getByRole("button", { name: "Undo", exact: true }).click();
       await expect(count(page)).toContainText("3 matches");
       await page.getByRole("button", { name: "Redo", exact: true }).click();
-      await expect(count(page)).toContainText("24 matches");
+      await expect(count(page)).toContainText("18 matches");
       await text(page).fill("room 12, floor 3");
       await expect(count(page)).toContainText("2 matches");
       await kept(page);
@@ -91,12 +91,12 @@ for (const size of ["desktop", "phone"] as const) {
       };
       const table = await saved(page, () => pick("Matches as a table (CSV)"));
       expect(table.name).toBe("matches.csv");
-      expect(table.text).toBe("\ufeffmatch,start,end,text,year,month,day\r\n1,9,19,2024-03-15,2024,03,15\r\n2,29,39,2024-04-02,2024,04,02\r\n3,109,119,2025-01-31,2025,01,31\r\n");
+      expect(table.text).toBe("\ufeffmatch,start,end,text,year,month,day\r\n1,9,19,2024-03-15,2024,03,15\r\n2,29,39,2024-04-02,2024,04,02\r\n3,101,111,2025-01-31,2025,01,31\r\n");
       const json = await saved(page, () => pick("Matches as JSON"));
       const read = JSON.parse(json.text) as { flags: string; matches: { start: number; text: string; groups: { name: string; text: string; start: number }[] }[] };
       expect(read.flags).toBe("g");
       expect(read.matches.map((match) => match.text)).toEqual(["2024-03-15", "2024-04-02", "2025-01-31"]);
-      expect(read.matches[2].groups[1]).toMatchObject({ name: "month", text: "01", start: 114 });
+      expect(read.matches[2].groups[1]).toMatchObject({ name: "month", text: "01", start: 106 });
       const svg = await saved(page, () => pick("Line as a drawing (SVG)"));
       expect(svg.name).toBe("pattern as a line.svg");
       expect(svg.text).toMatch(/^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
@@ -143,6 +143,41 @@ for (const size of ["desktop", "phone"] as const) {
     });
   });
 }
+
+test("examples are made from the pattern and become tests", async ({ page }) => {
+  await open(page, "/tester/");
+  await page.getByRole("group", { name: "Results" }).getByRole("button", { name: "Tests" }).click();
+  const examples = page.getByRole("region", { name: "Examples from the pattern" });
+  await expect(examples.getByRole("heading", { name: "These nearly match" })).toBeVisible();
+  const lists = examples.getByRole("list");
+  await expect(lists.first().getByRole("listitem")).toHaveCount(6);
+  for (const line of await lists.first().getByRole("listitem").allInnerTexts()) expect(line.trim()).toMatch(/\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])/);
+  const first = await lists.first().getByRole("listitem").first().innerText();
+  await examples.getByRole("button", { name: "Another batch" }).click();
+  await expect(lists.first().getByRole("listitem").first()).not.toHaveText(first);
+  const near = await lists.last().getByRole("listitem").count();
+  await examples.getByRole("button", { name: "Add all as tests" }).click();
+  await expect(page.getByText(`${10 + near} of ${10 + near} passing`).last()).toBeVisible();
+  await page.getByRole("button", { name: "Undo", exact: true }).first().click();
+  await expect(page.getByText("4 of 4 passing").last()).toBeVisible();
+  await examples.getByRole("button", { name: "Send the train along this line" }).last().click();
+  await expect(page.getByText("One line on its own")).toBeVisible();
+});
+
+test("the load test tells a runaway from a pattern that holds", async ({ page }) => {
+  await open(page, "/tester/");
+  await page.getByRole("group", { name: "Results" }).getByRole("button", { name: "Checks" }).click();
+  const load = page.getByRole("region", { name: "Load test" });
+  await expect(load.getByText("Nothing in this pattern repeats more or less often")).toBeVisible();
+  await pattern(page).fill("^\\w+$");
+  await expect(load.getByRole("heading", { name: "Holds under load" })).toBeVisible();
+  await pattern(page).fill("^(\\w+\\s?)*$");
+  await expect(load.getByRole("heading", { name: "Runs away" })).toBeVisible();
+  await expect(load.getByText(/takes about 2 times the steps/)).toBeVisible();
+  await shoot(page, "tester-load-test");
+  await load.getByRole("button", { name: "Try it in this browser" }).click();
+  await expect(page.getByRole("heading", { name: "Matching was stopped after 2 seconds" })).toBeVisible({ timeout: 8000 });
+});
 
 test("the windows of the tester", async ({ page }) => {
   await open(page, "/tester/");

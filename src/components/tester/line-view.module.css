@@ -6,7 +6,7 @@
   max-height: 58vh;
   overflow-x: clip;
   overflow-y: auto;
-  padding-block: 0.5rem 1.25rem;
+  padding-block: 0.25rem 1rem;
 }
 .map[data-wide] .scroll {
   overflow-x: auto;
@@ -37,10 +37,11 @@
     display: block;
   }
 }
-.full {
+.corner {
   position: absolute;
   inset-block-start: 0.25rem;
   inset-inline-end: var(--side);
+  display: flex;
   background: var(--ground);
 }
 .platform {
@@ -52,17 +53,17 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.6rem;
-  padding-block: 0.55rem 0.9rem;
+  padding-block: 0.8rem 0.8rem;
 }
-.head {
+.turns {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 0.6rem;
-  min-height: 2.25rem;
+  margin-inline-start: auto;
   font-weight: 600;
 }
-.head .note {
+.turns .note {
   color: var(--band-soft);
   font-weight: 400;
 }
@@ -96,23 +97,15 @@
   text-decoration: underline;
   text-underline-offset: 0.2em;
 }
-.hide {
-  margin-inline-start: auto;
-  color: var(--band-soft);
-  text-decoration: none;
-}
-.hide:hover {
-  color: #ffffff;
-}
 .tiles {
   min-width: 0;
 }
 .tell {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
+  align-items: center;
   gap: 0.25rem 1.5rem;
+  min-height: 2.25rem;
 }
 .same,
 .other {
@@ -145,7 +138,6 @@
     gap: 0.35rem 1.5rem;
     align-items: center;
   }
-  .head,
   .tell,
   .gap {
     grid-column: 1 / -1;

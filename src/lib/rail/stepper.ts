@@ -137,7 +137,7 @@ const spelled = (value: number, unicode: boolean) => (unicode ? `\\u{${value.toS
  * Whether one character belongs to a class. The browser answers that, so letters, scripts and upper
  * and lower case are exactly its own; the answers are kept, as a run asks the same thing many times.
  */
-function member(source: string, flags: string, unicode: boolean): (value: number) => boolean {
+export function member(source: string, flags: string, unicode: boolean): (value: number) => boolean {
   const known = new Map<number, boolean>();
   const test = new RegExp(`^(?:${source})$`, flags.replace(/[^isuv]/g, ""));
   return (value) => {

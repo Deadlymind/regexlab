@@ -715,10 +715,10 @@ export function tryParse(pattern: string, flags = ""): ParseOutcome {
   try {
     return { ok: true, ast: parse(pattern, flags) };
   } catch (error) {
-    if (error instanceof RegexSyntaxError) return { ok: false, message: error.message, index: error.index, end: error.end };
+    if (error instanceof RegexSyntaxError) return { ok: false, message: t(error.message), index: error.index, end: error.end };
     // Thousands of nested groups overflow the stack. Thrown on, this took the whole page down, and since the
     // pattern is saved as the draft it did so again on every visit.
-    if (error instanceof RangeError) return { ok: false, message: "Pattern is nested too deeply to analyse", index: 0, end: pattern.length };
+    if (error instanceof RangeError) return { ok: false, message: t("Pattern is nested too deeply to analyse"), index: 0, end: pattern.length };
     throw error;
   }
 }

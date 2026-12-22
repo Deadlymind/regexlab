@@ -188,8 +188,8 @@ export const LIBRARY: LibraryEntry[] = [
     explanation: "E.164 is the format phone networks and messaging APIs expect. The first digit cannot be zero. Strip spaces, dots and brackets from user input before testing it.",
     pattern: "^\\+[1-9]\\d{7,14}$",
     flags: "",
-    text: "+442071838750",
-    tests: { match: ["+442071838750", "+14155552671", "+8613800138000"], none: ["442071838750", "+0123456789", "+1 415 555 2671", "+123"] },
+    text: "+442079460123",
+    tests: { match: ["+442079460123", "+14155550132", "+493023125042"], none: ["442079460123", "+0123456789", "+1 415 555 0132", "+123"] },
   },
   {
     id: "phone-us",
@@ -200,8 +200,8 @@ export const LIBRARY: LibraryEntry[] = [
       "An optional +1 or 1, an area code with or without brackets, then three and four digits, each separated by an optional space, dot or hyphen. The lookarounds at both ends stop it matching inside a longer run of digits.",
     pattern: "(?<!\\d)(?:\\+?1[ .-]?)?\\(?(?<area>[2-9]\\d{2})\\)?[ .-]?(?<exchange>\\d{3})[ .-]?(?<line>\\d{4})(?!\\d)",
     flags: "g",
-    text: "Call (415) 555-2671 or 415.555.2671.\nToll free: +1 800 555 0199\nOffice: 4155552671\nToo short: 555-2671",
-    tests: { match: ["(415) 555-2671", "415.555.2671", "+1 800 555 0199", "4155552671"], none: ["555-2671", "123-456-7890", "41555526710"] },
+    text: "Call (415) 555-0132 or 415.555.0147.\nToll free: +1 800 555 0199\nOffice: 4155550168\nToo short: 555-0132",
+    tests: { match: ["(415) 555-0132", "415.555.0147", "+1 800 555 0199", "4155550168"], none: ["555-0132", "123-456-7890", "41555501680"] },
   },
   {
     id: "uuid",

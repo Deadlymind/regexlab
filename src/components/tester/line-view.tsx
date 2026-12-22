@@ -73,12 +73,12 @@ function piece(text: string, focus: number): { text: string; start: number; more
   return { text: text.slice(start, start + 220), start, more: true };
 }
 
-function LineMap({ line, journey, text, player, sight, onFull }: { line: Line; journey: Journey; text: string; player: Player; sight: Sight; onFull: () => void }) {
+function LineMap({ line, journey, text, player, sight, onFull, onHide }: { line: Line; journey: Journey; text: string; player: Player; sight: Sight; onFull: () => void; onHide: () => void }) {
   const lang = useLocale();
   const { span, light, pin } = useLit();
   const box = useRef<HTMLDivElement>(null);
   const width = useWidth(box);
-  const scale = width !== null && width < 700 ? 0.9 : 1.12;
+  const scale = width !== null && width < 700 ? 0.9 : 1;
   const shown = useMemo(() => {
     void lang;
     if (width === null) return rooms.map(({ room, name }) => ({ name, network: survey(line, { width: room }) }));
@@ -96,9 +96,14 @@ function LineMap({ line, journey, text, player, sight, onFull }: { line: Line; j
           </div>
         ))}
       </div>
-      <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare} ${s.full}`} onClick={onFull} aria-label={t("Open full size")} title={t("Open full size")}>
-        <Maximize2 size={19} aria-hidden="true" />
-      </button>
+      <div className={s.corner}>
+        <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={onFull} aria-label={t("Open full size")} title={t("Open full size")}>
+          <Maximize2 size={19} aria-hidden="true" />
+        </button>
+        <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={onHide} aria-label={t("Hide the line")} title={t("Hide the line")}>
+          <ChevronUp size={22} aria-hidden="true" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -160,39 +165,36 @@ export function LineView({ onFull, onHide }: { onFull: () => void; onHide: () =>
       </section>
     );
   }
+  /** Which match this is, and the way to the others. */
+  const turns = (
+    <div className={s.turns} data-user-content="">
+      {skipped ? <p className={s.note}>{plural(skipped, "{number} character before it is left out", "{number} characters before it are left out", { number: skipped.toLocaleString(locale()) })}</p> : null}
+      {guest !== null ? (
+        <>
+          <p>{t("One line on its own")}</p>
+          <button type="button" className={s.link} onClick={() => invite(null)}>
+            {t("Back to your text")}
+          </button>
+        </>
+      ) : total > 1 ? (
+        <>
+          <button type="button" className={s.turn} onClick={() => choose(chosen - 1)} disabled={chosen === 0} aria-label={t("Match before")} title={t("Match before")}>
+            <ChevronLeft size={20} aria-hidden="true" />
+          </button>
+          <p aria-live="polite">{t("Match {n} of {count}", { n: chosen + 1, count: total.toLocaleString(locale()) })}</p>
+          <button type="button" className={s.turn} onClick={() => choose(chosen + 1)} disabled={chosen >= total - 1} aria-label={t("Next match")} title={t("Next match")}>
+            <ChevronRight size={20} aria-hidden="true" />
+          </button>
+        </>
+      ) : null}
+    </div>
+  );
   return (
     <section className={s.band} aria-label={t("Line")} data-dim={!trip.ok || undefined}>
-      <LineMap line={line} journey={journey} text={subject} player={player} sight={sight} onFull={onFull} />
+      <LineMap line={line} journey={journey} text={subject} player={player} sight={sight} onFull={onFull} onHide={onHide} />
       <div className={s.platform}>
         <div className={rail.edge} />
         <div className={`${s.inside} wrap`}>
-          <div className={s.head} data-user-content="">
-            {guest !== null ? (
-              <>
-                <p>{t("One line on its own")}</p>
-                <button type="button" className={s.link} onClick={() => invite(null)}>
-                  {t("Back to your text")}
-                </button>
-              </>
-            ) : total > 1 ? (
-              <>
-                <button type="button" className={s.turn} onClick={() => choose(chosen - 1)} disabled={chosen === 0} aria-label={t("Match before")} title={t("Match before")}>
-                  <ChevronLeft size={20} aria-hidden="true" />
-                </button>
-                <p aria-live="polite">{t("Match {n} of {count}", { n: chosen + 1, count: total.toLocaleString(locale()) })}</p>
-                <button type="button" className={s.turn} onClick={() => choose(chosen + 1)} disabled={chosen >= total - 1} aria-label={t("Next match")} title={t("Next match")}>
-                  <ChevronRight size={20} aria-hidden="true" />
-                </button>
-              </>
-            ) : (
-              <p>{total ? t("The only match") : t("Your text")}</p>
-            )}
-            {skipped ? <p className={s.note}>{plural(skipped, "{number} character before it is left out", "{number} characters before it are left out", { number: skipped.toLocaleString(locale()) })}</p> : null}
-            <button type="button" className={`${s.link} ${s.hide}`} onClick={onHide}>
-              <ChevronUp size={17} aria-hidden="true" />
-              {t("Hide the line")}
-            </button>
-          </div>
           {program ? (
             <>
               <div className={s.tiles}>
@@ -212,6 +214,7 @@ export function LineView({ onFull, onHide }: { onFull: () => void; onHide: () =>
                     {t("This browser’s own engine finds something else here. Trust the list of matches, not this journey.")}
                   </p>
                 ) : null}
+                {turns}
               </div>
             </>
           ) : trip.ok ? (

@@ -291,21 +291,30 @@
 
 .languages {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(8.75rem, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(10.5rem, 1fr));
   gap: 0.35rem;
   margin-block-end: 0.9rem;
+}
+.languages small {
+  display: block;
+  color: var(--soft);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.2;
 }
 .languages button {
   display: flex;
   align-items: center;
   gap: 0.5rem;
   width: 100%;
+  height: 100%;
   min-height: 2.75rem;
-  padding: 0.25rem 0.7rem;
+  padding: 0.3rem 0.7rem 0.4rem;
   border: 2px solid var(--panel-line);
   border-radius: 3px;
   background: var(--panel);
   font-weight: 600;
+  text-align: start;
 }
 .languages button:hover {
   border-color: var(--edge);
@@ -315,6 +324,7 @@
   box-shadow: inset 0 -4px var(--ink);
 }
 .languages svg {
+  flex: none;
   color: var(--green-text);
 }
 .languages [data-fit="error"] svg {
@@ -381,4 +391,167 @@
   .line {
     min-height: 2.75rem;
   }
+}
+.fine {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding-block: 0.25rem;
+  font-weight: 500;
+}
+.fine svg {
+  flex: none;
+  color: var(--green-text);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-start: 0.85rem;
+}
+
+/* The load test: a verdict in large letters, and the curve that it comes from. */
+.load {
+  margin-block-start: 2rem;
+  padding-block-start: 0.25rem;
+  border-block-start: 2px solid var(--ink);
+  transition: opacity var(--quick);
+}
+.load[data-old],
+.examples[data-old] {
+  opacity: 0.45;
+}
+.load .sub {
+  margin-block-start: 0.85rem;
+}
+.load h3 {
+  font-size: 2rem;
+  line-height: 1.05;
+  color: var(--green-text);
+}
+.load h3[data-growth="square"],
+.load h3[data-growth="steep"] {
+  color: var(--amber-text);
+}
+.load h3[data-growth="runaway"] {
+  color: var(--red-text);
+}
+.load h3 + p {
+  margin-block-start: 0.35rem;
+}
+.growth {
+  position: relative;
+  height: 9.5rem;
+  margin-block: 1rem;
+  border-block-end: 2px solid var(--ink);
+  border-inline-start: 2px solid var(--ink);
+  direction: ltr;
+}
+.growth svg {
+  position: absolute;
+  inset: 6px 6px 0 0;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  overflow: visible;
+}
+.growth polyline {
+  fill: none;
+  stroke: var(--green);
+  stroke-width: 6;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+.growth[data-growth="square"] polyline,
+.growth[data-growth="steep"] polyline {
+  stroke: var(--amber);
+}
+.growth[data-growth="runaway"] polyline {
+  stroke: var(--red);
+}
+.growth figcaption {
+  position: absolute;
+  inset: 0.5rem auto 0.6rem 0.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font-size: 0.9375rem;
+  font-variant-numeric: tabular-nums;
+}
+.growth figcaption span:first-child {
+  font-weight: 600;
+}
+.growth figcaption span:last-child {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: 0;
+}
+.hard {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.15rem;
+  overflow-wrap: anywhere;
+}
+.hard mark {
+  padding: 0.05rem 0.3rem;
+  border-radius: 2px;
+  background: var(--panel);
+  box-shadow: 0 0 0 1.5px var(--panel-line);
+  color: inherit;
+}
+.hard b {
+  font-family: var(--text);
+  font-weight: 600;
+}
+
+/* Texts made from the pattern. */
+.examples {
+  margin-block-start: 2rem;
+  border-block-start: 2px solid var(--ink);
+  transition: opacity var(--quick);
+}
+.examples .bar {
+  margin-block-start: 0.85rem;
+}
+.examples .sub {
+  margin-block: 0;
+  margin-inline-end: auto;
+}
+.examples h3 {
+  margin-block: 1.1rem 0.25rem;
+  color: var(--green-text);
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+.examples ul ~ h3 {
+  color: var(--red-text);
+}
+.examples li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0.25rem;
+  border-block-end: 1.5px solid var(--panel-line);
+}
+.examples code {
+  padding-block: 0.35rem;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+.examples i {
+  color: var(--soft);
+  font-family: var(--text);
+}
+.examples mark {
+  border-radius: 2px;
+  background: #cf202b;
+  color: #ffffff;
+}
+.examples mark[data-end] {
+  display: inline-block;
+  width: 5px;
+  height: 1.15em;
+  margin-inline-start: 2px;
+  vertical-align: -0.2em;
 }

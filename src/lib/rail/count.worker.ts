@@ -1,7 +1,9 @@
+import { type Examples, makeExamples } from "./examples";
 import { run } from "./stepper";
+import { type Strain, strain } from "./strain";
 import { planTrip } from "./trip";
 
-/** Counts the steps of long journeys away from the page. */
+/** Everything that may take a while is worked out here, away from the page. */
 
 export interface CountJob {
   id: number;
@@ -24,13 +26,21 @@ export interface Count {
   took: number;
 }
 
+/** Questions with a single answer. */
+export type Question = { ask: "examples"; pattern: string; flags: string; seed: number } | { ask: "strain"; pattern: string; flags: string };
+export type Answer<Q extends Question> = Q extends { ask: "examples" } ? Examples | null : Strain | "none" | null;
+
 interface WorkerScope {
-  onmessage: ((event: MessageEvent<CountJob>) => void) | null;
-  postMessage(message: Count): void;
+  onmessage: ((event: MessageEvent<CountJob | (Question & { id: number })>) => void) | null;
+  postMessage(message: Count | { id: number; answer: Answer<Question> }): void;
 }
 const scope = self as unknown as WorkerScope;
 
 scope.onmessage = ({ data }) => {
+  if ("ask" in data) {
+    const answer = data.ask === "examples" ? makeExamples(data.pattern, data.flags, data.seed) : strain(data.pattern, data.flags);
+    return scope.postMessage({ id: data.id, answer });
+  }
   const trip = planTrip(data.pattern, data.flags);
   if (!trip.ok || !trip.program) return;
   data.texts.forEach((text, nth) => {

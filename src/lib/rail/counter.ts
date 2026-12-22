@@ -1,30 +1,55 @@
-import type { Count, CountJob } from "./count.worker";
+import type { Answer, Count, CountJob, Question } from "./count.worker";
 
 /**
- * Asks a worker to count steps. A new question ends the old one, however long that would still take.
- * Without workers nothing is counted: the page never does this work itself.
+ * Asks a worker to count steps, or for examples and load tests. A new question ends the old one, however
+ * long that would still take. Without workers there are no answers: the page never does this work itself.
  */
 export class Counter {
   private worker: Worker | null = null;
   private busy = false;
   private id = 0;
 
-  count(job: Omit<CountJob, "id">, told: (count: Count) => void): void {
+  /** Makes room for a new question. Null without workers. */
+  private begin(): Worker | null {
     this.stop();
-    this.id += 1;
-    const id = this.id;
     try {
       this.worker ??= new Worker(new URL("./count.worker.ts", import.meta.url), { type: "module" });
     } catch {
-      return;
+      return null;
     }
     this.busy = true;
-    this.worker.onmessage = ({ data }: MessageEvent<Count>) => {
+    return this.worker;
+  }
+
+  count(job: Omit<CountJob, "id">, told: (count: Count) => void): void {
+    const worker = this.begin();
+    if (!worker) return;
+    const { id } = this;
+    worker.onmessage = ({ data }: MessageEvent<Count>) => {
       if (data.id !== id) return;
       if (data.nth === job.texts.length - 1) this.busy = false;
       told(data);
     };
-    this.worker.postMessage({ ...job, id } satisfies CountJob);
+    worker.postMessage({ ...job, id } satisfies CountJob);
+  }
+
+  /** One answer to one question. "late" when it takes longer than `patience`; no answer at all when another question came. */
+  ask<Q extends Question>(question: Q, told: (answer: Answer<Q> | "late") => void, patience = 6000): void {
+    const worker = this.begin();
+    if (!worker) return told("late");
+    const { id } = this;
+    const timer = setTimeout(() => {
+      if (this.id !== id) return;
+      this.stop();
+      told("late");
+    }, patience);
+    worker.onmessage = ({ data }: MessageEvent<{ id: number; answer: Answer<Q> }>) => {
+      if (data.id !== id) return;
+      clearTimeout(timer);
+      this.busy = false;
+      told(data.answer);
+    };
+    worker.postMessage({ ...question, id });
   }
 
   /** Ends what is running. A worker with nothing to do is kept for the next question. */
@@ -41,5 +66,6 @@ export class Counter {
     this.worker?.terminate();
     this.worker = null;
     this.busy = false;
+    this.id += 1;
   }
 }

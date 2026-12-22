@@ -1,13 +1,14 @@
 "use client";
 
-import { Info, TriangleAlert } from "lucide-react";
+import { CircleCheck, Info, TriangleAlert } from "lucide-react";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useLab, useLit } from "../lab";
+import { LoadTest } from "./load-test";
 import s from "./panes.module.css";
 
-/** Things in a valid pattern that often do not do what was meant. */
-export function Checks() {
+/** Things in a valid pattern that often do not do what was meant, and how it copes with long texts. */
+export function Checks({ onWatch, onText }: { onWatch: (text: string) => void; onText: () => void }) {
   useLocale();
   const { work, warnings, problem } = useLab();
   const { light, pin } = useLit();
@@ -33,8 +34,12 @@ export function Checks() {
           })}
         </ul>
       ) : (
-        <p className={s.empty}>{t("None of the common mistakes is in this pattern.")}</p>
+        <p className={s.fine}>
+          <CircleCheck size={21} aria-hidden="true" />
+          {t("None of the common mistakes is in this pattern.")}
+        </p>
       )}
+      <LoadTest onWatch={onWatch} onText={onText} />
     </div>
   );
 }

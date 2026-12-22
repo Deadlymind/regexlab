@@ -54,8 +54,9 @@ describe("generateCode: pattern translation", () => {
 
   it("uses Python flags and adds re.ASCII when it keeps JavaScript's meaning", () => {
     expect(gen("python", "\\d+", "gims").code).toContain("re.IGNORECASE | re.MULTILINE | re.DOTALL | re.ASCII");
-    expect(gen("python", "\\d+\\s", "").code).not.toContain("re.ASCII");
-    expect(levels(gen("python", "\\d+\\s", ""), "warning").join(" ")).toMatch(/non-ASCII digits/);
+    // re.ASCII would narrow \s as well, so the digits are written out instead.
+    expect(gen("python", "\\d+\\s").code).toContain('re.compile(r"[0-9]+\\s")');
+    expect(gen("python", "\\bé\\b", "i").code).toContain('re.compile(r"(?a:\\b)é(?a:\\b)", re.IGNORECASE)');
     expect(gen("python", "a", "g").code).toContain("finditer");
     expect(gen("python", "a", "").code).toContain("pattern.search(text)");
   });
@@ -133,10 +134,57 @@ describe("generateCode: portability notes", () => {
     expect(levels(gen("go", "a", "", "replace", "b"), "warning").join(" ")).toMatch(/no replace-first/);
   });
 
-  it("notes Unicode-aware shorthands", () => {
-    expect(levels(gen("csharp", "\\d"), "warning").join(" ")).toMatch(/every Unicode script/);
-    expect(levels(gen("rust", "\\w"), "warning").join(" ")).toMatch(/Unicode-aware/);
+  it("writes out the shorthands that cover every script elsewhere", () => {
+    expect(gen("csharp", "\\d[\\w-]\\W").code).toContain('@"[0-9][A-Za-z0-9_-][^A-Za-z0-9_]"');
+    expect(gen("rust", "\\b\\w+\\b").code).toContain('r"(?-u:\\b)[A-Za-z0-9_]+(?-u:\\b)"');
+    expect(gen("php", "\\d.").code).toContain("'/[0-9]./u'");
+    expect(gen("php", "\\d").code).toContain("'/\\d/'");
+    expect(levels(gen("csharp", "\\ba"), "warning").join(" ")).toMatch(/every script as word characters/);
+    expect(levels(gen("csharp", "[\\W_]"), "warning").join(" ")).toMatch(/could not be written out/);
     expect(levels(gen("go", "\\s"), "info").join(" ")).toMatch(/ASCII-only/);
+  });
+
+  it("escapes what is a plain sign in JavaScript only", () => {
+    expect(gen("java", "a{b}").code).toContain('"a\\\\{b}"');
+    expect(gen("python", "a{,3}").code).toContain('r"a\\{,3}"');
+    expect(gen("csharp", "[a-z-[x]").code).toContain('@"[a-z-\\[x]"');
+    expect(gen("php", "[[:alpha:]").code).toContain("'/[\\[:alpha:]/'");
+    expect(gen("java", "[a&&b]").code).toContain('"[a\\\\&\\\\&b]"');
+    expect(gen("rust", "[+--]").code).toContain('r"[+-\\-]"');
+    expect(gen("go", "https?:\\/\\/").code).toContain("`https?://`");
+  });
+
+  it("follows the numbers that .NET gives to groups", () => {
+    const pattern = "(?<year>\\d+)-(\\d+)-(\\d+)";
+    const s = gen("csharp", pattern, "g", "replace", "$3/$2/$1");
+    expect(s.code).toContain('"${2}/${1}/${year}"');
+    expect(levels(s, "info").join(" ")).toMatch(/unnamed groups first/);
+    expect(gen("csharp", "(?<q>['\"])(x)\\2\\1").code).toContain("(x)\\1\\k<q>");
+    expect(gen("csharp", "(a)(b)", "g", "replace", "$2$1").code).toContain('"${2}${1}"');
+  });
+
+  it("warns when a backreference may find its group empty", () => {
+    const missing = (pattern: string) => levels(gen("python", pattern), "warning").some((text) => /took|taken no part/.test(text));
+    for (const pattern of ["(a)?\\1", "(?:(a)|b)\\1", "\\1(a)", "(?!(a))\\1", "(a\\1)", "(?:x(a))*\\1"]) expect(missing(pattern), pattern).toBe(true);
+    for (const pattern of ["(a)\\1", "(a|b)\\1", "(?:(a)\\1|b)", "(?:(a)\\1)?", "(?=(a))\\1", "(a)+\\1"]) expect(missing(pattern), pattern).toBe(false);
+  });
+
+  it("says what is refused or read differently", () => {
+    expect(levels(gen("python", "(?<a>x)|(?<a>y)"), "error").join(" ")).toMatch(/same name/);
+    expect(levels(gen("csharp", "(?<a>x)|(?<a>y)"), "error")).toEqual([]);
+    expect(levels(gen("go", "(?<größe>x)"), "error").join(" ")).toMatch(/Rename the group/);
+    expect(levels(gen("rust", "\\uD83D"), "error").join(" ")).toMatch(/half of a character pair/);
+    expect(levels(gen("go", "\\p{Alphabetic}", "u"), "error").join(" ")).toMatch(/yes-or-no/);
+    expect(gen("go", "\\p{Uppercase_Letter}\\p{gc=Nd}", "u").code).toContain("`\\p{Lu}\\p{Nd}`");
+    expect(levels(gen("python", "x*", "g", "split"), "warning").join(" ")).toMatch(/can match nothing/);
+    expect(levels(gen("python", "x+", "g", "split"), "warning")).toEqual([]);
+    expect(levels(gen("php", "^a$", "m"), "info").join(" ")).toMatch(/only know the line break/);
+  });
+
+  it("knows when the pattern had to be rewritten", () => {
+    expect(gen("java", "a+").rewritten).toBe(false);
+    expect(gen("java", "a$").rewritten).toBe(true);
+    expect(gen("javascript", "a$").rewritten).toBe(false);
   });
 
   it("sorts notes with errors first", () => {

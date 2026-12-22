@@ -11,10 +11,16 @@ import { useLab } from "../lab";
 import s from "./panes.module.css";
 
 const icons = { error: CircleAlert, warning: TriangleAlert, info: Info };
-type Fit = "none" | CodeNote["level"];
+type Fit = "none" | "rewritten" | CodeNote["level"];
 
 /** The heaviest thing that has to be said about a language. */
-const fitOf = ({ notes }: Snippet): Fit => (["error", "warning", "info"] as const).find((level) => notes.some((note) => note.level === level)) ?? "none";
+const fitOf = ({ notes, rewritten }: Snippet): Fit => {
+  const has = (level: CodeNote["level"]) => notes.some((note) => note.level === level);
+  if (has("error")) return "error";
+  if (has("warning")) return "warning";
+  if (rewritten) return "rewritten";
+  return has("info") ? "info" : "none";
+};
 
 /** The pattern as code for eight languages, with what does not carry over to each of them. */
 export function Code() {
@@ -31,18 +37,20 @@ export function Code() {
   if (problem) return <p className={s.empty}>{t("Fix the error in the pattern to generate code for it.")}</p>;
   const current = snippets.find((one) => one.id === language) ?? snippets[0];
   const { snippet } = current;
-  const words: Record<Fit, string> = { none: t("Works as it is"), info: t("Works, with a remark"), warning: t("Behaves differently"), error: t("Does not run") };
+  const words: Record<Fit, string> = { none: t("Works as it is"), rewritten: t("Rewritten to do the same"), info: t("Works, with a remark"), warning: t("May find something else"), error: t("Does not run") };
   return (
     <div data-user-content="">
       <ul className={s.languages} aria-label={t("Programming language")}>
         {snippets.map((one) => {
           const fit = fitOf(one.snippet);
-          const Icon = fit === "none" ? CircleCheck : icons[fit];
+          const Icon = fit === "none" || fit === "rewritten" ? CircleCheck : icons[fit];
           return (
             <li key={one.id}>
               <button type="button" aria-pressed={one.id === language} onClick={() => setLanguage(one.id)} data-fit={fit}>
-                <Icon size={18} role="img" aria-label={words[fit]} />
-                <span translate="no">{one.label}</span>
+                <Icon size={18} aria-hidden="true" />
+                <span>
+                  <span translate="no">{one.label}</span> <small>{words[fit]}</small>
+                </span>
               </button>
             </li>
           );
@@ -66,7 +74,7 @@ export function Code() {
                 <Icon size={19} aria-hidden="true" />
                 <p>
                   {note.level === "error" ? <strong>{t("Not portable.")} </strong> : null}
-                  {t(note.text)}
+                  {t(note.text, note.vars)}
                 </p>
               </li>
             );

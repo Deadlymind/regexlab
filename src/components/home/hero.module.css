@@ -3,7 +3,6 @@
   flex-direction: column;
 }
 .hero h1 {
-  max-width: 24ch;
   margin-block: clamp(0.75rem, 2.6vh, 2rem) 0;
   font-size: calc(var(--big) * clamp(3.1rem, 7.4vw, 6.4rem));
   line-height: 0.9;

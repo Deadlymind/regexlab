@@ -8,6 +8,7 @@ import type { TestResult } from "@/lib/regex/engine";
 import { newId, type TestCase } from "@/lib/regex/state";
 import { useLocale } from "@/use-locale";
 import { useLab } from "../lab";
+import { ExampleTexts } from "./example-texts";
 import s from "./panes.module.css";
 
 function verdict(test: TestCase, result: TestResult | undefined): { state: "idle" | "pass" | "fail"; words: string } {
@@ -117,6 +118,7 @@ export function Tests({ onWatch }: { onWatch: (text: string) => void }) {
           );
         })}
       </ul>
+      <ExampleTexts onWatch={onWatch} />
     </div>
   );
 }
