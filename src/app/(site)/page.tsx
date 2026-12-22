@@ -156,7 +156,7 @@ export default function HomePage() {
           </div>
           <Button asChild variant="outline">
             <Link href="/library/">
-              All {LIBRARY.length} patterns <ArrowRight />
+              {`All ${LIBRARY.length} patterns`} <ArrowRight />
             </Link>
           </Button>
         </div>
@@ -172,7 +172,7 @@ export default function HomePage() {
                   <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-brand-ink" aria-hidden="true" />
                 </span>
                 <span className="mt-1 text-sm text-muted-foreground">{entry.summary}</span>
-                <span className="mt-3 block overflow-hidden rounded-md bg-muted/60 px-2 py-1.5 text-[11.5px] text-ellipsis whitespace-nowrap">
+                <span dir="ltr" className="mt-3 block overflow-hidden rounded-md bg-muted/60 px-2 py-1.5 text-[11.5px] text-ellipsis whitespace-nowrap">
                   <PatternCode pattern={entry.pattern} flags={entry.flags} />
                 </span>
               </Link>

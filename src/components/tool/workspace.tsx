@@ -254,7 +254,7 @@ export function Workspace() {
                       ? t("{count}+ matches", { count: matches.length.toLocaleString(lang) })
                       : plural(matches.length, "{count} match", "{count} matches")}
                   </span>
-                  <span className="tabular">{result.elapsed < 1 ? "under 1 ms" : `${Math.round(result.elapsed)} ms`}</span>
+                  <span translate="no" className="tabular">{result.elapsed < 1 ? t("under 1 ms") : new Intl.NumberFormat(lang, { style: "unit", unit: "millisecond", unitDisplay: "short" }).format(Math.round(result.elapsed))}</span>
                 </>
               ) : timedOut ? (
                 <span className="font-medium text-fail">Timed out</span>

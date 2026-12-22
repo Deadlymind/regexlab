@@ -1,4 +1,4 @@
-import { locale, t } from "../../i18n";
+import { locale, plural, t } from "../../i18n";
 import type { AlternativeNode, ClassItem, ClassNode, DisjunctionNode, ElementNode, GroupNode, PatternNode, QuantifiedNode, Span } from "./ast";
 import { showChar } from "./explain";
 
@@ -89,8 +89,8 @@ function quantifierLabel(q: QuantifiedNode): string {
   const { min, max, greedy } = q;
   if (locale() !== "en") {
     const label = max === Infinity
-      ? min <= 1 ? "" : t("{n} or more times", { n: min })
-      : min === max ? t("{n} times", { n: min }) : t("between {min} and {max} times", { min, max });
+      ? min <= 1 ? "" : plural(min, "{n} or more times", "{n} or more times", { n: min })
+      : min === max ? plural(min, "{n} time", "{n} times", { n: min }) : plural(max, "between {min} and {max} times", "between {min} and {max} times", { min, max });
     return !greedy && min !== max ? [label, t("lazy")].filter(Boolean).join(", ") : label;
   }
   let text: string;

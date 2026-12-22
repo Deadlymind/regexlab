@@ -56,10 +56,10 @@ export function ExplainPanel({ items }: { items: ExplainItem[] }) {
             onMouseLeave={leave}
             onFocus={() => enter(item)}
             onBlur={leave}
-            style={{ marginLeft: `${Math.min(depth, 8) * 0.9}rem` }}
+            style={{ marginInlineStart: `${Math.min(depth, 8) * 0.9}rem` }}
             className={cn(
               "rounded-md border border-transparent px-2 py-1.5 text-[13px] leading-snug outline-none focus-visible:ring-3 focus-visible:ring-ring/40",
-              depth > 0 && "border-l-border rounded-l-none",
+              depth > 0 && "border-s-border rounded-s-none",
               activeKey === item.key && "bg-brand-soft/70",
             )}
           >

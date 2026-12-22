@@ -70,7 +70,7 @@ export function PatternEditor({ items, error }: Props) {
 
   return (
     <div>
-      <div className="flex items-start rounded-xl border bg-card shadow-xs transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
+      <div dir="ltr" className="flex items-start rounded-xl border bg-card shadow-xs transition-shadow focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/30">
         <span aria-hidden="true" className="py-2.5 pr-1 pl-3.5 font-mono text-lg leading-[1.35] text-muted-foreground/60 select-none">
           /
         </span>
@@ -113,7 +113,7 @@ export function PatternEditor({ items, error }: Props) {
           <span className="text-brand-ink">{flags}</span>
         </span>
       </div>
-      <p id="pattern-hint" className="mt-1.5 min-h-5 truncate px-1 text-[13px] text-muted-foreground" aria-live="off">
+      <p id="pattern-hint" className="mt-1.5 min-h-5 break-words px-1 text-[13px] text-muted-foreground" aria-live="off">
         {hinted ? (
           <>
             <code className="rounded bg-muted px-1 py-0.5 font-mono text-xs text-foreground">{clip(hinted.source)}</code> <span translate="no">{hinted.text}</span>

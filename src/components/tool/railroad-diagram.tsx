@@ -35,19 +35,24 @@ export function RailroadDiagram({ diagram }: { diagram: Diagram }) {
             onMouseLeave={() => lab.setHover(null)}
           />
         );
-      case "text":
+      case "text": {
+        // Keep the rail geometry left-to-right while allowing Arabic and Urdu labels
+        // to place Latin group names and punctuation in the correct reading order.
+        const rightToLeft = /\p{Script=Arabic}/u.test(shape.text);
         return (
           <text
             key={i}
             x={shape.x}
             y={shape.y}
-            textAnchor={shape.anchor}
+            direction={rightToLeft ? "rtl" : "ltr"}
+            textAnchor={rightToLeft && shape.anchor === "start" ? "end" : shape.anchor}
             className={shape.style === "label" ? "rr-label" : shape.style === "group-label" ? "rr-group-label" : "rr-text"}
             style={shape.group !== undefined ? groupColor(shape.group) : undefined}
           >
             {shape.text}
           </text>
         );
+      }
     }
   };
 

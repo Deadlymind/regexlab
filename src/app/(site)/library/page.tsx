@@ -15,8 +15,7 @@ export default function LibraryPage() {
       <p className="text-sm font-semibold text-brand-ink">Library</p>
       <h1 className="mt-2 text-4xl font-bold tracking-tight">Common regular expressions, explained</h1>
       <p className="mt-4 max-w-3xl text-lg text-muted-foreground">
-        {LIBRARY.length} patterns for everyday jobs. Each one says what it accepts and what it leaves out, and opens in the tester with sample text and unit tests
-        so you can adapt it safely. All of them use the JavaScript flavour.
+        {`${LIBRARY.length} patterns for everyday jobs. Each one says what it accepts and what it leaves out, and opens in the tester with sample text and unit tests so you can adapt it safely. All of them use the JavaScript flavour.`}
       </p>
       <div className="mt-8">
         <LibraryBrowser wide />

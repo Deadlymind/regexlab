@@ -64,7 +64,7 @@ export function MatchList({ matches, groupNames, truncated }: Props) {
               <span className="font-medium text-foreground"><bdi translate="no">{t("Match {n}", { n: i + 1 })}</bdi></span>
               <span className="tabular">index {m.index}</span>
               <span className="tabular">
-                range {m.index}–{m.end}
+                range <bdi dir="ltr">{m.index}–{m.end}</bdi>
               </span>
               <span className="tabular">
                 <bdi translate="no">{plural(m.end - m.index, "{count} char", "{count} chars")}</bdi>
@@ -77,7 +77,7 @@ export function MatchList({ matches, groupNames, truncated }: Props) {
               <dl className="mt-2 space-y-1">
                 {m.groups.map((g, gi) => (
                   <div key={gi} className="flex items-baseline gap-2 text-[13px]">
-                    <dt className="group-chip shrink-0 rounded px-1.5 py-px font-mono text-[11px] font-semibold" style={groupColor(gi + 1)}>
+                    <dt dir="ltr" className="group-chip min-w-0 max-w-[50%] break-all rounded px-1.5 py-px font-mono text-[11px] font-semibold" style={groupColor(gi + 1)}>
                       {gi + 1}
                       {groupNames[gi] !== undefined && <span translate="no" className="font-normal"> {groupNames[gi]}</span>}
                     </dt>
@@ -89,7 +89,7 @@ export function MatchList({ matches, groupNames, truncated }: Props) {
                           <Value text={g.text} />
                           {g.start >= 0 && (
                             <span className="ml-2 text-xs whitespace-nowrap text-muted-foreground tabular">
-                              {g.start}–{g.end}
+                              <bdi dir="ltr">{g.start}–{g.end}</bdi>
                             </span>
                           )}
                         </>

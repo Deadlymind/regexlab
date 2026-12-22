@@ -58,7 +58,7 @@ function SaveDialog() {
           <label htmlFor="save-name" className="text-sm font-medium">
             Name
           </label>
-          <Input id="save-name" className="mt-1.5" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: order numbers" autoFocus maxLength={80} />
+          <Input dir="auto" id="save-name" className="mt-1.5" value={name} onChange={(e) => setName(e.target.value)} placeholder="For example: order numbers" autoFocus maxLength={80} />
           <DialogFooter className="mt-4">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Cancel
@@ -138,6 +138,7 @@ function SavedSheet() {
                 <li key={item.id} className="rounded-xl border bg-card p-3">
                   <div className="flex items-center gap-2">
                     <input
+                      dir="auto"
                       defaultValue={item.name}
                       aria-label="Name"
                       maxLength={80}
@@ -161,7 +162,7 @@ function SavedSheet() {
                       <Trash2 />
                     </Button>
                   </div>
-                  <div className="mt-1.5 max-h-[4.75rem] overflow-hidden rounded-lg bg-muted/60 px-2 py-1.5 text-[12.5px] break-all">
+                  <div dir="ltr" className="mt-1.5 max-h-[4.75rem] overflow-hidden rounded-lg bg-muted/60 px-2 py-1.5 text-[12.5px] break-all">
                     <PatternCode pattern={item.state.pattern} flags={item.state.flags} />
                     <span className="font-mono text-brand-ink"> /{item.state.flags}</span>
                   </div>
@@ -282,7 +283,7 @@ export function Toolbar() {
       >
         <Eraser /> Clear
       </Button>
-      <span className="ml-auto flex items-center gap-1.5">
+      <span className="ms-auto flex items-center gap-1.5">
         <SaveDialog />
         <ShareDialog />
       </span>

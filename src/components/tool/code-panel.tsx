@@ -30,7 +30,7 @@ export function CodePanel({ ast }: { ast: PatternNode | null }) {
     <div>
       <div className="flex flex-wrap items-center gap-2">
         <Select value={language} onValueChange={(v) => setLanguage(v as LanguageId)}>
-          <SelectTrigger className="w-40" aria-label="Language">
+          <SelectTrigger className="w-40" aria-label="Programming language">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -44,7 +44,7 @@ export function CodePanel({ ast }: { ast: PatternNode | null }) {
         <span className="mr-auto text-xs text-muted-foreground">{t(info.engine)}</span>
         <CopyButton text={snippet.code} what={`${info.label} code copied`} />
       </div>
-      <pre className="mt-3 max-h-96 overflow-auto rounded-lg border bg-background p-3 font-mono text-[12.5px] leading-relaxed" tabIndex={0}>
+      <pre dir="ltr" className="mt-3 max-h-96 overflow-auto rounded-lg border bg-background p-3 font-mono text-[12.5px] leading-relaxed" tabIndex={0}>
         <code>{snippet.code}</code>
       </pre>
       {snippet.notes.length > 0 ? (
@@ -65,9 +65,13 @@ export function CodePanel({ ast }: { ast: PatternNode | null }) {
       ) : (
         <p className="mt-3 text-[13px] text-muted-foreground"><span translate="no">{t(`Nothing in this pattern needs translating for ${info.label}.`)}</span></p>
       )}
-      <p className="mt-3 text-xs text-muted-foreground">
-        The snippet follows the current mode ({mode}) and flags. It is generated from JavaScript syntax: run your own tests in the target language before relying on
-        it.
+      {mode === "list" && (
+        <p translate="no" className="mt-3 text-[13px] leading-snug">
+          {t("List mode returns the matched text in this snippet. The tester’s custom template does not apply here.")}
+        </p>
+      )}
+      <p translate="no" className="mt-3 text-xs text-muted-foreground">
+        {t("The snippet uses the current mode ({mode}) and flags. Test the generated code in the target language before using it.", { mode: t(mode) })}
       </p>
     </div>
   );

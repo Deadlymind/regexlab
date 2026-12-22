@@ -28,20 +28,20 @@ export function LibraryBrowser({ onPick, wide = false }: Props) {
   return (
     <div>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search patterns: email, date, trim…"
           aria-label="Search the pattern library"
-          className="h-10 pl-9"
+          className="h-10 ps-9"
         />
       </div>
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
         <span translate="no">{plural(entries.length, "{count} pattern", "{count} patterns")}</span>
       </p>
-      {entries.length === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">No pattern matches “<bdi translate="no">{query}</bdi>”.</p>}
+      {entries.length === 0 && <p translate="no" className="mt-8 break-words text-center text-sm text-muted-foreground">{t("No pattern matches “{query}”.", { query: "\u2068" + query + "\u2069" })}</p>}
       {categories.map((category) => (
         <section key={category} className="mt-6">
           <h2 className="font-sans text-xs font-semibold tracking-wide text-muted-foreground uppercase">{category}</h2>
@@ -50,14 +50,14 @@ export function LibraryBrowser({ onPick, wide = false }: Props) {
               .filter((e) => e.category === category)
               .map((entry) => (
                 <li key={entry.id} className="flex flex-col rounded-xl border bg-card p-4">
-                  <div className="flex items-start justify-between gap-3">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
                     <h3 className="font-sans text-[15px] font-semibold">{entry.title}</h3>
                     {entry.mode && entry.mode !== "match" && (
                       <span className="shrink-0 rounded-full bg-brand-soft px-2 py-0.5 text-[11px] font-medium text-foreground"><span translate="no">{t(`${entry.mode} mode`)}</span></span>
                     )}
                   </div>
                   <p className="mt-1 text-sm text-muted-foreground">{entry.summary}</p>
-                  <div className="mt-3 rounded-lg bg-muted/60 px-2.5 py-2 text-[12.5px] leading-relaxed">
+                  <div dir="ltr" className="mt-3 rounded-lg bg-muted/60 px-2.5 py-2 text-[12.5px] leading-relaxed">
                     <span className="text-muted-foreground/70 select-none">/</span>
                     <PatternCode pattern={entry.pattern} flags={entry.flags} />
                     <span className="text-muted-foreground/70 select-none">/</span>

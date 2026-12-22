@@ -1,7 +1,7 @@
 "use client";
 
 import { referenceText } from "@/lib/regex/samples";
-import { plural } from "@/i18n";
+import { plural, t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useState, type ReactNode } from "react";
 import { Plus, Search } from "lucide-react";
@@ -54,20 +54,20 @@ export function CheatsheetBrowser({ onInsert, wide = false }: Props) {
   return (
     <div>
       <div className="relative">
-        <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <Search className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
         <Input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Search syntax: lookahead, lazy, digit…"
           aria-label="Search the cheat sheet"
-          className="h-10 pl-9"
+          className="h-10 ps-9"
         />
       </div>
       <p className="mt-2 text-xs text-muted-foreground" aria-live="polite">
         <span translate="no">{plural(count, "{count} entry", "{count} entries")}</span>
       </p>
-      {count === 0 && <p className="mt-8 text-center text-sm text-muted-foreground">Nothing matches “<bdi translate="no">{query}</bdi>”.</p>}
+      {count === 0 && <p translate="no" className="mt-8 break-words text-center text-sm text-muted-foreground">{t("Nothing matches “{query}”.", { query: "\u2068" + query + "\u2069" })}</p>}
       <div className={cn("mt-2", wide && "gap-x-8 lg:columns-2")}>
         {sections.map((section) => (
           <section key={section.id} id={section.id} className="mb-6 break-inside-avoid-column scroll-mt-20 pt-2">

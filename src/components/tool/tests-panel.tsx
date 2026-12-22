@@ -1,6 +1,6 @@
 "use client";
 
-import { t } from "@/i18n";
+import { plural, t } from "@/i18n";
 import { useLocale } from "@/use-locale";
 import { useRef, type ClipboardEvent, type KeyboardEvent } from "react";
 import { Check, CircleDashed, Plus, Trash2, X } from "lucide-react";
@@ -60,11 +60,11 @@ export function TestsPanel({ results }: { results: TestResult[] | null }) {
   return (
     <div ref={root}>
       <div className="flex flex-wrap items-center gap-2">
-        <p className="mr-auto text-sm" aria-live="polite">
+        <p className="me-auto text-sm" aria-live="polite">
           {tests.length === 0 ? (
             <span className="text-muted-foreground">No tests yet.</span>
           ) : results === null ? (
-            <span className="text-muted-foreground"><span translate="no">{t("{count} tests, not run", { count: tests.length })}</span></span>
+            <span className="text-muted-foreground"><span translate="no">{plural(tests.length, "{count} test, not run", "{count} tests, not run")}</span></span>
           ) : (
             <span translate="no" className={cn("font-semibold tabular", passed === tests.length ? "text-pass" : "text-fail")}>
               {t("{passed} of {total} passing", { passed, total: tests.length })}
@@ -102,6 +102,7 @@ export function TestsPanel({ results }: { results: TestResult[] | null }) {
               </button>
               <input
                 data-test={test.id}
+                dir="auto"
                 value={test.text}
                 onChange={(e) => update(tests.map((t) => (t.id === test.id ? { ...t, text: e.target.value } : t)), `test:${test.id}`)}
                 onKeyDown={(e) => onKeyDown(e, i)}

@@ -110,7 +110,7 @@ export function OutputPanel({ mode, result }: { mode: Exclude<Mode, "match">; re
             className="editor-layer mt-2 max-h-80 min-h-16 overflow-auto rounded-lg !border bg-background p-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/30"
           >
             {output === "" ? (
-              <span className="font-sans text-sm text-muted-foreground italic">{t(mode === "list" ? "No matches to list." : "The result is empty.")}</span>
+              <span dir="auto" className="font-sans text-sm text-muted-foreground italic">{t(mode === "list" ? "No matches to list." : "The result is empty.")}</span>
             ) : output.length > SHOW_CHARS ? (
               `${output.slice(0, SHOW_CHARS)}\n${t("… ({count} more characters: copy to get everything)", { count: (output.length - SHOW_CHARS).toLocaleString(lang) })}`
             ) : (

@@ -1,4 +1,4 @@
-import { locale, t } from "../../i18n";
+import { locale, plural, t } from "../../i18n";
 import type {
   AlternativeNode,
   AnchorNode,
@@ -215,10 +215,10 @@ export function describeQuantifier(node: Pick<QuantifiedNode, "min" | "max" | "g
     if (min === 0 && max === 1) return t(greedy
       ? "optional (zero or one time), preferring to match it (greedy)"
       : "optional (zero or one time), preferring to skip it (lazy)");
-    if (min === max) return t("exactly {n} times", { n: min });
+    if (min === max) return plural(min, "exactly {n} time", "exactly {n} times", { n: min });
     const timesText = max === Infinity
-      ? min === 0 ? t("zero or more times") : min === 1 ? t("one or more times") : t("{n} or more times", { n: min })
-      : t("between {min} and {max} times", { min, max });
+      ? min === 0 ? t("zero or more times") : min === 1 ? t("one or more times") : plural(min, "{n} or more times", "{n} or more times", { n: min })
+      : plural(max, "between {min} and {max} times", "between {min} and {max} times", { min, max });
     return timesText + t(greedy ? ", as many as possible (greedy)" : ", as few as possible (lazy)");
   }
   let text: string;

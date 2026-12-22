@@ -16,7 +16,7 @@ export function tokenClass(token: Token): string {
 export function PatternCode({ pattern, flags = "", className }: { pattern: string; flags?: string; className?: string }) {
   const tokens = tokenize(pattern, flags);
   return (
-    <code className={cn("font-mono break-all whitespace-pre-wrap", className)}>
+    <code dir="ltr" className={cn("font-mono break-all whitespace-pre-wrap", className)}>
       {tokens.map((t) => (
         <span key={t.start} className={tokenClass(t)} data-g={t.group} style={t.group !== undefined ? groupColor(t.group) : undefined}>
           {pattern.slice(t.start, t.end)}
