@@ -128,8 +128,25 @@ for (const size of ["desktop", "phone"] as const) {
       await expect(count(page)).toContainText("3 matches");
       if (phone) {
         await go(page, "Line");
-        await expect(page.getByRole("button", { name: "Go", exact: true })).toBeVisible();
+        const go = page.getByRole("button", { name: "Go", exact: true });
+        await expect(go).toBeInViewport({ ratio: 1 });
+        await expect(page.getByRole("button", { name: "Next match" })).toBeInViewport({ ratio: 1 });
+        await expect(pattern(page)).toBeInViewport({ ratio: 1 });
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
         await picture(page, "tester-line-phone");
+        // The line is higher than its box: from the depot to the last stop the train stays in sight.
+        const box = page.locator("[data-scrolls]");
+        expect(await box.evaluate((element) => element.scrollHeight - element.clientHeight)).toBeGreaterThan(100);
+        await go.click();
+        await expect(page.getByText("Step 20 of 20")).toBeVisible({ timeout: 20_000 });
+        await page.waitForTimeout(500);
+        const inside = await box.evaluate((element) => {
+          const [frame, engine] = [element.getBoundingClientRect(), element.querySelector("[data-engine]")?.getBoundingClientRect()];
+          return engine !== undefined && engine.top >= frame.top && engine.bottom <= frame.bottom;
+        });
+        expect(inside).toBe(true);
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+        await picture(page, "tester-line-phone-end");
       }
       await go(page, "Explanation");
       await expect(page.getByText(/named .?year/).first()).toBeVisible();
@@ -403,6 +420,21 @@ for (const lang of ["de", "uk", "ar"]) {
   });
 }
 
+test("a small laptop shows the whole railway at once", async ({ page }) => {
+  await page.setViewportSize({ width: 1366, height: 650 });
+  await open(page, "/");
+  await settle(page);
+  await expect(page.getByRole("button", { name: "Go", exact: true }).first()).toBeInViewport({ ratio: 1 });
+  await picture(page, "laptop-home");
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+  await expect(page.getByRole("button", { name: "Go", exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Arrived after 20 steps.")).toBeInViewport({ ratio: 1 });
+  await picture(page, "laptop-tester");
+  await open(page, "/lessons/#again");
+  await picture(page, "laptop-lessons");
+});
+
 test("the long panes, for the eye", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/tester/");
@@ -445,19 +477,24 @@ test("pointing at a part lights it up in the pattern, on the line and in the exp
   await expect(lit).toHaveCount(0);
 });
 
-test("Undo in a message takes back what the message names, whatever was typed since", async ({ page }) => {
+test("Undo in a message takes back what the message names, and nothing else", async ({ page }) => {
   await open(page, "/tester/");
   await expect(count(page)).toContainText("3 matches");
   await page.getByRole("button", { name: "Clear", exact: true }).click();
   await expect(pattern(page)).toHaveValue("");
-  await pattern(page).pressSequentially("ab");
-  const undo = (what: string) => page.locator(".k-toast").filter({ hasText: what }).getByRole("button", { name: "Undo" }).click();
-  await undo("Cleared the pattern");
+  const message = (what: string) => page.locator(".k-toast").filter({ hasText: what });
+  await message("Cleared the pattern").getByRole("button", { name: "Undo" }).click();
   await expect(pattern(page)).toHaveValue(/year/);
   await expect(count(page)).toContainText("3 matches");
-  // And what was typed is one step away.
-  await page.getByRole("button", { name: "Undo", exact: true }).first().click();
-  await expect(pattern(page)).toHaveValue("ab");
+  // After the next change the button would take back something else, so the message is gone by then.
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(message("Cleared the pattern")).toHaveCount(1);
+  await pattern(page).pressSequentially("ab");
+  await expect(message("Cleared the pattern")).toHaveCount(0);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(pattern(page)).toHaveValue("");
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(pattern(page)).toHaveValue(/year/);
 
   // A saved pattern that gets replaced comes back, too.
   const save = async (value: string) => {
@@ -469,7 +506,7 @@ test("Undo in a message takes back what the message names, whatever was typed si
   };
   await save("one");
   await save("two");
-  await undo("Replaced “Order”");
+  await message("Replaced “Order”").getByRole("button", { name: "Undo" }).click();
   await page.getByRole("button", { name: "Saved", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(1);
   await expect(page.getByRole("dialog").getByRole("listitem")).toContainText("one");

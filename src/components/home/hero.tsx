@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { type ReactNode, useMemo, useState, useSyncExternalStore } from "react";
+import { type ReactNode, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { PatternField } from "@/components/pattern/pattern-field";
 import { Controls, Tell } from "@/components/rail/controls";
 import { NetworkMap } from "@/components/rail/network-map";
 import { Platform } from "@/components/rail/platform";
 import rail from "@/components/rail/rail.module.css";
 import { Train } from "@/components/rail/train";
+import { useFollow } from "@/components/rail/use-follow";
 import { usePlayer } from "@/components/rail/use-player";
 import { useTrainKeys } from "@/components/rail/use-train-keys";
 import ui from "@/components/ui/ui.module.css";
@@ -62,6 +63,9 @@ export function Hero({ children }: { children: ReactNode }) {
     return shown ? layouts.map((one) => ({ ...one, network: survey(shown.line, { width: one.room }) })) : [];
   }, [shown, lang]);
 
+  const map = useRef<HTMLDivElement>(null);
+  useFollow(map, "[data-wide]", maps[layout]?.network, journey, text, player);
+
   const step = journey.steps[player.shown];
   const sight = {
     at: step?.at ?? -1,
@@ -89,7 +93,7 @@ export function Hero({ children }: { children: ReactNode }) {
           {trip.ok ? (shown?.program ? "" : t("The step view does not cover this pattern. The tester runs it all the same.")) : trip.message}
         </p>
       </div>
-      <div className={s.map} data-dim={!trip.ok || undefined}>
+      <div className={s.map} ref={map} data-dim={!trip.ok || undefined}>
         {shown
           ? maps.map(({ id, name, room, network }, index) =>
               layout === -1 || layout === index ? (

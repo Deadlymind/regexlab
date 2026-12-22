@@ -2,9 +2,10 @@
 .head {
   padding-block: clamp(1.5rem, 4vw, 3.25rem) clamp(1.75rem, 4vw, 3rem);
 }
+/* Smaller than on the home page: here the lists are what people come for. */
 .head h1 {
-  font-size: calc(var(--big) * clamp(3rem, 7.4vw, 6rem));
-  line-height: 0.92;
+  font-size: calc(var(--big) * clamp(2.75rem, 5.4vw, 4.6rem));
+  line-height: 0.95;
 }
 .head p {
   max-width: 44rem;

@@ -97,20 +97,11 @@ export function LabProvider({ children }: { children: ReactNode }) {
       }, label),
     [set],
   );
-  const latest = useRef(value);
-  useEffect(() => {
-    latest.current = value;
-  }, [value]);
   const load = useCallback(
     (next: Work, message: string) => {
-      const before = latest.current;
       set(next);
-      const back = () => {
-        // Whatever has been typed since then goes along, as a step of its own that can be taken back.
-        if (latest.current === next) undo();
-        else set(before);
-      };
-      toast.success(message, { id: "loaded", action: { label: t("Undo"), onClick: back } });
+      // The message leaves with the next change, so its button never takes back anything else.
+      toast.success(message, { id: "loaded", action: { label: t("Undo"), onClick: undo } });
     },
     [set, undo],
   );
@@ -136,10 +127,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
       opened.current = true;
       // Work from before the tester was rebuilt lies in another place.
       const old = savedAt === null ? oldDraft() : null;
-      if (old) {
-        reset(old);
-        latest.current = old;
-      }
+      if (old) reset(old);
       dropOldDraft();
       visit();
     }

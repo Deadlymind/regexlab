@@ -72,14 +72,15 @@ function Desk() {
   /** On a phone each part has the screen to itself; elsewhere it has to come into sight. */
   const show = useCallback((next: View) => {
     setView(next);
-    if (next === "line") line.current?.scrollIntoView({ block: "nearest" });
-    else if (window.matchMedia(narrow).matches) window.scrollTo({ top: 0 });
-    else side.current?.scrollIntoView({ block: "nearest" });
+    if (window.matchMedia(narrow).matches) window.scrollTo({ top: 0 });
+    else (next === "line" ? line : side).current?.scrollIntoView({ block: "nearest" });
   }, []);
   const watch = useCallback(() => {
     setTrack("open");
-    if (window.matchMedia(narrow).matches) setView("line");
-    requestAnimationFrame(() => line.current?.scrollIntoView({ block: "nearest" }));
+    if (window.matchMedia(narrow).matches) {
+      setView("line");
+      window.scrollTo({ top: 0 });
+    } else requestAnimationFrame(() => line.current?.scrollIntoView({ block: "nearest" }));
   }, [setTrack]);
 
   /** Sends the train along another text than the one in the field. */

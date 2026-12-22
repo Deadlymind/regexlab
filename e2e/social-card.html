@@ -83,16 +83,20 @@
     color: #ffffff;
   }
   .card-text {
-    max-height: 224px;
+    max-height: 232px;
+    padding-block: 0.12em;
     font: 700 74px/1.06 var(--sign);
     letter-spacing: 0;
     text-wrap: balance;
   }
-  .card-text:is(:lang(de), :lang(fr), :lang(ru), :lang(uk), :lang(nl), :lang(pl), :lang(it), :lang(vi)) {
-    font-size: 68px;
+  .card-text:is(:lang(de), :lang(fr), :lang(nl), :lang(pl), :lang(it), :lang(vi)) {
+    font-size: 66px;
+  }
+  .card-text:is(:lang(ru), :lang(uk)) {
+    font-size: 58px;
   }
   .card-text:is(:lang(hi), :lang(bn), :lang(ar), :lang(ur)) {
-    font-size: 58px;
+    font-size: 54px;
     line-height: 1.4;
   }
   .card-text:is(:lang(ja), :lang(ko), :lang(zh)) {

@@ -179,7 +179,7 @@ export function Train({ network, journey, text, player, speed = 1 }: { network: 
         <circle r="9.5" />
         <circle r="3.5" />
       </g>
-      <g ref={engine} className={s.engine} transform={spot(first.engine)}>
+      <g ref={engine} data-engine="" className={s.engine} transform={spot(first.engine)}>
         <path d="M-12 -10.5H5L14 0 5 10.5H-12z" />
         <circle cx="4.5" r="3.4" />
       </g>

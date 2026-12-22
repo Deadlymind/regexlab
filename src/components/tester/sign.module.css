@@ -125,10 +125,26 @@
 .checks svg {
   color: var(--amber-text);
 }
+@media (min-width: 700px) and (max-height: 740px) {
+  .inner {
+    padding-block: 0.5rem;
+  }
+  .under {
+    min-height: 2.4rem;
+    padding-block: 0.2rem;
+  }
+}
 /* On a phone this stands with the line, which has a screen of its own there. */
 @media (max-width: 699.98px) {
   .numbers {
     display: none;
+  }
+  :global([data-view="line"]) .hint:has(.numbers) {
+    display: none;
+  }
+  :global([data-view="line"]) .under:has(.numbers) {
+    min-height: 0;
+    padding-block: 0;
   }
 }
 @media (min-width: 700px) and (min-height: 560px) {

@@ -10,6 +10,7 @@ import { useLocale } from "@/use-locale";
 import { NetworkMap, type Sight } from "./network-map";
 import s from "./track.module.css";
 import { Train } from "./train";
+import { useFollow } from "./use-follow";
 import type { Player } from "./use-player";
 
 /** Before the page knows its width, the style sheet picks one of these. */
@@ -44,9 +45,10 @@ export function Track({ line, journey, text, player, sight, lit = null, onLight,
     return [{ name: "", network: survey(line, { width: Math.max(300, width / scale) }) }];
   }, [line, width, scale, lang]);
   const wide = width !== null && shown[0].network.width * scale > width + 1;
+  useFollow(box, "[data-scrolls]", width === null ? undefined : shown[0].network, journey, text, player);
   return (
     <div className={s.map} ref={box} data-wide={wide || undefined}>
-      <div className={s.scroll} tabIndex={wide ? 0 : undefined} role={wide ? "group" : undefined} aria-label={wide ? t("The pattern as a railway line") : undefined}>
+      <div className={s.scroll} data-scrolls="" tabIndex={wide ? 0 : undefined} role={wide ? "group" : undefined} aria-label={wide ? t("The pattern as a railway line") : undefined}>
         {shown.map(({ name, network }) => (
           <div key={name} className={name}>
             <NetworkMap line={line} network={network} sight={sight} lit={lit} onLight={onLight} onPick={onPick} scale={scale} bleed={!wide} className={s.svg}>

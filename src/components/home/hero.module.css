@@ -4,7 +4,7 @@
 }
 .hero h1 {
   margin-block: clamp(0.75rem, 2.6vh, 2rem) 0;
-  font-size: calc(var(--big) * clamp(3.1rem, 7.4vw, 6.4rem));
+  font-size: calc(var(--big) * clamp(3.1rem, min(7.4vw, 12.4vh), 6.4rem));
   line-height: 0.9;
 }
 .hero h1 + p {
@@ -80,7 +80,7 @@
     zoom: 1;
   }
   .wide .svg {
-    width: calc(var(--w) * clamp(1.32px, 0.104vw, 1.72px));
+    width: calc(var(--w) * clamp(1.02px, min(0.104vw, 0.168vh), 1.72px));
   }
 }
 @media (min-width: 700px) and (max-width: 1079.98px) {
