@@ -105,7 +105,11 @@ describe("the motion of the train", () => {
   it("couples a carriage for each character, and no more than fit on a loop", () => {
     expect(poses[0].after).toEqual([]);
     expect(poses[1].after).toEqual(["9"]);
-    expect(poses[poses.length - 1].after.join("")).toBe(text.slice(-8));
+    expect(poses[poses.length - 1].after.join("")).toBe(text.slice(-7));
+    // Round the loop of [a-z] once: the engine does not run into its last carriage.
+    const deep = poses.findIndex(({ after }) => after.join("").endsWith("rriving"));
+    const { engine, cars: curled } = trainOn(standing(network, poses[deep]).way, standing(network, poses[deep]).far, poses[deep].after.length);
+    expect(Math.hypot(engine.x - curled[curled.length - 1].x, engine.y - curled[curled.length - 1].y)).toBeGreaterThan(18);
     const { cars } = trainOn(standing(network, poses[poses.length - 1]).way, 400, 5);
     expect(cars).toHaveLength(5);
     for (let nth = 1; nth < cars.length; nth++) expect(cars[nth].x).toBeLessThan(cars[nth - 1].x);
@@ -132,7 +136,7 @@ describe("the line as a file", () => {
   it("has numbers for every place, whatever the pattern", () => {
     for (const pattern of drawn) {
       for (const shape of shapesOf(survey(plan(pattern, /\\p\{/.test(pattern) ? "u" : "").line, { width: 900 }))) {
-        const numbers = shape.kind === "way" ? shape.points.flat() : shape.kind === "box" ? [shape.x, shape.y, shape.width, shape.height] : [shape.x, shape.y];
+        const numbers = shape.kind === "way" ? shape.ways.flat(2) : shape.kind === "box" ? [shape.x, shape.y, shape.width, shape.height] : [shape.x, shape.y];
         expect(numbers.every(Number.isFinite), pattern).toBe(true);
       }
     }

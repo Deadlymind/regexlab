@@ -501,3 +501,32 @@ export function wayBack(network: Network, route: Route | null, split: Route | nu
   const way = wayOf(parts.reverse().flat());
   return { way, split: way.length - Math.max(0, after) };
 }
+
+/** Capture groups take the colours of the lines in turn; 0 is the main line. */
+export const lineOf = (group: number): number => (group ? ((group - 1) % 5) + 1 : 0);
+
+/** All tracks of one colour. Drawn one by one, their round ends would lie over each other and show as bumps. */
+export interface Stroke {
+  line: number;
+  scout: boolean;
+  ways: (readonly Point[])[];
+}
+
+export function strokesOf(network: Network): Stroke[] {
+  const strokes = new Map<string, Stroke>();
+  for (const { points, group, kind } of network.tracks.values()) {
+    const line = lineOf(group);
+    const scout = kind === "scout";
+    const key = `${line} ${scout}`;
+    const stroke = strokes.get(key) ?? { line, scout, ways: [] };
+    stroke.ways.push(points);
+    strokes.set(key, stroke);
+  }
+  return [...strokes.values()];
+}
+
+/** The same as the outline of a path in SVG. */
+export function outline(ways: readonly (readonly Point[])[]): string {
+  const short = (value: number) => String(Math.round(value * 10) / 10);
+  return ways.map((points) => `M${points.map(([x, y]) => `${short(x)} ${short(y)}`).join("L")}`).join("");
+}

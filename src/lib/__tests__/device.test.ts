@@ -35,8 +35,8 @@ const work = (pattern: string) => ({ ...DEFAULT_STATE, pattern });
 
 describe("saved patterns", () => {
   it("come back with everything that belongs to them, the newest first", () => {
-    expect(savePattern("dates", DEFAULT_STATE)).toBe("saved");
-    expect(savePattern("letters", { ...work("[a-z]+"), flags: "gi", mode: "list", template: "$&;" })).toBe("saved");
+    expect(savePattern("dates", DEFAULT_STATE).how).toBe("saved");
+    expect(savePattern("letters", { ...work("[a-z]+"), flags: "gi", mode: "list", template: "$&;" }).how).toBe("saved");
     const [letters, dates] = loadSaved();
     expect(letters).toMatchObject({ name: "letters", state: { pattern: "[a-z]+", flags: "gi", mode: "list", template: "$&;" } });
     expect(dates.state.tests.map(({ text, expect: wanted }) => [text, wanted])).toEqual(DEFAULT_STATE.tests.map(({ text, expect: wanted }) => [text, wanted]));
@@ -44,8 +44,23 @@ describe("saved patterns", () => {
 
   it("are replaced under the same name, not doubled", () => {
     savePattern("dates", work("one"));
-    expect(savePattern("dates", work("two"))).toBe("replaced");
+    expect(savePattern("dates", work("two")).how).toBe("replaced");
     expect(loadSaved().map(({ state }) => state.pattern)).toEqual(["two"]);
+  });
+
+  it("get the old version back in its place when replacing it is undone", () => {
+    for (const name of ["a", "b", "c"]) savePattern(name, work(name));
+    const old = loadSaved()[1];
+    const done = savePattern("b", work("new"));
+    expect(loadSaved().map(({ state }) => state.pattern)).toEqual(["new", "c", "a"]);
+    if (done.how === "replaced") done.back();
+    expect(loadSaved()[1]).toMatchObject({ id: old.id, name: "b", savedAt: old.savedAt });
+    expect(loadSaved().map(({ state }) => state.pattern)).toEqual(["c", "b", "a"]);
+    // Also when the new version was deleted in the meantime.
+    const later = savePattern("b", work("newer"));
+    removeSaved(old.id);
+    if (later.how === "replaced") later.back();
+    expect(loadSaved().map(({ state }) => state.pattern)).toEqual(["c", "b", "a"]);
   });
 
   it("come back to their place when a deletion is undone, even after another one was saved", () => {
@@ -69,14 +84,14 @@ describe("saved patterns", () => {
 
   it("say when there is no room, and lose nothing", () => {
     for (let nth = 0; nth < MAX_SAVED; nth++) savePattern(`n${nth}`, work("x"));
-    expect(savePattern("one more", work("x"))).toBe("full");
-    expect(savePattern("n0", work("y"))).toBe("replaced");
+    expect(savePattern("one more", work("x")).how).toBe("full");
+    expect(savePattern("n0", work("y")).how).toBe("replaced");
     const back = removeSaved(loadSaved()[MAX_SAVED - 1].id);
     savePattern("one more", work("x"));
     back();
     expect(loadSaved()).toHaveLength(MAX_SAVED + 1);
     shelf.full = true;
-    expect(savePattern("n0", work("z"))).toBe("refused");
+    expect(savePattern("n0", work("z")).how).toBe("refused");
     expect(loadSaved().find(({ name }) => name === "n0")?.state.pattern).toBe("y");
   });
 

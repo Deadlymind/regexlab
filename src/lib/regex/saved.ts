@@ -39,13 +39,20 @@ function store(next: SavedPattern[]): boolean {
   return true;
 }
 
-/** Saves the work under a name. A name that is taken gets the new version. */
-export function savePattern(name: string, state: LabState): "saved" | "replaced" | "full" | "refused" {
+/** Saves the work under a name. A name that is taken gets the new version, and `back` brings the old one back. */
+export function savePattern(name: string, state: LabState): { how: "saved" | "full" | "refused" } | { how: "replaced"; back: () => void } {
   const before = loadSaved();
-  const old = before.find((one) => one.name === name);
-  if (!old && before.length >= MAX_SAVED) return "full";
+  const index = before.findIndex((one) => one.name === name);
+  const old = index < 0 ? undefined : before[index];
+  if (!old && before.length >= MAX_SAVED) return { how: "full" };
   const entry: SavedPattern = { id: old?.id ?? newId(), name, savedAt: Date.now(), state };
-  return store([entry, ...before.filter((one) => one !== old)]) ? (old ? "replaced" : "saved") : "refused";
+  if (!store([entry, ...before.filter((one) => one !== old)])) return { how: "refused" };
+  if (!old) return { how: "saved" };
+  const back = () => {
+    const others = loadSaved().filter((one) => one.id !== old.id);
+    store([...others.slice(0, index), old, ...others.slice(index)]);
+  };
+  return { how: "replaced", back };
 }
 
 /** Removes a pattern and returns the way back. */

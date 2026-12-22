@@ -9,6 +9,9 @@
   display: flex;
   background: var(--ground);
 }
+.legend {
+  display: none;
+}
 .platform {
   background: var(--band);
   color: var(--on-band);
@@ -106,6 +109,30 @@
   .tell,
   .gap {
     grid-column: 1 / -1;
+  }
+}
+/* On a phone the line has the screen to itself: there is nothing to fold away, and the button stands above it. */
+@media (max-width: 699.98px) {
+  .band > :first-child:has(.corner) {
+    display: flex;
+    flex-direction: column;
+  }
+  .corner {
+    position: static;
+    order: -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-inline: var(--side);
+  }
+  .corner .hide {
+    display: none;
+  }
+  .legend {
+    display: block;
+    color: var(--soft);
+    font-size: 0.9375rem;
+    line-height: 1.35;
   }
 }
 @media (pointer: coarse) {

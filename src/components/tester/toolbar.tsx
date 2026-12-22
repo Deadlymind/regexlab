@@ -4,8 +4,9 @@ import { BookOpen, Bookmark, Download, Eraser, Ellipsis, FolderOpen, Highlighter
 import { useState } from "react";
 import { Menu } from "@/components/ui/menu";
 import ui from "@/components/ui/ui.module.css";
-import { t } from "@/i18n";
-import { copy, fileName, save, SendMenu, toast, useCommands } from "@/kit";
+import { locale, plural, t } from "@/i18n";
+import { copy, type Draft, fileName, save, SendMenu, toast, useCommands } from "@/kit";
+import type { RunSuccess } from "@/lib/regex/engine";
 import { matchesToCsv, matchesToJson } from "@/lib/regex/export";
 import { useLocale } from "@/use-locale";
 import { emptyWork, useLab } from "./lab";
@@ -13,31 +14,31 @@ import type { Window } from "./dialogs";
 import s from "./toolbar.module.css";
 
 /** Whether the work is kept on this device, in a few words. */
-function Kept() {
-  const { draft } = useLab();
-  if (draft.refused) return <p className={s.kept}>{t("Not kept: this browser stores nothing")}</p>;
-  if (draft.savedAt === null && !draft.pending) return null;
-  return <p className={s.kept}>{draft.pending ? t("Saving") : t("Kept on this device")}</p>;
+function whereabouts({ refused, pending, savedAt }: Draft): string {
+  if (refused) return t("Not kept: this browser stores nothing");
+  if (pending) return t("Saving");
+  return savedAt === null ? t("An example to start with") : t("Kept on this device");
 }
 
 type Kind = "csv" | "json" | "result" | "svg" | "png";
 
 function useExports() {
-  const { work, result, trip } = useLab();
+  const { work, result, exact, fresh, trip } = useLab();
   const [busy, setBusy] = useState(false);
   const { pattern, flags, mode } = work;
   const line = trip.ok && pattern && !trip.line.gaps.includes("long") ? trip.line : null;
   const output = mode === "match" ? "" : (result?.output ?? "");
 
+  const collect = async () => (await import("./files")).everyMatch(work, fresh ? result : null);
   const make = async (kind: Kind): Promise<File> => {
     const files = await import("./files");
-    if ((kind === "csv" || kind === "json") && result) {
-      const { matches, groupNames } = await files.everyMatch(work, result);
+    if (kind === "csv" || kind === "json") {
+      const { matches, groupNames } = await collect();
       return kind === "csv"
         ? new File([matchesToCsv(matches, groupNames)], fileName(t("matches"), "csv"), { type: "text/csv" })
         : new File([matchesToJson(matches, groupNames, { pattern, flags })], fileName(t("matches"), "json"), { type: "application/json" });
     }
-    if (kind === "result") return new File([output], fileName(t("result"), "txt"), { type: "text/plain" });
+    if (kind === "result") return new File([await files.wholeOutput(work, exact ? result : null)], fileName(t("result"), "txt"), { type: "text/plain" });
     if (!line) throw new Error(t("There is no line to draw yet."));
     const picture = kind === "svg" ? await files.lineAsSvg(line) : await files.lineAsPng(line);
     return new File([picture], fileName(t("pattern as a line"), kind), { type: picture.type });
@@ -50,18 +51,24 @@ function useExports() {
       .catch((error: unknown) => toast.error(t("The file could not be made."), { description: error instanceof Error ? error.message : undefined }))
       .finally(() => setBusy(false));
   };
-  return { make, send, busy, line: Boolean(line), found: Boolean(result?.total), output: Boolean(output), mode };
+  /** The matches go to the clipboard, one on each line: all of them, not only those that the page lists. */
+  const copyMatches = () => {
+    const give = ({ matches }: RunSuccess) => void copy(matches.map((match) => match.text).join("\n"), plural(matches.length, "Copied {number} match", "Copied {number} matches, one on each line", { number: matches.length.toLocaleString(locale()) }));
+    // At once when it can be: some browsers only allow it right after a key or a click.
+    if (result && fresh && !result.truncated) give(result);
+    else collect().then(give, (error: unknown) => toast.error(t("The matches could not be copied."), { description: error instanceof Error ? error.message : undefined }));
+  };
+  return { make, send, copyMatches, busy, line: Boolean(line), found: Boolean(result?.total), output: Boolean(output), mode };
 }
 
 /** Undo, redo, what can be opened, and at the end what goes out: always in the same place. */
 export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
   useLocale();
-  const { load, work, undo, redo, canUndo, canRedo, result } = useLab();
-  const { make, send, busy, line, found, output, mode } = useExports();
+  const { load, work, undo, redo, canUndo, canRedo, draft } = useLab();
+  const { make, send, copyMatches, busy, line, found, output, mode } = useExports();
   const { pattern, text } = work;
   const empty = !pattern && !text && !work.tests.length;
   const clear = () => load(emptyWork, t("Cleared the pattern, the text and the tests"));
-  const copyMatches = () => void copy((result?.matches ?? []).map((match) => match.text).join("\n"), t("Copied the matches, one on each line"));
 
   useCommands([
     { id: "undo", title: t("Undo"), group: t("Edit"), keys: "mod+z", run: undo, when: canUndo },
@@ -90,7 +97,12 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
   const kind = mode !== "match" && output ? "result" : "csv";
   return (
     <div className={`${s.bar} wrap`} role="group" aria-label={t("Tools")}>
-      <h1>Regex tester</h1>
+      <div className={s.title}>
+        <h1>Regex tester</h1>
+        <p data-refused={draft.refused || undefined} data-user-content="">
+          {whereabouts(draft)}
+        </p>
+      </div>
       <div className={s.pair}>
         <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare}`} onClick={undo} disabled={!canUndo} aria-label={t("Undo")} title={canUndo ? t("Undo") : t("Nothing to undo")}>
           <Undo2 size={21} aria-hidden="true" />
@@ -112,7 +124,6 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
         </button>
       </div>
       <div className={s.end}>
-        <Kept />
         <div className={s.wide}>
           <button type="button" className={ui.button} onClick={() => onOpen("save")} disabled={!pattern} title={pattern ? undefined : t("Type a pattern first")}>
             <Bookmark size={19} aria-hidden="true" />
@@ -151,6 +162,8 @@ export function Toolbar({ onOpen }: { onOpen: (window: Window) => void }) {
                     <Eraser size={19} aria-hidden="true" />
                     <span>Clear</span>
                   </button>
+                  <hr />
+                  <p data-user-content="">{whereabouts(draft)}</p>
                 </>
               );
             }}

@@ -1,0 +1,128 @@
+<!--
+  The picture that chat apps show for a link, 1200 x 630, drawn by e2e/social.spec.ts inside the built
+  front page, so the typefaces and colours come from the site. The line is the app's own plan of
+  \d{1,2}:\d\d (?:now|late), and the train stands where the app has it for "9:45 late" one step
+  before the end: the upper track did not fit, so it backed up and took the lower one.
+-->
+<style>
+  .card {
+    position: relative;
+    display: grid;
+    grid-template-rows: 372px 18px 1fr;
+    width: 1200px;
+    height: 630px;
+    overflow: hidden;
+    background: #e5e6e3;
+    color: #1c2126;
+  }
+  .card-line {
+    width: 1200px;
+    height: 372px;
+    direction: ltr;
+  }
+  .card-line .rail {
+    fill: none;
+    stroke: #cf202b;
+    stroke-width: 9;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+  }
+  .card-line .plate {
+    fill: #ffffff;
+    stroke: #1c2126;
+    stroke-width: 2;
+  }
+  .card-line .stop {
+    fill: #ffffff;
+    stroke: #1c2126;
+    stroke-width: 3;
+  }
+  .card-line text {
+    fill: #1c2126;
+    text-anchor: middle;
+  }
+  .card-line .sign {
+    font: 600 17px var(--sign);
+  }
+  .card-line .code {
+    font: 400 16px var(--code);
+  }
+  .card-line .cap {
+    font: 600 15px var(--sign);
+  }
+  .card-line .car rect {
+    fill: #ffffff;
+    stroke: #1c2126;
+    stroke-width: 2;
+  }
+  .card-line .car .code {
+    font-weight: 700;
+  }
+  .card-line .engine path {
+    fill: #1c2126;
+  }
+  .card-line .engine circle {
+    fill: #f0ad2c;
+  }
+  .card-line .mast {
+    fill: none;
+    stroke: #1c2126;
+    stroke-width: 3;
+  }
+  .card-edge {
+    background: radial-gradient(circle at 9px 9px, #a86f00 3.5px, transparent 4px) 0 0 / 18px 18px #e59a00;
+  }
+  .card-platform {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 48px;
+    height: 240px;
+    padding: 0 64px;
+    background: #1c2126;
+    color: #ffffff;
+  }
+  .card-text {
+    max-height: 224px;
+    font: 700 74px/1.06 var(--sign);
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+  .card-text:is(:lang(de), :lang(fr), :lang(ru), :lang(uk), :lang(nl), :lang(pl), :lang(it), :lang(vi)) {
+    font-size: 68px;
+  }
+  .card-text:is(:lang(hi), :lang(bn), :lang(ar), :lang(ur)) {
+    font-size: 58px;
+    line-height: 1.4;
+  }
+  .card-text:is(:lang(ja), :lang(ko), :lang(zh)) {
+    font-size: 58px;
+    line-height: 1.25;
+  }
+  .card-name {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    direction: ltr;
+  }
+  .card-name img {
+    width: 84px;
+    height: 84px;
+    border-radius: 18px;
+  }
+  .card-name p {
+    font: 700 52px/1 var(--sign);
+    white-space: nowrap;
+  }
+</style>
+<div class="card">
+  <svg class="card-line" viewBox="-30 -27 726 225.1" aria-hidden="true"><path class="rail" d="M-400 61L48 61M46 61L72.7 61M133.7 61L160.3 61M133.7 61L143.7 71L143.7 84L133.7 94L72.7 94L62.7 84L62.7 71L72.7 61M72.7 61L103.2 61M103.2 61L133.7 61M160.3 61L182.8 61M182.8 61L205.3 61M205.3 61L235.8 61M235.8 61L266.3 61M266.3 61L296.8 61M296.8 61L327.3 61M327.3 61L349.8 61M349.8 61L372.3 61M372.3 61L418.3 61M488.3 61L534.3 61M418.3 61L453.3 61M453.3 61L488.3 61M372.3 61L390.3 79L390.3 127L408.3 145L412.3 145M494.3 145L498.3 145L516.3 127L516.3 79L534.3 61M412.3 145L453.3 145M453.3 145L494.3 145M-374 61L46 61M534.3 61L580.3 61M534.3 61L1280.3 61" /><text class="cap" x="103.2" y="113">1 to 2 times</text><rect class="plate" x="79.7" y="14" width="47" height="30" rx="3" /><text class="sign" x="103.2" y="35">digit</text><circle class="stop" cx="103.2" cy="61" r="6.5" /><rect class="plate" x="167.3" y="14" width="31" height="30" rx="3" /><text class="code" x="182.8" y="35">:</text><circle class="stop" cx="182.8" cy="61" r="6.5" /><rect class="plate" x="212.3" y="14" width="47" height="30" rx="3" /><text class="sign" x="235.8" y="35">digit</text><circle class="stop" cx="235.8" cy="61" r="6.5" /><rect class="plate" x="273.3" y="14" width="47" height="30" rx="3" /><text class="sign" x="296.8" y="35">digit</text><circle class="stop" cx="296.8" cy="61" r="6.5" /><rect class="plate" x="334.3" y="14" width="31" height="30" rx="3" /><text class="code" x="349.8" y="35">␣</text><circle class="stop" cx="349.8" cy="61" r="6.5" /><rect class="plate" x="425.3" y="14" width="56" height="30" rx="3" /><text class="code" x="440.8" y="35">n</text><text class="code" x="453.3" y="35">o</text><text class="code" x="465.8" y="35">w</text><circle class="stop" cx="453.3" cy="61" r="6.5" /><rect class="plate" x="419.3" y="98" width="68" height="30" rx="3" /><text class="code" x="434.6" y="119">l</text><text class="code" x="447.1" y="119">a</text><text class="code" x="459.6" y="119">t</text><text class="code" x="472.1" y="119">e</text><circle class="stop" cx="453.3" cy="145" r="6.5" /><g class="car" transform="translate(352.2 61) rotate(0)"><rect x="-10" y="-10" width="20" height="20" rx="2.5" /><text class="code" y="5.5" transform="rotate(0)">:</text></g><g class="car" transform="translate(373.8 64.5) rotate(32.3)"><rect x="-10" y="-10" width="20" height="20" rx="2.5" /><text class="code" y="5.5" transform="rotate(-32.3)">4</text></g><g class="car" transform="translate(388 80.4) rotate(69)"><rect x="-10" y="-10" width="20" height="20" rx="2.5" /><text class="code" y="5.5" transform="rotate(-69)">5</text></g><g class="car" transform="translate(390.3 102.5) rotate(90)"><rect x="-10" y="-10" width="20" height="20" rx="2.5" /><text class="code" y="5.5" transform="rotate(-90)">␣</text></g><g class="car" transform="translate(392.2 124.7) rotate(72.7)"><rect x="-10" y="-10" width="20" height="20" rx="2.5" /><text class="code" y="5.5" transform="rotate(-72.7)">l</text></g><g class="car" transform="translate(405.9 141.1) rotate(35.8)"><rect x="-10" y="-10" width="20" height="20" rx="2.5" /><text class="code" y="5.5" transform="rotate(-35.8)">a</text></g><g class="car" transform="translate(427.3 145) rotate(0)"><rect x="-10" y="-10" width="20" height="20" rx="2.5" /><text class="code" y="5.5" transform="rotate(0)">t</text></g><g class="engine" transform="translate(453.3 145) rotate(0)"><path d="M-12 -10.5H5L14 0 5 10.5H-12z" /><circle cx="4.5" r="3.4" /></g><path class="mast" d="M576.3 55V35" /><rect x="567.3" y="13" width="18" height="24" rx="3" fill="#1c2126" /><circle cx="576.3" cy="25" r="5.5" fill="#2ea04f" /></svg>
+  <div class="card-edge"></div>
+  <div class="card-platform">
+    <p class="card-text" data-fit>{{text}}</p>
+    <div class="card-name">
+      <img src="/icon.svg" alt="" />
+      <p lang="en">{{name}}</p>
+    </div>
+  </div>
+</div>

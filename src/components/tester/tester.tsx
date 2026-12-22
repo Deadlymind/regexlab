@@ -146,7 +146,8 @@ function Desk() {
         )}
       </div>
       <div className={`${s.work} wrap`}>
-        <div className={s.text}>
+        {/* Only as long as it is short enough to be seen as a whole. */}
+        <div className={s.text} data-stays={(work.mode === "match" && result !== null) || undefined}>
           <TextPane onOpen={files.pick} />
         </div>
         <section className={s.side} ref={side} aria-label={t("Results")}>

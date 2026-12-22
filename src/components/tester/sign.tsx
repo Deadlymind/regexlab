@@ -1,7 +1,7 @@
 "use client";
 
 import { CircleAlert, TriangleAlert } from "lucide-react";
-import { type RefObject, useState } from "react";
+import { type RefObject, useEffect, useRef, useState } from "react";
 import { PatternField } from "@/components/pattern/pattern-field";
 import { Menu } from "@/components/ui/menu";
 import ui from "@/components/ui/ui.module.css";
@@ -37,11 +37,25 @@ export function Sign({ field, onChecks }: { field: RefObject<HTMLTextAreaElement
   const refused = outcome && !outcome.ok && "error" in outcome && !problem ? outcome.error : null;
   const shown = span ? itemFor(items, span.start, span.end) : caret ? explainItemAt(items, caret - 1) : null;
   const pointed = FLAGS.find((one) => one.flag === flag);
+  const board = useRef<HTMLDivElement>(null);
+
+  // A long pattern takes several rows. What stands below the board while the page scrolls has to know.
+  useEffect(() => {
+    const element = board.current;
+    if (!element) return;
+    const root = document.documentElement;
+    const observer = new ResizeObserver(() => root.style.setProperty("--sign-height", `${element.offsetHeight}px`));
+    observer.observe(element);
+    return () => {
+      observer.disconnect();
+      root.style.removeProperty("--sign-height");
+    };
+  }, []);
 
   const toggle = (one: string) => edit({ flags: toggleFlag(flags, one) });
   return (
     <section className={s.sign} aria-label={t("Pattern")}>
-      <div className={s.board}>
+      <div className={s.board} ref={board}>
         <div className={`${s.inner} wrap`}>
           <label htmlFor="pattern">Pattern</label>
           <PatternField
@@ -129,7 +143,9 @@ export function Sign({ field, onChecks }: { field: RefObject<HTMLTextAreaElement
                 {shown.text}
               </>
             ) : (
-              t("Move the caret through the pattern: this line says what each part does.")
+              <>
+                {t("Point at a part of the pattern, or move the caret through it, to read what it does.")} <span className={s.numbers}>{t("The numbers at the stops count how often each one was tried.")}</span>
+              </>
             )}
           </p>
         )}

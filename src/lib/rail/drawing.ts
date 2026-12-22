@@ -1,10 +1,10 @@
 import type { Line } from "./line";
-import type { Network, Point } from "./network";
+import { lineOf, type Network, outline, type Point, strokesOf } from "./network";
 
 /** A line as a picture file. The page draws it with React; files need the same shapes as plain data. */
 
 export type Shape =
-  | { kind: "way"; points: readonly Point[]; colour: string; width: number }
+  | { kind: "way"; ways: readonly (readonly Point[])[]; colour: string; width: number }
   | { kind: "box"; x: number; y: number; width: number; height: number; round: number; fill: string; edge?: string; thick?: number; dashed?: boolean }
   | { kind: "dot"; x: number; y: number; radius: number; fill: string; edge: string; thick: number }
   | { kind: "text"; x: number; y: number; text: string; size: number; colour: string; font: "sign" | "code"; middle: boolean };
@@ -15,7 +15,6 @@ const words = ["#ad1520", "#0a5299", "#17642b", "#7a4f00", "#6b3187", "#006062"]
 const tints = ["#e2c9c9", "#c4d1db", "#c8d7ca", "#e5dbc1", "#d5cdd8", "#c3d6d5"];
 const ink = "#1c2126";
 export const ground = "#e5e6e3";
-const nth = (group: number) => (group ? ((group - 1) % 5) + 1 : 0);
 
 export const MARGIN = 24;
 
@@ -23,13 +22,13 @@ export function shapesOf(network: Network): Shape[] {
   const shapes: Shape[] = [];
   for (const { left, top, width, height, name, kind, group, gate } of network.areas) {
     const lookout = kind === "lookout";
-    shapes.push({ kind: "box", x: left, y: top, width, height, round: 3, fill: lookout ? "#f2f3f1" : tints[nth(group)], ...(lookout ? { edge: ink, thick: 2, dashed: true } : {}) });
-    shapes.push({ kind: "text", x: left + 9, y: top + 17, text: name, size: 15, colour: lookout ? ink : words[nth(group)], font: "sign", middle: false });
-    if (gate) shapes.push({ kind: "way", points: [[gate[0], top + height], [gate[0], gate[1] - 13]], colour: ink, width: 2 });
+    shapes.push({ kind: "box", x: left, y: top, width, height, round: 3, fill: lookout ? "#f2f3f1" : tints[lineOf(group)], ...(lookout ? { edge: ink, thick: 2, dashed: true } : {}) });
+    shapes.push({ kind: "text", x: left + 9, y: top + 17, text: name, size: 15, colour: lookout ? ink : words[lineOf(group)], font: "sign", middle: false });
+    if (gate) shapes.push({ kind: "way", ways: [[[gate[0], top + height], [gate[0], gate[1] - 13]]], colour: ink, width: 2 });
   }
   const { start, end } = network;
-  shapes.push({ kind: "way", points: [[0, start[1]], [start[0] + 24, start[1]]], colour: colours[0], width: 9 });
-  for (const { id, points, group, kind } of network.tracks.values()) if (id !== "start") shapes.push({ kind: "way", points, colour: kind === "scout" ? "#6d757a" : colours[nth(group)], width: kind === "scout" ? 5 : 9 });
+  const leadIn: Point[] = [[0, start[1]], [start[0] + 24, start[1]]];
+  for (const { line, scout, ways } of strokesOf(network)) shapes.push(scout ? { kind: "way", ways, colour: "#6d757a", width: 5 } : { kind: "way", ways: line ? ways : [leadIn, ...ways], colour: colours[line], width: 9 });
   for (const { x, y, text } of network.captions) shapes.push({ kind: "text", x, y, text, size: 15, colour: ink, font: "sign", middle: true });
   for (const { x, y, left, top, width, height, cells, words: lines, takes } of network.plates) {
     shapes.push({ kind: "box", x: left, y: top, width, height, round: 3, fill: takes ? "#ffffff" : ink, edge: ink, thick: 2 });
@@ -56,7 +55,7 @@ export function toSvg(line: Line, network: Network, fonts = ""): string {
   const parts = shapesOf(network).map((shape) => {
     switch (shape.kind) {
       case "way":
-        return `<polyline points="${shape.points.map(([x, y]) => `${short(x)},${short(y)}`).join(" ")}" fill="none" stroke="${shape.colour}" stroke-width="${shape.width}" stroke-linejoin="round" stroke-linecap="round"/>`;
+        return `<path d="${outline(shape.ways)}" fill="none" stroke="${shape.colour}" stroke-width="${shape.width}" stroke-linejoin="round" stroke-linecap="round"/>`;
       case "box":
         return `<rect x="${short(shape.x)}" y="${short(shape.y)}" width="${short(shape.width)}" height="${short(shape.height)}" rx="${shape.round}" fill="${shape.fill}"${shape.edge ? ` stroke="${shape.edge}" stroke-width="${shape.thick}"` : ""}${shape.dashed ? ' stroke-dasharray="6 4"' : ""}/>`;
       case "dot":
@@ -79,7 +78,7 @@ export function paint(context: CanvasRenderingContext2D, network: Network, scale
     context.beginPath();
     context.setLineDash([]);
     if (shape.kind === "way") {
-      shape.points.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
+      for (const points of shape.ways) points.forEach(([x, y], index) => (index ? context.lineTo(x, y) : context.moveTo(x, y)));
       context.strokeStyle = shape.colour;
       context.lineWidth = shape.width;
       context.stroke();

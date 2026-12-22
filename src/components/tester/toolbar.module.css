@@ -6,11 +6,24 @@
   min-height: 3.75rem;
   padding-block: 0.4rem;
 }
-.bar h1 {
-  margin-inline-end: 0.6rem;
-  font-size: 1.75rem;
+/* The name, and under it whether the work is kept. It says something from the start, so that nothing moves. */
+.title {
+  display: grid;
+  gap: 0.15rem;
+  margin-inline-end: 0.75rem;
+}
+.title h1 {
+  font-size: 1.5rem;
   line-height: 1;
   white-space: nowrap;
+}
+.title p {
+  color: var(--soft);
+  font-size: 0.875rem;
+  line-height: 1.2;
+}
+.title [data-refused] {
+  color: var(--red-text);
 }
 .pair,
 .wide,
@@ -25,11 +38,6 @@
 .end .wide {
   gap: 0.5rem;
 }
-.kept {
-  margin-inline-end: 0.4rem;
-  color: var(--soft);
-  font-size: 0.9375rem;
-}
 .more {
   display: none;
 }
@@ -43,19 +51,20 @@
   padding-inline: 0.75rem;
   white-space: nowrap;
 }
-@media (max-width: 1379.98px) {
-  .kept {
+/* Between a tablet and a large screen the words stay and their pictures go. */
+@media (max-width: 1399.98px) {
+  .bar .wide svg {
     display: none;
   }
+  .bar .wide > button {
+    padding-inline: 0.65rem;
+  }
 }
-@media (max-width: 1159.98px) {
+@media (max-width: 1099.98px) {
   .wide {
     display: none;
   }
   .more {
-    display: block;
-  }
-  .kept {
     display: block;
   }
 }
@@ -64,22 +73,21 @@
     min-height: 3.5rem;
     padding-block: 0.3rem;
   }
-  .bar h1 {
+  .title {
+    display: contents;
+  }
+  .title h1,
+  .title p:not([data-refused]) {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
   }
+  .title [data-refused] {
+    flex-basis: 100%;
+  }
   .pair {
     margin-inline-start: -0.6rem;
-  }
-  .kept {
-    font-size: 0.875rem;
-  }
-}
-@media (max-width: 380px) {
-  .kept {
-    display: none;
   }
 }

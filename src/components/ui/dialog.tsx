@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { type ReactNode, useEffect, useId, useRef } from "react";
 import { t } from "@/i18n";
 import { useLocale } from "@/use-locale";
+import { dropSecondClick } from "./second-click";
 import ui from "./ui.module.css";
 
 /** A modal sheet: in the middle of a large window, from below on a phone. Its contents start fresh each time. */
@@ -21,7 +22,10 @@ export function Dialog({ open, onClose, title, children, wide }: { open: boolean
       field?.select();
       element?.querySelector<HTMLElement>("[data-first]")?.focus();
     }
-    if (!open && element?.open) element.close();
+    if (!open && element?.open) {
+      element.close();
+      dropSecondClick();
+    }
   }, [open]);
   return (
     <dialog

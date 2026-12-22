@@ -34,6 +34,7 @@
   font-size: 1.6rem;
   font-weight: 600;
   line-height: 1;
+  white-space: nowrap;
 }
 .field {
   --field-size: 1.5rem;
@@ -121,7 +122,7 @@
 }
 @media (max-width: 860px) {
   .board {
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: auto minmax(0, 1fr);
     padding: 0.6rem;
   }
   [dir="rtl"] .board {
@@ -137,7 +138,8 @@
     grid-row: 2;
   }
   .board > a {
-    min-height: 2.5rem;
+    justify-self: end;
+    min-height: 2.75rem;
   }
   .hero h1 + p {
     margin-block-start: 0.6rem;

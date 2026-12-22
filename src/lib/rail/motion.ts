@@ -7,7 +7,7 @@ export const CAR = 20;
 export const PITCH = 23;
 const FIRST = 26;
 /** More than this many would run into each other on a small loop. */
-export const MOST_CARS = 8;
+export const MOST_CARS = 7;
 const LENGTH = FIRST + MOST_CARS * PITCH;
 /** Distance of the engine from the first stop while it waits in the depot. */
 const DEPOT = 22;

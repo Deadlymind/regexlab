@@ -36,8 +36,10 @@ export interface Lab {
   warnings: LintWarning[];
   outcome: RunOutcome | null;
   result: RunSuccess | null;
-  /** True when the result belongs to the work as it is now, not to a moment ago. */
+  /** True when the matches belong to the pattern and the text as they are now, not to a moment ago. */
   fresh: boolean;
+  /** The same for everything: the mode, the replacement and the tests as well. */
+  exact: boolean;
   /** True while a run takes long enough to be worth a word. */
   running: boolean;
   /** Which match the step view shows. */
@@ -95,10 +97,20 @@ export function LabProvider({ children }: { children: ReactNode }) {
       }, label),
     [set],
   );
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = value;
+  }, [value]);
   const load = useCallback(
     (next: Work, message: string) => {
+      const before = latest.current;
       set(next);
-      toast.success(message, { id: "loaded", action: { label: t("Undo"), onClick: undo } });
+      const back = () => {
+        // Whatever has been typed since then goes along, as a step of its own that can be taken back.
+        if (latest.current === next) undo();
+        else set(before);
+      };
+      toast.success(message, { id: "loaded", action: { label: t("Undo"), onClick: back } });
     },
     [set, undo],
   );
@@ -124,7 +136,10 @@ export function LabProvider({ children }: { children: ReactNode }) {
       opened.current = true;
       // Work from before the tester was rebuilt lies in another place.
       const old = savedAt === null ? oldDraft() : null;
-      if (old) reset(old);
+      if (old) {
+        reset(old);
+        latest.current = old;
+      }
       dropOldDraft();
       visit();
     }
@@ -134,7 +149,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
   }, [ready, savedAt, load, reset]);
 
   const { pattern, flags, text, tests } = work;
-  const { outcome, running, fresh } = useRun(work);
+  const { outcome, running, fresh, exact } = useRun(work);
   const result = outcome?.ok ? outcome : null;
   const parsed = useMemo(() => {
     void lang;
@@ -177,6 +192,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
       outcome,
       result,
       fresh,
+      exact,
       running,
       chosen: Math.min(chosen, Math.max(0, count - 1)),
       choose: (match, go) => {
@@ -191,7 +207,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
         if (text !== null) setDeparture(performance.now());
       },
     }),
-    [work, edit, load, undo, redo, canUndo, canRedo, draft, tree, trip, items, warnings, outcome, result, fresh, running, chosen, count, guest, departure],
+    [work, edit, load, undo, redo, canUndo, canRedo, draft, tree, trip, items, warnings, outcome, result, fresh, exact, running, chosen, count, guest, departure],
   );
 
   // Only parts of the pattern as it is now can be lit.

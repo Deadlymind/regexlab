@@ -1,7 +1,7 @@
 "use client";
 
 import { Pause, Play, StepBack, StepForward } from "lucide-react";
-import { memo, useMemo } from "react";
+import { memo, type MouseEvent, useMemo, useRef } from "react";
 import { plural, t } from "@/i18n";
 import type { Line } from "@/lib/rail/line";
 import type { Journey } from "@/lib/rail/stepper";
@@ -51,9 +51,16 @@ function place({ shown, last }: Player): string {
 export function Controls({ journey, player, backs = true }: { journey: Journey; player: Player; backs?: boolean }) {
   useLocale();
   const { playing, shown, last, toggle, step } = player;
+  const pressed = useRef(0);
+  /** The second half of a double click does not stop the train that the first half has sent off. */
+  const go = (event: MouseEvent) => {
+    const soon = event.detail > 0 && event.timeStamp - pressed.current < 400;
+    pressed.current = event.timeStamp;
+    if (!(playing && soon)) toggle();
+  };
   return (
     <div className={s.controls}>
-      <button type="button" className={s.go} onClick={toggle}>
+      <button type="button" className={s.go} onClick={go}>
         {playing ? <Pause size={20} fill="currentColor" aria-hidden="true" /> : <Play size={20} fill="currentColor" aria-hidden="true" />}
         <span>{playing ? t("Pause") : t("Go")}</span>
       </button>

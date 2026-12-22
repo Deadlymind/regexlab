@@ -125,6 +125,12 @@
 .checks svg {
   color: var(--amber-text);
 }
+/* On a phone this stands with the line, which has a screen of its own there. */
+@media (max-width: 699.98px) {
+  .numbers {
+    display: none;
+  }
+}
 @media (min-width: 700px) and (min-height: 560px) {
   .board {
     position: sticky;

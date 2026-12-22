@@ -17,6 +17,11 @@ async function saved(page: Page, act: () => Promise<unknown>): Promise<{ name: s
 const pattern = (page: Page) => page.getByRole("textbox", { name: "Pattern", exact: true });
 const text = (page: Page) => page.getByRole("textbox", { name: "Text", exact: true });
 const count = (page: Page) => page.getByRole("status").filter({ hasText: /match|Timed out|error|pattern yet/ }).first();
+/** A picture for the eye, once everything that glides in has arrived. */
+async function picture(page: Page, name: string, whole = false): Promise<void> {
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((one) => one.effect?.getComputedTiming().endTime !== Number.POSITIVE_INFINITY).map((one) => one.finished.catch(() => undefined))));
+  await shoot(page, name, whole);
+}
 /** Long enough for the draft to be written. */
 const kept = (page: Page) => page.waitForTimeout(1100);
 
@@ -46,7 +51,7 @@ test.describe("home page", () => {
     await pattern(page).fill("b(an)+a");
     await page.getByRole("textbox", { name: "Text on the platform" }).fill("a banana");
     await expect(page.locator("[data-tone]").first()).toHaveAttribute("data-tone", "arrived");
-    await shoot(page, "home-own-pattern");
+    await picture(page, "home-own-pattern");
     await page.getByRole("link", { name: "Open in the tester" }).first().click();
     await expect(pattern(page)).toHaveValue("b(an)+a");
     await expect(text(page)).toHaveValue("a banana");
@@ -65,7 +70,7 @@ for (const size of ["desktop", "phone"] as const) {
       const problems = watch(page);
       await open(page, "/tester/");
       await expect(count(page)).toContainText("3 matches");
-      await shoot(page, `tester-start-${size}`);
+      await picture(page, `tester-start-${size}`);
       await pattern(page).fill(String.raw`\d+`);
       await expect(count(page)).toContainText("18 matches");
       await page.getByRole("button", { name: "Undo", exact: true }).click();
@@ -113,7 +118,7 @@ for (const size of ["desktop", "phone"] as const) {
       await pattern(page).fill("(a+)+b");
       await text(page).fill("a".repeat(40));
       await expect(page.getByRole("heading", { name: "Matching was stopped after 2 seconds" })).toBeVisible({ timeout: 8000 });
-      await shoot(page, `tester-stopped-${size}`);
+      await picture(page, `tester-stopped-${size}`);
       await pattern(page).fill("a+");
       await expect(count(page)).toContainText("1 match", { timeout: 3000 });
     });
@@ -124,22 +129,22 @@ for (const size of ["desktop", "phone"] as const) {
       if (phone) {
         await go(page, "Line");
         await expect(page.getByRole("button", { name: "Go", exact: true })).toBeVisible();
-        await shoot(page, "tester-line-phone");
+        await picture(page, "tester-line-phone");
       }
       await go(page, "Explanation");
       await expect(page.getByText(/named .?year/).first()).toBeVisible();
-      await shoot(page, `tester-explanation-${size}`);
+      await picture(page, `tester-explanation-${size}`);
       expect(await covered(page)).toEqual([]);
       await go(page, "Tests");
       await expect(page.getByText("4 of 4 passing").last()).toBeVisible();
       await page.getByRole("textbox", { name: "Test 3 text" }).fill("on 2024-12-01");
       await expect(page.getByText("3 of 4 passing").last()).toBeVisible();
-      await shoot(page, `tester-tests-${size}`);
+      await picture(page, `tester-tests-${size}`);
       await go(page, "Code");
       await expect(page.getByRole("button", { name: /Python/ })).toBeVisible();
       await page.getByRole("button", { name: /Python/ }).click();
       await expect(page.locator("pre code")).toContainText("import re");
-      await shoot(page, `tester-code-${size}`);
+      await picture(page, `tester-code-${size}`);
       expect(await overflow(page)).toEqual([]);
     });
   });
@@ -175,7 +180,7 @@ test("the load test tells a runaway from a pattern that holds", async ({ page })
   await pattern(page).fill("^(\\w+\\s?)*$");
   await expect(load.getByRole("heading", { name: "Runs away" })).toBeVisible();
   await expect(load.getByText(/takes about 2 times the steps/)).toBeVisible();
-  await shoot(page, "tester-load-test");
+  await picture(page, "tester-load-test");
   await load.getByRole("button", { name: "Try it in this browser" }).click();
   await expect(page.getByRole("heading", { name: "Matching was stopped after 2 seconds" })).toBeVisible({ timeout: 8000 });
 });
@@ -184,7 +189,7 @@ test("the windows of the tester", async ({ page }) => {
   await open(page, "/tester/");
   await page.getByRole("button", { name: "Library" }).click();
   await expect(page.getByRole("dialog", { name: "Pattern library" })).toBeVisible();
-  await shoot(page, "tester-library");
+  await picture(page, "tester-library");
   await page.getByRole("dialog").getByRole("searchbox").fill("semver");
   await page.getByRole("dialog").getByRole("button", { name: /^Load/ }).first().click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -197,7 +202,7 @@ test("the windows of the tester", async ({ page }) => {
   await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
   await page.getByRole("button", { name: "Saved", exact: true }).click();
   await expect(page.getByRole("dialog").getByRole("textbox", { name: "Name" })).toHaveValue("My dates");
-  await shoot(page, "tester-saved");
+  await picture(page, "tester-saved");
   await page.getByRole("dialog").getByRole("button", { name: "Delete My dates" }).click();
   await expect(page.getByText("Nothing saved yet.")).toBeVisible();
   await page.getByRole("dialog").getByRole("button", { name: "Undo" }).click();
@@ -205,11 +210,11 @@ test("the windows of the tester", async ({ page }) => {
   await page.keyboard.press("Escape");
 
   await page.getByRole("button", { name: "Export" }).click();
-  await shoot(page, "tester-export");
+  await picture(page, "tester-export");
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const link = await page.getByRole("textbox", { name: "Share link" }).inputValue();
-  await shoot(page, "tester-share");
+  await picture(page, "tester-share");
   const other = await page.context().browser()!.newContext();
   const second = await other.newPage();
   await open(second, link);
@@ -240,7 +245,7 @@ test("a pattern is made from two marked pieces of the text", async ({ page }) =>
   await select("XY-77");
   await expect(window_.getByRole("status")).toHaveText("It finds your 2 pieces and nothing else.");
   await expect(window_.getByRole("button", { name: "Use this pattern" })).toBeEnabled();
-  await shoot(page, "tester-from-examples");
+  await picture(page, "tester-from-examples");
   await window_.getByRole("button", { name: "Use this pattern" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(pattern(page)).toHaveValue(String.raw`[A-Z]{2}-\d{2,4}`);
@@ -257,7 +262,7 @@ for (const size of ["desktop", "phone"] as const) {
       const problems = watch(page);
       await open(page, "/lessons/");
       await settle(page);
-      await shoot(page, `lessons-start-${size}`);
+      await picture(page, `lessons-start-${size}`);
       const status = page.locator("#lesson-status");
       await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("Plain letters");
       const field = page.getByRole("textbox", { name: "Pattern", exact: true });
@@ -265,7 +270,7 @@ for (const size of ["desktop", "phone"] as const) {
       await expect(status).toHaveText("6 of 7 are right.");
       await field.fill("cat");
       await expect(status).toHaveText("Solved.");
-      await shoot(page, `lessons-solved-${size}`);
+      await picture(page, `lessons-solved-${size}`);
       await page.getByRole("link", { name: "Next: Any character" }).click();
       await expect(page).toHaveURL(/\/lessons\/#dot$/);
       await expect(field).toHaveValue("bag");
@@ -281,7 +286,7 @@ for (const size of ["desktop", "phone"] as const) {
       await expect(page.getByText("2 of 20 solved")).toBeVisible();
       await page.goto("/lessons/#runaway");
       await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("runaway", { ignoreCase: true });
-      await shoot(page, `lessons-runaway-${size}`, true);
+      await picture(page, `lessons-runaway-${size}`, true);
       if (size === "desktop") {
         await page.getByRole("button", { name: "Start again" }).click();
         await expect(page.getByText("0 of 20 solved")).toBeVisible();
@@ -306,7 +311,10 @@ test("a text file is opened, whatever wrote it, and a picture is turned away", a
   await expect(text(page)).toHaveValue("Grüße vom 2026-12-24\nund 2027-01-01");
   await expect(count(page)).toContainText("2 matches");
   await choose(png());
-  await expect(page.getByText("“picture.png” is not a text file")).toBeVisible();
+  await expect(page.getByText("picture.png is not a file this app can open.")).toBeVisible();
+  // A name alone proves nothing: this one says that it is text.
+  await choose({ ...png(), name: "notes.txt", mimeType: "text/plain" });
+  await expect(page.getByText("“notes.txt” is not a text file")).toBeVisible();
   await expect(text(page)).toHaveValue("Grüße vom 2026-12-24\nund 2027-01-01");
   await page.getByRole("button", { name: "Undo", exact: true }).first().click();
   await expect(count(page)).toContainText("3 matches");
@@ -328,7 +336,8 @@ test("everything that was kept can be cleared", async ({ page }) => {
   await expect(stored).toContainText("My secret");
   await expect(stored).toContainText("1 solved");
   await stored.getByRole("button", { name: "Clear saved work" }).click();
-  await page.getByRole("dialog").getByRole("button", { name: "Clear saved work" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Clear saved work" }).dblclick();
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(stored.getByRole("button", { name: "Clear saved work" })).toBeDisabled();
   // Nothing of it is left, wherever it may have been.
   const left = await page.evaluate(async () => {
@@ -359,6 +368,8 @@ test("work in two tabs is not lost", async ({ page, context }) => {
   await open(page, "/tester/");
   const other = await context.newPage();
   await open(other, "/tester/");
+  // What changes in the first second after opening counts as the page's own doing.
+  await page.waitForTimeout(1200);
   await pattern(page).fill("first");
   await kept(page);
   await pattern(other).fill("second");
@@ -379,29 +390,173 @@ for (const lang of ["de", "uk", "ar"]) {
       await page.waitForFunction((wanted) => document.documentElement.lang === wanted && document.documentElement.dataset.loadout === "ready", lang);
       await settle(page);
       for (const one of [...(await overflow(page)), ...(await covered(page))]) wide.push(`${route} ${one}`);
-      await shoot(page, `small-${lang}-${route.replace(/\W+/g, "") || "home"}`);
+      await picture(page, `small-${lang}-${route.replace(/\W+/g, "") || "home"}`);
     }
     await page.goto(`/tester/?lang=${lang}`);
     const bar = page.locator("nav:has(button:nth-of-type(5)) > button");
     for (let nth = 0; nth < 5; nth++) {
       await bar.nth(nth).click();
       for (const one of await overflow(page)) wide.push(`part ${nth + 1}: ${one}`);
-      await shoot(page, `small-${lang}-part-${nth + 1}`);
+      await picture(page, `small-${lang}-part-${nth + 1}`);
     }
     expect(wide).toEqual([]);
   });
 }
 
-test("pictures of the long panes", async ({ page }) => {
+test("the long panes, for the eye", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await open(page, "/tester/");
   await expect(count(page)).toContainText("3 matches");
   const part = (name: string) => page.getByRole("group", { name: "Results" }).getByRole("button", { name }).click();
   await part("Tests");
   await expect(page.getByRole("heading", { name: "These nearly match" })).toBeVisible();
-  await shoot(page, "whole-tests", true);
+  await picture(page, "whole-tests", true);
   await pattern(page).fill("^(\\w+\\s?)*$");
   await part("Checks");
   await expect(page.getByRole("heading", { name: "Runs away" })).toBeVisible();
-  await shoot(page, "whole-checks", true);
+  await picture(page, "whole-checks", true);
+});
+
+test("pointing at a part lights it up in the pattern, on the line and in the explanation", async ({ page }) => {
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+  await page.getByRole("group", { name: "Results" }).getByRole("button", { name: "Explanation" }).click();
+  const lit = page.locator("svg [data-lit]");
+  await expect(lit).toHaveCount(0);
+  const top = await page.evaluate(() => window.scrollY);
+
+  // In the pattern: the {4} after \d.
+  const spot = await page.locator("pre [data-at]").filter({ hasText: "{4}" }).first().boundingBox();
+  if (!spot) throw new Error("no {4}");
+  await page.mouse.move(spot.x + spot.width / 2, spot.y + spot.height / 2);
+  await expect(page.locator("#pattern-hint")).toContainText("exactly 4 times");
+  await expect(lit).not.toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Results" }).getByRole("button", { pressed: true, name: /exactly 4 times/ })).toBeVisible();
+  await picture(page, "tester-pointing");
+
+  // In the explanation: the month.
+  await page.getByRole("button", { name: /named .month/ }).hover();
+  await expect(page.locator("pre [data-lit]").first()).toBeVisible();
+  await expect(page.locator("#pattern-hint")).toContainText("month");
+  expect(await page.evaluate(() => window.scrollY)).toBe(top);
+
+  // Nothing stays lit once the pointer has left.
+  await page.mouse.move(2, 2);
+  await expect(lit).toHaveCount(0);
+});
+
+test("Undo in a message takes back what the message names, whatever was typed since", async ({ page }) => {
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await expect(pattern(page)).toHaveValue("");
+  await pattern(page).pressSequentially("ab");
+  const undo = (what: string) => page.locator(".k-toast").filter({ hasText: what }).getByRole("button", { name: "Undo" }).click();
+  await undo("Cleared the pattern");
+  await expect(pattern(page)).toHaveValue(/year/);
+  await expect(count(page)).toContainText("3 matches");
+  // And what was typed is one step away.
+  await page.getByRole("button", { name: "Undo", exact: true }).first().click();
+  await expect(pattern(page)).toHaveValue("ab");
+
+  // A saved pattern that gets replaced comes back, too.
+  const save = async (value: string) => {
+    await pattern(page).fill(value);
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await page.getByRole("combobox", { name: "Name" }).fill("Order");
+    await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+  };
+  await save("one");
+  await save("two");
+  await undo("Replaced “Order”");
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await expect(page.getByRole("dialog").getByRole("listitem")).toHaveCount(1);
+  await expect(page.getByRole("dialog").getByRole("listitem")).toContainText("one");
+});
+
+test("a double click does what one click does", async ({ page }) => {
+  await open(page, "/");
+  await settle(page);
+  await page.getByRole("button", { name: "Go", exact: true }).first().dblclick();
+  await expect(page.getByRole("button", { name: "Pause" }).first()).toBeVisible();
+
+  await open(page, "/tester/");
+  await expect(count(page)).toContainText("3 matches");
+  const flags = page.getByRole("group", { name: "Flags" }).getByRole("button", { pressed: true });
+  await expect(flags).toHaveCount(1);
+  await page.getByRole("button", { name: "Export" }).click();
+  // Where an entry lies over one of the flags, the second click would switch that flag.
+  const entry = await page.getByRole("button", { name: "Matches as JSON" }).boundingBox();
+  const flag = await page.getByRole("group", { name: "Flags" }).getByRole("button").last().boundingBox();
+  if (!entry || !flag) throw new Error("nothing to click on");
+  const [top, bottom] = [Math.max(entry.y, flag.y), Math.min(entry.y + entry.height, flag.y + flag.height)];
+  expect(bottom - top).toBeGreaterThan(4);
+  const spot = [flag.x + flag.width / 2, (top + bottom) / 2] as const;
+  let files = 0;
+  page.on("download", () => (files += 1));
+  await page.mouse.dblclick(...spot);
+  await page.waitForTimeout(800);
+  expect(files).toBe(1);
+  await expect(flags).toHaveCount(1);
+  // A moment later the same place can be clicked.
+  await page.mouse.click(...spot);
+  await expect(flags).toHaveCount(2);
+});
+
+test("a file holds what the pattern finds now, not what the page still shows", async ({ page }) => {
+  await open(page, "/tester/");
+  const [slow, line] = ["(a+)+b|c", `${"a".repeat(25)}c`];
+  await pattern(page).fill("a");
+  await text(page).fill(line);
+  await expect(count(page)).toContainText("25 matches");
+  await page.getByRole("button", { name: "Export" }).click();
+  // The menu stays open while the pattern changes under it.
+  await pattern(page).evaluate((field: HTMLTextAreaElement, value) => {
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(field, value);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  }, slow);
+  const table = await saved(page, () => page.getByRole("button", { name: "Matches as a table (CSV)" }).click());
+  expect(table.text).toBe("\ufeffmatch,start,end,text,group 1\r\n1,25,26,c,\r\n");
+});
+
+test("a reload right after typing loses nothing", async ({ page }) => {
+  await open(page, "/tester/");
+  await page.waitForTimeout(1200);
+  await text(page).click();
+  await page.keyboard.press("ControlOrMeta+a");
+  await page.keyboard.type("typed just now");
+  await page.reload();
+  await expect(text(page)).toHaveValue("typed just now");
+});
+
+test("very much and very long things have room", async ({ page }) => {
+  const long = "Bestellnummern_aus_dem_Warenlager_in_Niederoesterreich_seit_2019";
+  await page.addInitScript((name) => {
+    const state = { pattern: `(?<${name}>\\w+)-\\d{4}`, flags: "g", text: "ab-1234", mode: "match", replacement: "", template: "", tests: [] };
+    localStorage.setItem("regexlab:saved", JSON.stringify(Array.from({ length: 200 }, (_, index) => ({ id: `t${index}`, name: `${index + 1} ${name}`, savedAt: 1.76e12 + index * 6e7, state }))));
+  }, long);
+  const wide: string[] = [];
+  for (const size of ["phone", "desktop"] as const) {
+    await page.setViewportSize(sizes[size]);
+    await open(page, "/tester/");
+    if (size === "phone") await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "Saved", exact: true }).click();
+    const list = page.getByRole("dialog", { name: "Saved patterns" });
+    await expect(list.getByRole("listitem")).toHaveCount(200);
+    for (const one of await overflow(page)) wide.push(`${size} saved: ${one}`);
+    await picture(page, `many-saved-${size}`);
+    await list.getByRole("button", { name: "Load" }).first().click();
+    await expect(count(page)).toContainText("1 match");
+    for (const one of await overflow(page)) wide.push(`${size} tester: ${one}`);
+    await picture(page, `long-name-${size}`);
+    // A pattern of two thousand characters stays in its field.
+    await pattern(page).fill(Array.from({ length: 180 }, (_, index) => `word${index}|`).join("") + "end");
+    await expect(count(page)).toContainText("0 matches");
+    const height = await pattern(page).evaluate((field) => field.parentElement?.clientHeight ?? 0);
+    expect(height).toBeLessThan(200);
+    for (const one of await overflow(page)) wide.push(`${size} long pattern: ${one}`);
+    await picture(page, `long-pattern-${size}`);
+  }
+  expect(wide).toEqual([]);
 });

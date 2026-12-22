@@ -30,6 +30,9 @@ export function Tests({ onWatch }: { onWatch: (text: string) => void }) {
   const focus = (id: string) => requestAnimationFrame(() => list.current?.querySelector<HTMLInputElement>(`[data-test="${id}"]`)?.focus());
 
   const add = (expect: TestCase["expect"], after = tests.length - 1) => {
+    // An empty line of the same kind is already waiting for its text.
+    const waiting = tests.find((test) => !test.text && test.expect === expect);
+    if (waiting) return focus(waiting.id);
     const test: TestCase = { id: newId(), text: "", expect };
     change([...tests.slice(0, after + 1), test, ...tests.slice(after + 1)]);
     focus(test.id);

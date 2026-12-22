@@ -3,14 +3,11 @@
 import { type CSSProperties, memo, type PointerEvent, type ReactNode } from "react";
 import type { Span } from "@/lib/regex/ast";
 import type { Line } from "@/lib/rail/line";
-import type { Area, Network, Plate } from "@/lib/rail/network";
+import { type Area, lineOf, type Network, outline, type Plate, type Point, strokesOf } from "@/lib/rail/network";
 import { t } from "@/i18n";
 import s from "./rail.module.css";
 
-/** Capture groups take the colours of the lines in turn; 0 is the main line. */
-export const lineOf = (group: number): number => (group ? ((group - 1) % 5) + 1 : 0);
-
-const join = (points: readonly (readonly [number, number])[]) => points.map(([x, y]) => `${Math.round(x * 10) / 10},${Math.round(y * 10) / 10}`).join(" ");
+export { lineOf };
 
 /** What one step of a journey changes in the drawing. */
 export interface Sight {
@@ -31,13 +28,13 @@ function warmth(tries: number, most: number): number {
 
 const Ground = memo(function Ground({ network, bleed }: { network: Network; bleed: boolean }) {
   const { start, end } = network;
+  const leadIn: Point[] = [[bleed ? -4000 : start[0] - 200, start[1]], [start[0] + 24, start[1]]];
+  const leadOut: Point[] = [end, [end[0] + 4000, end[1]]];
   return (
     <>
-      <polyline data-line="0" className={s.track} points={join([[bleed ? -4000 : start[0] - 200, start[1]], [start[0] + 24, start[1]]])} />
-      {[...network.tracks.values()].map((track) => (
-        <polyline key={track.id} data-line={lineOf(track.group)} data-kind={track.kind} className={s.track} points={join(track.points)} />
+      {strokesOf(network).map(({ line, scout, ways }) => (
+        <path key={`${line} ${scout}`} data-line={line} data-kind={scout ? "scout" : undefined} className={s.track} d={outline(line || scout ? ways : [leadIn, ...ways, ...(bleed ? [leadOut] : [])])} />
       ))}
-      {bleed ? <polyline data-line="0" className={s.track} points={join([end, [end[0] + 4000, end[1]]])} /> : null}
       {network.captions.map((caption) => (
         <text key={caption.piece} className={s.caption} x={caption.x} y={caption.y} textAnchor="middle">
           {caption.text}

@@ -58,11 +58,13 @@ function SaveForm({ onClose }: { onClose: () => void }) {
   const save = (event: FormEvent) => {
     event.preventDefault();
     const label = wanted || work.pattern.slice(0, 40) || t("Untitled pattern");
-    const how = savePattern(label, work);
+    const done = savePattern(label, work);
+    const { how } = done;
     if (how === "full") toast.error(t("There is room for {count} saved patterns. Delete one you no longer need.", { count: saved.length }));
     else if (how === "refused") toast.error(t("Your browser refused to store the pattern. Its storage may be full or switched off."));
     else {
-      toast.success(how === "replaced" ? t("Replaced “{name}” with this version", { name: label }) : t("Saved “{name}” in this browser", { name: label }));
+      if (done.how === "replaced") toast.success(t("Replaced “{name}” with this version", { name: label }), { action: { label: t("Undo"), onClick: done.back } });
+      else toast.success(t("Saved “{name}” in this browser", { name: label }));
       onClose();
     }
   };

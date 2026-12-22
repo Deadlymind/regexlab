@@ -51,12 +51,12 @@ export function StoredWork() {
   if (lessons.length) kept.push([t("Lessons"), t("{solved} solved", { solved: lessons.filter((lesson) => lesson.solved).length })]);
 
   const clear = async () => {
+    setAsking(false);
     await draft.forget();
     removeAll();
     forgetProgress();
     setWork(null);
     setAside(null);
-    setAsking(false);
     toast.success(t("Your saved work is gone from this browser."));
   };
   return (

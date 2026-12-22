@@ -2,6 +2,11 @@
 .field {
   display: grid;
   min-width: 0;
+  /* A very long pattern scrolls in its field instead of pushing everything else off the page. */
+  max-height: 11.5rem;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
   background: var(--panel);
   color: var(--ink);
   font-family: var(--code);
@@ -26,9 +31,6 @@
   white-space: pre-wrap;
   word-break: break-all;
   overflow-wrap: anywhere;
-}
-.field > pre {
-  pointer-events: none;
 }
 .field > textarea {
   position: relative;

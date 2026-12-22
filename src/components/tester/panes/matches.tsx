@@ -84,7 +84,6 @@ export function Matches({ onWatch }: { onWatch: () => void }) {
     const item = list.current?.querySelector<HTMLElement>(`[data-match="${match.index}"]`);
     if (!item) return;
     item.dataset.near = "";
-    if (match.from === "text") item.scrollIntoView({ block: "nearest" });
     return () => {
       delete item.dataset.near;
     };

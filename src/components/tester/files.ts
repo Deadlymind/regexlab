@@ -9,14 +9,25 @@ import type { LabState } from "@/lib/regex/state";
 
 /** Everything the tester can hand out as a file. */
 
-/** All matches. Of very many the page only holds the first ones, so they are looked for once more. */
-export async function everyMatch(work: LabState, result: RunSuccess): Promise<RunSuccess> {
-  if (!result.truncated) return result;
+/**
+ * All matches of the work as it is now. `result` is what the page shows, or null when that belongs to
+ * an earlier moment. Of very many matches the page only holds the first ones, so all are looked for again.
+ */
+export async function everyMatch(work: LabState, result: RunSuccess | null): Promise<RunSuccess> {
+  return result && !result.truncated ? result : again({ ...work, mode: "match", tests: [] });
+}
+
+/** What replacing, splitting or listing makes of the text as it is now. */
+export async function wholeOutput(work: LabState, result: RunSuccess | null): Promise<string> {
+  return (result ?? (await again({ ...work, tests: [] }))).output ?? "";
+}
+
+async function again(work: LabState): Promise<RunSuccess> {
   const runner = new RegexRunner(20_000);
-  const outcome = await runner.run({ ...work, mode: "match", tests: [], maxMatches: Number.POSITIVE_INFINITY });
+  const outcome = await runner.run({ ...work, maxMatches: Number.POSITIVE_INFINITY });
   runner.dispose();
-  if (!outcome?.ok) throw new Error(t("There are too many matches to collect them in one file."));
-  return outcome;
+  if (outcome?.ok) return outcome;
+  throw new Error(outcome && "timeout" in outcome ? t("The search took longer than 20 seconds and was stopped.") : t("Fix the error in the pattern first."));
 }
 
 /** The line as it stands on a sheet: broken into rows that are still easy to read. */
