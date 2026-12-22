@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Barlow, Barlow_Condensed, Overpass_Mono, Sofia_Sans_Condensed } from "next/font/google";
+import { Barlow, Barlow_Condensed, Overpass_Mono, Roboto_Condensed } from "next/font/google";
 import { ThemeProvider } from "@/components/shell/theme";
 import { Kit } from "@/kit";
 import { Arrive } from "@/kit/Arrive";
@@ -9,8 +9,8 @@ import "./globals.css";
 
 const sign = Barlow_Condensed({ variable: "--font-sign", subsets: ["latin"], weight: ["600", "700"], display: "swap" });
 const text = Barlow({ variable: "--font-text", subsets: ["latin"], weight: ["400", "500", "600"], display: "swap" });
-/** Barlow Condensed has no Cyrillic letters. This one was drawn for a city and its signs as well, and is only fetched for Russian and Ukrainian. */
-const cyrillic = Sofia_Sans_Condensed({ variable: "--font-cyrillic", subsets: ["cyrillic"], weight: ["600", "700"], display: "swap", preload: false });
+/** Barlow Condensed has no Cyrillic letters. This one has them in the same build, and is only fetched for Russian and Ukrainian. */
+const cyrillic = Roboto_Condensed({ variable: "--font-cyrillic", subsets: ["cyrillic"], weight: ["600", "700"], display: "swap", preload: false });
 /** Made from the letters of road signs. What counts in a pattern: ( is not mixed up with [, 0 with O, or 1 with l. */
 const code = Overpass_Mono({ variable: "--font-code", subsets: ["latin"], weight: ["400", "700"], display: "swap" });
 

@@ -187,7 +187,7 @@ test("examples are made from the pattern and become tests", async ({ page }) => 
   await page.getByRole("button", { name: "Undo", exact: true }).first().click();
   await expect(page.getByText("4 of 4 passing").last()).toBeVisible();
   await examples.getByRole("button", { name: "Send the train along this line" }).last().click();
-  await expect(page.getByText("One line on its own")).toBeVisible();
+  await expect(page.getByText("Another text is running")).toBeVisible();
 });
 
 test("the load test tells a runaway from a pattern that holds", async ({ page }) => {
@@ -308,6 +308,7 @@ for (const size of ["desktop", "phone"] as const) {
       await expect(page.getByText("2 of 20 solved")).toBeVisible();
       await page.goto("/lessons/#runaway");
       await expect(page.getByRole("heading", { level: 2 }).first()).toContainText("runaway", { ignoreCase: true });
+      await expect(status).toHaveText("4 of 5 are right.");
       await picture(page, `lessons-runaway-${size}`, true);
       if (size === "desktop") {
         await page.getByRole("button", { name: "Start again" }).click();
@@ -426,9 +427,27 @@ for (const lang of ["de", "uk", "ar"]) {
     const range = page.locator("svg ~ input[type=range]");
     await expect(range).toHaveValue((await range.getAttribute("max")) ?? "");
     expect(await range.evaluate((element) => element.getBoundingClientRect().right - (element.parentElement?.querySelector("svg + span")?.getBoundingClientRect().right ?? 0))).toBeLessThan(8);
+    // An error takes room from the line, and pushes nothing over the foot of the page.
+    await page.locator("#pattern").fill("(?<year>\\d{4})-(?<month");
+    await page.waitForTimeout(400);
+    const [board, foot] = await page.evaluate(() => [[...document.querySelectorAll("main section")].filter((one) => one.getClientRects().length).at(-1)?.getBoundingClientRect().bottom ?? 0, document.querySelector("body footer")?.getBoundingClientRect().top ?? 0]);
+    expect(board).toBeLessThanOrEqual(foot + 1);
+    await picture(page, `small-${lang}-line-error`);
     expect(wide).toEqual([]);
   });
 }
+
+test("a phone held sideways, for the eye", async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  const wide: string[] = [];
+  for (const [name, route] of [["home", "/"], ["tester", "/tester/"], ["lessons", "/lessons/"], ["library", "/library/"]]) {
+    await open(page, route);
+    await settle(page);
+    for (const one of [...(await overflow(page)), ...(await covered(page))]) wide.push(`${route} ${one}`);
+    await picture(page, `sideways-${name}`);
+  }
+  expect(wide).toEqual([]);
+});
 
 test("a small laptop shows the whole railway at once", async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 650 });
@@ -443,20 +462,6 @@ test("a small laptop shows the whole railway at once", async ({ page }) => {
   await picture(page, "laptop-tester");
   await open(page, "/lessons/#again");
   await picture(page, "laptop-lessons");
-});
-
-test("typefaces for the pattern, for the eye", async ({ page }) => {
-  const names = ["Overpass Mono", "JetBrains Mono", "Roboto Mono", "Source Code Pro", "Red Hat Mono", "Sometype Mono", "B612 Mono"];
-  const sample = "^(?:[a-z]{1,2}|\\d+)*?(?<year>\\d{4})\\b.$ 0O 1lI| ;:,. (a) [a] {a}";
-  await page.setViewportSize({ width: 1200, height: 900 });
-  await page.setContent(
-    `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${names.map((name) => `family=${name.replaceAll(" ", "+")}:wght@400;700`).join("&")}&display=block">${names
-      .map((name) => `<p style="margin:14px 20px;font:22px '${name}'"><small style="font:13px sans-serif">${name}</small><br>${sample.replaceAll("<", "&lt;")}<br><b>${sample.replaceAll("<", "&lt;")}</b></p>`)
-      .join("")}`,
-  );
-  await page.waitForLoadState("networkidle");
-  await page.evaluate(() => document.fonts.ready);
-  await shoot(page, "typefaces", true);
 });
 
 test("the long panes, for the eye", async ({ page }) => {

@@ -70,7 +70,7 @@ const LitContext = createContext<Lit | null>(null);
 const NearContext = createContext<Near | null>(null);
 
 function need<T>(value: T | null): T {
-  if (!value) throw new Error("This part belongs into the tester.");
+  if (!value) throw new Error("This part belongs in the tester.");
   return value;
 }
 export const useLab = (): Lab => need(useContext(LabContext));

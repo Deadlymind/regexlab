@@ -17,7 +17,8 @@
   min-width: 0;
   width: 100%;
   margin: 0;
-  padding: var(--field-pad, 0.6rem 0.8rem);
+  /* The letters of this typeface stand a little high in their line. */
+  padding: calc(var(--field-pad, 0.6rem) + 0.1em) var(--field-side, 0.8rem) calc(var(--field-pad, 0.6rem) - 0.1em);
   border: 0;
   border-radius: 0;
   background: transparent;

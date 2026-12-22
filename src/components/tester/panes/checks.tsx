@@ -36,7 +36,7 @@ export function Checks({ onWatch, onText }: { onWatch: (text: string) => void; o
       ) : (
         <p className={s.fine}>
           <CircleCheck size={21} aria-hidden="true" />
-          {t("None of the common mistakes is in this pattern.")}
+          {t("No usual mistake was found in this pattern.")}
         </p>
       )}
       <LoadTest onWatch={onWatch} onText={onText} />

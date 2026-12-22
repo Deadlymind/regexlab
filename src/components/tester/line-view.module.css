@@ -122,18 +122,15 @@
     flex: 1;
     display: flex;
     flex-direction: column;
-    min-height: 0;
   }
   .band > :first-child:has(.corner) {
     flex: 1;
     display: flex;
     flex-direction: column;
-    min-height: 13rem;
   }
   .band > :first-child:has(.corner) > [data-scrolls] {
-    flex: 1;
+    flex: 1 1 9.5rem;
     align-content: safe center;
-    min-height: 0;
     max-height: none;
   }
   .corner {
@@ -152,9 +149,10 @@
   }
   .same {
     flex: 1 1 8rem;
+    gap: 0.35rem;
     min-width: 0;
-    font-size: 0.9375rem;
-    line-height: 1.25;
+    font-size: 0.875rem;
+    line-height: 1.3;
   }
   .same svg {
     flex: none;

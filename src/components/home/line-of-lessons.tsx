@@ -20,7 +20,7 @@ export function LineOfLessons() {
         <div className={s.top}>
           <h2 id="lessons">New to this? Twenty stops to the end of the line</h2>
           <div>
-            <p>Each lesson is a small puzzle. Some lines have to pass, others have to be stopped, and the train shows you why it went wrong.</p>
+            <p>Each lesson is a small puzzle. Some lines have to pass, others have to be stopped, and the train shows you where it goes wrong.</p>
             <Link href={begun && next > 0 ? `/lessons/#${LESSONS[next].id}` : "/lessons/"} className={s.start} data-user-content="">
               {next < 0 ? t("Open the lessons") : begun ? t("Go on with lesson {n}", { n: next + 1 }) : t("Start with the first lesson")}
             </Link>

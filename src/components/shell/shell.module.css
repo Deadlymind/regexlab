@@ -14,7 +14,8 @@
   align-items: center;
   gap: 0.65rem;
   min-height: 2.75rem;
-  font-family: var(--sign);
+  /* The name looks the same in every language. */
+  font-family: var(--font-sign), var(--sign);
   font-size: 1.65rem;
   font-weight: 700;
   line-height: 1;

@@ -117,7 +117,7 @@ export function LineView({ onFull, onHide }: { onFull: () => void; onHide: () =>
       {skipped ? <p className={s.note}>{plural(skipped, "{number} character before it is left out", "{number} characters before it are left out", { number: skipped.toLocaleString(locale()) })}</p> : null}
       {guest !== null ? (
         <>
-          <p>{t("One line on its own")}</p>
+          <p>{t("Another text is running")}</p>
           <button type="button" className={s.link} onClick={() => invite(null)}>
             {t("Back to your text")}
           </button>
@@ -175,10 +175,10 @@ export function LineView({ onFull, onHide }: { onFull: () => void; onHide: () =>
             </>
           ) : trip.ok ? (
             <p className={s.gap} data-user-content="">
-              {[...trip.line.gaps.map(gapText), t("The matches below are right all the same: they come from this browser’s own engine.")].join(" ")}
+              {[...trip.line.gaps.map(gapText), t("The matches are right all the same: they come from this browser’s own engine.")].join(" ")}
             </p>
           ) : (
-            <p className={s.gap}>{t("The pattern has an error. This is the line before it.")}</p>
+            <p className={s.gap}>{t("The pattern has an error. The line still shows it as it was before.")}</p>
           )}
         </div>
       </div>

@@ -148,7 +148,7 @@
 }
 .field {
   --field-size: 1.35rem;
-  --field-pad: 0.35rem 0.8rem;
+  --field-pad: 0.35rem;
   border-radius: 2px;
 }
 .board > :last-child:not(.flags) {
@@ -240,6 +240,8 @@
   background: var(--panel);
 }
 .lines code {
+  position: relative;
+  inset-block-start: 0.1em;
   min-width: 0;
   overflow-wrap: anywhere;
 }

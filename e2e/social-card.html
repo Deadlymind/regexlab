@@ -42,13 +42,13 @@
     text-anchor: middle;
   }
   .card-line .sign {
-    font: 600 17px var(--sign);
+    font: 600 17px var(--font-sign), var(--sign);
   }
   .card-line .code {
     font: 400 16px var(--code);
   }
   .card-line .cap {
-    font: 600 15px var(--sign);
+    font: 600 15px var(--font-sign), var(--sign);
   }
   .card-line .car rect {
     fill: #ffffff;
@@ -103,6 +103,12 @@
     font-size: 58px;
     line-height: 1.25;
   }
+  .card-text:lang(ko) {
+    word-break: keep-all;
+  }
+  .card-text:lang(ja) {
+    word-break: auto-phrase;
+  }
   .card-name {
     display: flex;
     align-items: center;
@@ -115,7 +121,7 @@
     border-radius: 18px;
   }
   .card-name p {
-    font: 700 52px/1 var(--sign);
+    font: 700 52px/1 var(--font-sign), var(--sign);
     white-space: nowrap;
   }
 </style>
