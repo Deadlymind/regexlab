@@ -39,7 +39,7 @@ const sections: { title: string; body: string[] }[] = [
   {
     title: "Data we collect",
     body: [
-      "RegexLab does not collect, store or transmit your patterns, your test text, your tests or any personal information.",
+      "Your patterns, your test text and your tests never reach us, and we do not ask for any personal information.",
       "The site is delivered as static files. Like any website, the hosting provider that serves those files may keep standard technical access logs (such as IP address, browser type and time of request) for security and reliability. These logs never contain what you type into the tester.",
     ],
   },

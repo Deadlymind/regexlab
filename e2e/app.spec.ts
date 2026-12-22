@@ -190,6 +190,44 @@ test("examples are made from the pattern and become tests", async ({ page }) => 
   await expect(page.getByText("Another text is running")).toBeVisible();
 });
 
+test("a pattern takes five hundred tests, and says what it leaves out", async ({ page }) => {
+  await open(page, "/tester/");
+  const results = page.getByRole("group", { name: "Results" });
+  await results.getByRole("button", { name: "Tests" }).click();
+  const rows = page.getByRole("textbox", { name: /^Test \d+ text$/ });
+  await expect(rows).toHaveCount(4);
+  await page.getByRole("button", { name: "Must match", exact: true }).click();
+  await expect(rows).toHaveCount(5);
+  await rows.last().evaluate((field) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", Array.from({ length: 600 }, (_, nth) => `line ${nth + 1}`).join("\n"));
+    field.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  });
+  await expect(rows).toHaveCount(500);
+  await expect(rows.last()).toHaveValue("line 496");
+  const message = page.locator(".k-toast").filter({ hasText: "A pattern can have up to 500 tests" });
+  await expect(message).toContainText("104 lines were left out.");
+  await picture(page, "tests-full");
+  // A row of its own has no room either, and nothing got lost with it.
+  await page.getByRole("button", { name: "Must not match", exact: true }).click();
+  await expect(message).toBeVisible();
+  await expect(message).not.toContainText("left out");
+  await expect(rows).toHaveCount(500);
+
+  // What was saved comes back whole, also when it is read from the storage again.
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await page.getByRole("combobox", { name: "Name" }).fill("Many");
+  await page.getByRole("dialog").getByRole("button", { name: "Save", exact: true }).click();
+  await page.reload();
+  await page.waitForFunction(() => document.documentElement.dataset.loadout === "ready");
+  await page.getByRole("button", { name: "Clear", exact: true }).click();
+  await page.getByRole("button", { name: "Saved", exact: true }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Load" }).click();
+  await results.getByRole("button", { name: "Tests" }).click();
+  await expect(rows).toHaveCount(500);
+  await expect(rows.last()).toHaveValue("line 496");
+});
+
 test("the load test tells a runaway from a pattern that holds", async ({ page }) => {
   await open(page, "/tester/");
   await page.getByRole("group", { name: "Results" }).getByRole("button", { name: "Checks" }).click();

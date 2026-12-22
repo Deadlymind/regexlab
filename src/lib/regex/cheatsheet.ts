@@ -26,8 +26,9 @@ export const CHEATSHEET: CheatSection[] = [
       { syntax: "\\.", name: "Escaped character", description: "A backslash makes a special character literal. These need escaping outside a class: . * + ? ^ $ ( ) [ ] { } | \\ and / in a regex literal.", example: { pattern: "3\\.14", text: "pi is 3.14" }, keywords: "escape backslash literal dot" },
       { syntax: "\\d", name: "Digit", description: "One digit, 0 to 9. \\D is the opposite: anything that is not a digit.", example: { pattern: "\\d\\d", text: "room 42" }, keywords: "number numeric" },
       { syntax: "\\w", name: "Word character", description: "A letter a–z or A–Z, a digit or an underscore. \\W is the opposite. Accented letters are not included.", example: { pattern: "\\w+", text: "snake_case-2" }, keywords: "alphanumeric letter" },
-      { syntax: "\\s", name: "Whitespace", description: "A space, tab, line break or other Unicode space. \\S is the opposite: any visible character.", example: { pattern: "a\\sb", text: "a b" }, keywords: "space blank" },
+      { syntax: "\\s", name: "Whitespace", description: "A space, tab, line break or other Unicode space. \\S is the opposite: anything that is not whitespace.", example: { pattern: "a\\sb", text: "a b" }, keywords: "space blank" },
       { syntax: "\\t  \\n  \\r", name: "Tab and line breaks", description: "Tab, line feed and carriage return. Windows line endings are \\r\\n; write \\r?\\n to accept both kinds.", keywords: "newline tab crlf" },
+      { syntax: "\\v  \\f", name: "Vertical tab and form feed", description: "Two control characters from the days of line printers. \\s matches them too.", keywords: "page break" },
       { syntax: "\\xHH", name: "Hex escape", description: "The character with a two-digit hex code, for example \\x41 for A.", example: { pattern: "\\x41", text: "A" }, keywords: "hexadecimal code" },
       { syntax: "\\uHHHH", name: "Unicode escape", description: "The character with a four-digit hex code, for example \\u00e9 for é. With the u flag, \\u{1F600} reaches every code point.", example: { pattern: "\\u00e9", text: "café" }, keywords: "code point" },
       { syntax: "\\0", name: "NUL character", description: "The character with code 0. Must not be followed by another digit.", keywords: "null zero" },
@@ -56,7 +57,7 @@ export const CHEATSHEET: CheatSection[] = [
     entries: [
       { syntax: "^", name: "Start", description: "The start of the text. With the m flag, also the start of every line.", example: { pattern: "^\\w+", text: "first word only" }, keywords: "beginning caret" },
       { syntax: "$", name: "End", description: "The end of the text. With the m flag, also the end of every line.", example: { pattern: "\\w+$", text: "last word only" }, keywords: "dollar finish" },
-      { syntax: "\\b", name: "Word boundary", description: "The position between a word character and a non-word character, or at either end of the text. Matches no characters.", example: { pattern: "\\bcat\\b", text: "cat concat cat" }, keywords: "whole word" },
+      { syntax: "\\b", name: "Word boundary", description: "The position between a word character and a non-word character. The ends of the text count as non-word characters. Matches no characters.", example: { pattern: "\\bcat\\b", text: "cat concat cat" }, keywords: "whole word" },
       { syntax: "\\B", name: "Not a word boundary", description: "Any position that is not a word boundary: inside a word, or between two non-word characters.", example: { pattern: "\\Bcat", text: "cat concat" } },
     ],
   },
@@ -83,7 +84,7 @@ export const CHEATSHEET: CheatSection[] = [
       { syntax: "a|b", name: "Alternation", description: "Either side. It has the lowest precedence, so ^a|b$ means (^a)|(b$): group the alternatives to limit its reach.", example: { pattern: "cat|dog", text: "cat and dog" }, keywords: "or pipe" },
       { syntax: "\\1", name: "Backreference", description: "The same text that group 1 matched. Not the same pattern: the same characters.", example: { pattern: "(\\w)\\1", text: "hello wall" }, keywords: "repeat same" },
       { syntax: "\\k<name>", name: "Named backreference", description: "The same text that the named group matched.", example: { pattern: "(?<q>['\"]).*?\\k<q>", text: "say 'hi' now" } },
-      { syntax: "(?i:abc)", name: "Inline flags", description: "Switches the i, m or s flag on, or off with (?-i:…), for the contents of the group only. Recent engines only (Chrome 125, Firefox 132, Safari 18.2).", keywords: "modifiers case insensitive" },
+      { syntax: "(?i:abc)", name: "Inline flags", description: "Switches the i, m or s flag on, or off with (?-i:…), for the contents of the group only. Recent engines only (Chrome 125, Firefox 132, Safari 26).", keywords: "modifiers case insensitive" },
     ],
   },
   {

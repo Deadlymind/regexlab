@@ -6,6 +6,7 @@ import ui from "@/components/ui/ui.module.css";
 import { t } from "@/i18n";
 import { newId, type TestCase } from "@/lib/regex/state";
 import { useLocale } from "@/use-locale";
+import { fitting } from "../fitting";
 import { useLab } from "../lab";
 import { useAnswer } from "../use-answer";
 import s from "./panes.module.css";
@@ -33,7 +34,7 @@ function Example({ text, stops = null, expect, onWatch }: { text: string; stops?
         {stops === null ? null : visible(text.slice(stops + wrong.length))}
         {text ? null : <i>{t("nothing")}</i>}
       </code>
-      <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare} ${ui.small}`} onClick={() => edit({ tests: [...work.tests, { id: newId(), text, expect }] })} disabled={has || lines} aria-label={say} title={say}>
+      <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare} ${ui.small}`} onClick={() => edit({ tests: [...work.tests, ...fitting([{ id: newId(), text, expect }], work.tests.length)] })} disabled={has || lines} aria-label={say} title={say}>
         {has ? <Check size={18} aria-hidden="true" /> : <Plus size={18} aria-hidden="true" />}
       </button>
       <button type="button" className={`${ui.button} ${ui.quiet} ${ui.bare} ${ui.small}`} onClick={() => onWatch(text)} aria-label={t("Send the train along this line")} title={t("Send the train along this line")}>
@@ -65,7 +66,7 @@ export function ExampleTexts({ onWatch }: { onWatch: (text: string) => void }) {
           <RefreshCw size={16} aria-hidden="true" />
           {t("Another batch")}
         </button>
-        <button type="button" className={`${ui.button} ${ui.small}`} onClick={() => edit({ tests: [...tests, ...open.map((one) => ({ ...one, id: newId() }))] })} disabled={!open.length}>
+        <button type="button" className={`${ui.button} ${ui.small}`} onClick={() => edit({ tests: [...tests, ...fitting(open.map((one) => ({ ...one, id: newId() })), tests.length)] })} disabled={!open.length}>
           <Plus size={17} aria-hidden="true" />
           {t("Add all as tests")}
         </button>

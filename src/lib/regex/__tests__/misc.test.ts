@@ -61,6 +61,12 @@ describe("share links", () => {
     expect(decodeShare(encodeShare(big))?.text).toBe(big.text);
   });
 
+  it("carries every test, however many there are", () => {
+    const tests = Array.from({ length: 800 }, (_, nth) => ({ id: `t${nth}`, text: `line ${nth}`, expect: nth % 2 ? ("none" as const) : ("match" as const) }));
+    const many: LabState = { ...EMPTY_STATE, pattern: "a", tests };
+    expect(sameState(decodeShare(encodeShare(many))!, many)).toBe(true);
+  });
+
   it("rejects fragments that are not share links", () => {
     for (const bad of ["", "#", "#features", "s=1.", "s=1.!!!", "s=2.abcd", "s=1.bm90IGpzb24", "s=1.eyJ4IjoxfQ"]) {
       expect(decodeShare(bad), bad).toBeNull();

@@ -82,6 +82,23 @@ describe("saved patterns", () => {
     expect(loadSaved()).toEqual([]);
   });
 
+  it("keep every test, however many there are", () => {
+    const tests = Array.from({ length: 800 }, (_, nth) => ({ id: `t${nth}`, text: `line ${nth}`, expect: "match" as const }));
+    savePattern("many", { ...DEFAULT_STATE, tests });
+    // Every change reads the whole list and writes it back.
+    savePattern("another", work("x"));
+    expect(loadSaved()[1].state.tests.map(({ text }) => text)).toEqual(tests.map(({ text }) => text));
+  });
+
+  it("say when a new name could not be stored", () => {
+    savePattern("a", work("a"));
+    const [{ id }] = loadSaved();
+    expect(renameSaved(id, "b")).toBe(true);
+    shelf.full = true;
+    expect(renameSaved(id, "c")).toBe(false);
+    expect(loadSaved()[0].name).toBe("b");
+  });
+
   it("say when there is no room, and lose nothing", () => {
     for (let nth = 0; nth < MAX_SAVED; nth++) savePattern(`n${nth}`, work("x"));
     expect(savePattern("one more", work("x")).how).toBe("full");

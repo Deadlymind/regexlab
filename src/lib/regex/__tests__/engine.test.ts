@@ -124,6 +124,33 @@ describe("runRegex: unit tests", () => {
 });
 
 describe("library", () => {
+  const found = (id: string, text: string) => {
+    const { pattern, flags } = LIBRARY.find((e) => e.id === id)!;
+    return [...text.matchAll(new RegExp(pattern, flags))];
+  };
+
+  it("keeps to the line where a value or a message is missing", () => {
+    expect(found("key-value", "name =\nport = 80\r\n\nhost = x ").map(({ groups }) => [groups?.key, groups?.value])).toEqual([
+      ["name", ""],
+      ["port", "80"],
+      ["host", "x"],
+    ]);
+    expect(found("log-line", "2026-03-15 10:00:00 INFO\n2026-03-15 10:00:01 ERROR disk full").map(({ groups }) => groups?.message)).toEqual(["disk full"]);
+  });
+
+  it("removes blank lines and leaves every other line break whole", () => {
+    const { pattern, flags } = LIBRARY.find((e) => e.id === "blank-lines")!;
+    for (const end of ["\n", "\r\n"]) {
+      const lines = (...all: string[]) => all.map((line) => line + end).join("");
+      expect(lines("", "a", "b", "", " \t", "c d").replace(new RegExp(pattern, flags), "")).toBe(lines("a", "b", "c d"));
+    }
+  });
+
+  it("takes an address with its query, and no picture for a link", () => {
+    expect(found("url", "https://example.com?x=1, https://example.com#top. Is it https://example.com? (https://example.com/a)").map(([all]) => all)).toEqual(["https://example.com?x=1", "https://example.com#top", "https://example.com", "https://example.com/a"]);
+    expect(found("markdown-link", "[![Build](https://example.com/badge.svg)](https://example.com/runs) and [text](https://example.org)").map(({ groups }) => [groups?.text, groups?.url])).toEqual([["text", "https://example.org"]]);
+  });
+
   it.each(LIBRARY.map((e) => [e.id, e] as const))("%s: passes its own tests and matches its sample text", (_id, entry) => {
     const state = libraryState(entry);
     const result = runRegex({ ...state });

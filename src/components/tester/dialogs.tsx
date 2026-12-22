@@ -121,8 +121,11 @@ function SavedList({ onClose }: { onClose: () => void }) {
               dir="auto"
               onBlur={(event) => {
                 const next = event.target.value.trim();
-                if (next && next !== one.name) renameSaved(one.id, next);
-                else event.target.value = one.name;
+                const changed = next !== "" && next !== one.name;
+                // With its new name the field is made anew.
+                if (changed && renameSaved(one.id, next)) return;
+                if (changed) toast.error(t("Your browser refused to store the pattern. Its storage may be full or switched off."));
+                event.target.value = one.name;
               }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") event.currentTarget.blur();

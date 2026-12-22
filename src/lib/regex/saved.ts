@@ -73,6 +73,7 @@ export function removeAll(): void {
   tell([]);
 }
 
-export function renameSaved(id: string, name: string): void {
-  store(loadSaved().map((one) => (one.id === id ? { ...one, name } : one)));
+/** False when the browser refuses to store the new name. */
+export function renameSaved(id: string, name: string): boolean {
+  return store(loadSaved().map((one) => (one.id === id ? { ...one, name } : one)));
 }

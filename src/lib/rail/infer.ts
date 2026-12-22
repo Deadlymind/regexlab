@@ -168,13 +168,11 @@ function common(sides: string[], fromEnd: boolean): string {
   return next ? shared.replace(fromEnd ? /^\w+/ : /\w+$/, "") : shared;
 }
 
-const MOST_FINDS = 5000;
 function findsOf(pattern: string, flags: string, text: string): Mark[] | null {
   try {
     const finds: Mark[] = [];
     for (const { index, 0: found } of text.matchAll(new RegExp(pattern, flags))) {
       if (found) finds.push({ start: index, end: index + found.length });
-      if (finds.length >= MOST_FINDS) break;
     }
     return finds;
   } catch {

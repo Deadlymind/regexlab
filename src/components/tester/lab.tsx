@@ -15,6 +15,7 @@ import { EMPTY_STATE, type LabState, sameState } from "@/lib/regex/state";
 import { dropOldDraft, oldDraft } from "@/lib/regex/storage";
 import { exampleIn, inWords, startWork, type Work, workOf } from "@/lib/regex/work";
 import { useLocale } from "@/use-locale";
+import { fitting } from "./fitting";
 import { useRun } from "./use-run";
 
 /** Everything the parts of the tester share. */
@@ -119,7 +120,7 @@ export function LabProvider({ children }: { children: ReactNode }) {
       if (!shared && !example) return false;
       window.history.replaceState(window.history.state, "", pathname);
       // Over the work of the last visit, which stays one step away.
-      if (shared) load(shared, t("Opened the pattern from the link"));
+      if (shared) load({ ...shared, tests: fitting(shared.tests, 0) }, t("Opened the pattern from the link"));
       else if (example) load(workOf(example), t("Loaded “{title}” from the library", { title: t(example.title) }));
       return true;
     };

@@ -62,7 +62,8 @@ export const EMPTY_STATE: LabState = {
   tests: [],
 };
 
-const MAX_TESTS = 500;
+/** The most tests that can be added. Nothing is cut off in here, or it would be lost without a word. */
+export const MAX_TESTS = 500;
 
 /** Validates data that came from outside (a share link or localStorage). Returns null when it is not usable. */
 export function sanitizeState(value: unknown): LabState | null {
@@ -72,7 +73,7 @@ export function sanitizeState(value: unknown): LabState | null {
   const str = (x: unknown, fallback: string) => (typeof x === "string" ? x : fallback);
   const tests: TestCase[] = [];
   if (Array.isArray(v.tests)) {
-    for (const item of v.tests.slice(0, MAX_TESTS)) {
+    for (const item of v.tests) {
       if (typeof item !== "object" || item === null) continue;
       const t = item as Record<string, unknown>;
       if (typeof t.text !== "string") continue;

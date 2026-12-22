@@ -118,6 +118,12 @@ describe("a pattern from examples", () => {
     }
   });
 
+  it("counts to the end of a text that is full of finds", () => {
+    const ideas = infer("a ".repeat(6000), [{ start: 0, end: 1 }, { start: 11_998, end: 11_999 }]);
+    expect(ideas.length).toBeGreaterThan(0);
+    for (const { finds, missed, extra } of ideas) expect([finds.length, missed, extra]).toEqual([6000, 0, 5998]);
+  });
+
   it("escapes what has a meaning in a pattern, also inside a class", () => {
     for (const piece of ["a.b", "[x]", "c++", "2*3", "why?", "1^2", "a|b", "$5", "x\\y", "-3", "a-b]", "(?=)", "{2}"]) {
       const text = `before ${piece} after`;

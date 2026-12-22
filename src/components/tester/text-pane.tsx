@@ -102,7 +102,7 @@ function TextField() {
           />
         </div>
       </div>
-      {long ? <p className={s.note}>{t("This text is too long to be coloured while you type. The list of matches is complete all the same.")}</p> : null}
+      {long ? <p className={s.note}>{t("This text is too long to be coloured while you type, but all of it is searched.")}</p> : null}
     </>
   );
 }

@@ -7,6 +7,7 @@ import { plural, t } from "@/i18n";
 import type { TestResult } from "@/lib/regex/engine";
 import { newId, type TestCase } from "@/lib/regex/state";
 import { useLocale } from "@/use-locale";
+import { fitting } from "../fitting";
 import { useLab } from "../lab";
 import { ExampleTexts } from "./example-texts";
 import s from "./panes.module.css";
@@ -33,9 +34,10 @@ export function Tests({ onWatch }: { onWatch: (text: string) => void }) {
     // An empty line of the same kind is already waiting for its text.
     const waiting = tests.find((test) => !test.text && test.expect === expect);
     if (waiting) return focus(waiting.id);
-    const test: TestCase = { id: newId(), text: "", expect };
-    change([...tests.slice(0, after + 1), test, ...tests.slice(after + 1)]);
-    focus(test.id);
+    const made = fitting([{ id: newId(), text: "", expect }], tests.length);
+    if (!made.length) return;
+    change([...tests.slice(0, after + 1), ...made, ...tests.slice(after + 1)]);
+    focus(made[0].id);
   };
   const press = (event: KeyboardEvent<HTMLInputElement>, index: number) => {
     if (event.key === "Enter") {
@@ -53,11 +55,14 @@ export function Tests({ onWatch }: { onWatch: (text: string) => void }) {
     const text = event.clipboardData.getData("text");
     if (!/[\r\n]/.test(text)) return;
     event.preventDefault();
-    const made = text
+    const lines = text
       .split(/\r?\n|\r/)
       .filter(Boolean)
       .map((line): TestCase => ({ id: newId(), text: line, expect: tests[index].expect }));
-    if (made.length) change([...tests.slice(0, tests[index].text ? index + 1 : index), ...made, ...tests.slice(index + 1)]);
+    // An empty row gives its place to the first of them.
+    const free = tests[index].text ? 0 : 1;
+    const made = fitting(lines, tests.length - free);
+    if (made.length) change([...tests.slice(0, index + 1 - free), ...made, ...tests.slice(index + 1)]);
   };
   return (
     <div>
