@@ -70,6 +70,13 @@ const cases: Case[] = [
   replace(String.raw`(?<![\w-])\d+(?=\()`, "g", "a1( 23( -4( 5"),
   replace(String.raw`(?<=a+b+)c`, "g", "aabbc abc bc c"),
   replace(String.raw`(?<=(?:ab)+)c`, "g", "ababc abc bc c"),
+  replace(String.raw`(?<=(?:a|b){1,2})c`, "g", "abc bc cc"),
+  replace(String.raw`(?<=(?:a|b)(?:a|b)?)c`, "g", "abc bc cc"),
+  replace(String.raw`(?<=(?:ab?){2})c`, "g", "aabc abc aac"),
+  replace(String.raw`(?<=x(?:a{2}b){1,2}(?:c|d)?)-`, "g", "xaab- xaabaabd- xab-"),
+  replace(String.raw`(?<=(?:a+|b)*x)-`, "g", "abx- x- -"),
+  replace(String.raw`(?<=(?:(?=a|b)[ab]){2})c`, "g", "abc bc"),
+  replace(String.raw`(?<=(a)b(?=(c)\2?))c`, "g", "abc abcc"),
   replace(String.raw`(?<=x\w*)-`, "g", "xab-c-d a-b"),
   replace(String.raw`(?<!a\d*)b`, "g", "a12b 12b ab b"),
   replace(String.raw`(?=(a))*b`, "g", "ab", "[$1]"),
@@ -189,7 +196,7 @@ const cases: Case[] = [
 
 /** Patterns made by chance, the same ones in every run: they find what nobody thought of. */
 function byChance(count: number): Case[] {
-  let seed = 4711;
+  let seed = 20261223;
   const below = (most: number) => {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
     return (seed >> 8) % most;
@@ -227,7 +234,7 @@ function byChance(count: number): Case[] {
   }
   return list;
 }
-const all: Case[] = [...cases, ...cases.map(({ pattern, flags, text }) => ({ pattern, flags, text, mode: "match" as const })), ...byChance(1200)];
+const all: Case[] = [...cases, ...cases.map(({ pattern, flags, text }) => ({ pattern, flags, text, mode: "match" as const })), ...byChance(3500)];
 
 const snippetOf = (language: LanguageId, one: Case): Snippet => {
   const parsed = tryParse(one.pattern, one.flags);

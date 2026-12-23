@@ -306,7 +306,9 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "python" && f.variableLookbehind) {
     notes.push({ level: "error", text: "Python's re module only accepts lookbehinds that match a fixed number of characters. Rewrite it, or use the third-party regex module." });
   }
-  if (target === "java" && f.unboundedLookbehind) {
+  if (target === "java" && f.loopReadBackwards) {
+    notes.push({ level: "error", text: "Java refuses a repeated group inside a lookbehind when the group holds | or another repeat. Write each round out instead: (?:a|b)(?:a|b)? for (?:a|b){1,2}." });
+  } else if (target === "java" && f.unboundedLookbehind) {
     notes.push({ level: "warning", text: "Java cannot be relied on with * and + inside a lookbehind: it refuses some of these patterns, and others find less. Use a repeat with an end there, such as {0,50}." });
   }
   if (target === "java" && f.refsReadBackwards) {

@@ -146,6 +146,9 @@ describe("generateCode: portability notes", () => {
     expect(levels(gen("python", "(?<=ab|c)d"), "error").join(" ")).toMatch(/fixed number/);
     expect(levels(gen("python", "(?<=ab)c"), "error")).toEqual([]);
     expect(levels(gen("java", "(?<=a+)b"), "warning").join(" ")).toMatch(/cannot be relied on with/);
+    // What Java 25 really refuses, and what it takes.
+    for (const one of ["(?<=(?:a|b){1,2})c", "(?<=(?:ab?){2})c", "(?<=(?:a|b)+)c", "(?<!([^]{2}|^a){1,2}b)c", "(?<=(a|b){0,1})c"]) expect(levels(gen("java", one), "error").join(" "), one).toMatch(/refuses a repeated group/);
+    for (const one of ["(?<=(?:a|b)(?:a|b)?)c", "(?<=x(?:a{2}b){1,2})c", "(?<=(?:ab){1,3})c", "(?:a|b){1,2}c", "(?<=a(?=(?:b|c){2}))b", "(?<=a{1,3})b"]) expect(levels(gen("java", one), "error"), one).toEqual([]);
     expect(levels(gen("csharp", "(?<=a+)b"), "error")).toEqual([]);
   });
 

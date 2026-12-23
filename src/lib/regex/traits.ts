@@ -173,6 +173,8 @@ export interface Features {
   groupsReadBackwards: boolean;
   /** A back-reference in a lookbehind. */
   refsReadBackwards: boolean;
+  /** A repeated group in a lookbehind, with alternatives or a repeat of no fixed number inside: Java cannot say how long it gets, and refuses it. */
+  loopReadBackwards: boolean;
   backrefs: boolean;
   names: string[];
   properties: string[];
@@ -254,6 +256,7 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
     unboundedLookbehind: false,
     groupsReadBackwards: false,
     refsReadBackwards: false,
+    loopReadBackwards: false,
     backrefs: false,
     names: [],
     properties: [],
@@ -336,6 +339,7 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
         if (node.kind === "capturing") groups.push({ node, around: parents });
         break;
       case "quantified": {
+        if (node.element.type === "group" && pattern[node.quantifier.start] !== "?" && readsBackwards(parents) && varies(node.element.body)) f.loopReadBackwards = true;
         const most = (one: RegexNode) => (one.type !== "quantified" ? 1 : one.max === Infinity ? one.min : one.max);
         f.maxRepeat = Math.max(f.maxRepeat, most(node));
         f.nestedRepeat = Math.max(f.nestedRepeat, parents.reduce((product, one) => product * Math.max(1, most(one)), most(node)));
@@ -418,7 +422,7 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
     const lookbehind = ref.around.find((one) => one.type === "group" && one.kind.endsWith("lookbehind"));
     return own.every((group) => ref.node.start < group.node.end || (lookbehind !== undefined && group.around.includes(lookbehind)));
   });
-  f.refsReadBackwards = refs.some((ref) => ref.around.some((one) => one.type === "group" && one.kind.endsWith("lookbehind")));
+  f.refsReadBackwards = refs.some((ref) => readsBackwards(ref.around));
   f.groupsReadBackwards = lookbehinds.some(({ node, varies }) => {
     const inside = groups.filter((group) => group.around.includes(node));
     return inside.length > 0 && (varies || refs.some((ref) => ref.around.includes(node) && inside.some((group) => isMeant(ref.node, group.node))));
@@ -426,6 +430,22 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
   f.skippedGroup = groups.some((group) => optional(group.around));
   f.forgetfulLoop = groups.some((group) => group.around.some((one, index) => one.type === "quantified" && one.max > 1 && optional(group.around.slice(index + 1))));
   return f;
+}
+
+/** Whether a part offers a choice: alternatives, or a repeat of no fixed number. */
+function varies(node: RegexNode): boolean {
+  switch (node.type) {
+    case "disjunction":
+      return true;
+    case "alternative":
+      return node.elements.some(varies);
+    case "group":
+      return !node.kind.includes("look") && varies(node.body);
+    case "quantified":
+      return node.min !== node.max || varies(node.element);
+    default:
+      return false;
+  }
 }
 
 /** Whether a part can match nothing without asking for the end of a line or a word, or for a character beside it. */
