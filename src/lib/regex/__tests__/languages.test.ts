@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { stripTypeScriptTypes } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
@@ -19,9 +20,12 @@ interface Case {
   pattern: string;
   flags: string;
   text: string;
-  /** What replaces a match; without it the pattern splits the text. */
+  /** What replaces a match. */
   replacement?: string;
+  /** Without it a replacement is made, or the text is split when there is none. */
+  mode?: "match" | "list";
 }
+const modeOf = (one: Case) => one.mode ?? (one.replacement === undefined ? "split" : "replace");
 const replace = (pattern: string, flags: string, text: string, replacement = "<$&>"): Case => ({ pattern, flags, text, replacement });
 const split = (pattern: string, text: string): Case => ({ pattern, flags: "g", text });
 
@@ -217,22 +221,39 @@ function byChance(count: number): Case[] {
     const text = Array.from({ length: 6 + below(12) }, () => pick(["a", "a", "a", "a", "b", "b", "b", "c", "c", "A", "1", "1", "-", " ", "\n", "é"])).join("");
     const parsed = tryParse(pattern, flags);
     if (!pattern || !parsed.ok) continue;
-    const way = below(4);
+    const way = below(6);
     const template = () => Array.from({ length: 1 + below(5) }, () => pick(["$&", "$1", "$1", "$2", "$3", "$01", "$12", "$0", "$$", "$", "$<n2>", "$<n>", "$'", "\\", "\\n", "\\t", "\\1", "\\g<1>", "{1}", "{", "}", "a", "1", "_", "'", '"', "%s", "%", "#{a}", "<", ">", "é", "😀", " "])).join("");
-    list.push(way === 0 ? { pattern, flags, text } : replace(pattern, flags, text, way === 1 ? template() : "<$&>"));
+    list.push(way === 0 ? { pattern, flags, text } : way === 1 ? replace(pattern, flags, text, template()) : way < 4 ? replace(pattern, flags, text) : { pattern, flags, text, mode: way === 4 ? "match" : "list" });
   }
   return list;
 }
-const chance = byChance(1000);
+const all: Case[] = [...cases, ...cases.map(({ pattern, flags, text }) => ({ pattern, flags, text, mode: "match" as const })), ...byChance(1200)];
 
-const snippetOf = (language: Other, one: Case): Snippet => {
+const snippetOf = (language: LanguageId, one: Case): Snippet => {
   const parsed = tryParse(one.pattern, one.flags);
   if (!parsed.ok) throw new Error(`${one.pattern}: ${parsed.message}`);
-  return generateCode(language, { pattern: one.pattern, flags: one.flags, ast: parsed.ast, mode: one.replacement === undefined ? "split" : "replace", replacement: one.replacement ?? "" });
+  return generateCode(language, { pattern: one.pattern, flags: one.flags, ast: parsed.ast, mode: modeOf(one), replacement: one.replacement ?? "" });
 };
-const inJavaScript = (one: Case): string => {
+/** What a language counts when it says where a match begins. */
+const placeIn = (language: Other, before: string): number => (language === "java" || language === "csharp" ? before.length : language === "python" ? [...before].length : Buffer.byteLength(before));
+const matchesOf = (one: Case): RegExpExecArray[] => {
   const regex = new RegExp(one.pattern, one.flags);
-  return one.replacement === undefined ? one.text.split(regex).map((piece) => piece ?? "~").join("|") : one.text.replace(regex, unescapeTemplate(one.replacement));
+  const first = one.flags.includes("g") ? null : regex.exec(one.text);
+  return one.flags.includes("g") ? [...one.text.matchAll(regex)] : first ? [first] : [];
+};
+/** The same result, worked out by this machine's own engine and written the way the programs below write it. */
+const inJavaScript = (language: Other, one: Case): string => {
+  const regex = new RegExp(one.pattern, one.flags);
+  switch (modeOf(one)) {
+    case "match":
+      return matchesOf(one).map((match) => `${placeIn(language, one.text.slice(0, match.index))}:${match[0]}\x04`).join("");
+    case "list":
+      return matchesOf(one).map((match) => match[0]).join("\x04");
+    case "split":
+      return one.text.split(regex).map((piece) => piece ?? "~").join("|");
+    default:
+      return one.text.replace(regex, unescapeTemplate(one.replacement ?? ""));
+  }
 };
 
 // --- One program for all the snippets of a language ------------------------------------------------
@@ -251,14 +272,38 @@ function quoted(language: Other, text: string): string {
   return `"${[...text].map((char) => signs[char] ?? other(char)).join("")}"`;
 }
 
-/** The pieces of a split in one line, instead of the way each language prints a list. */
-const joined: Record<Other, [from: string, to: string]> = {
-  python: ["print(parts)", 'print("|".join("~" if part is None else part for part in parts))'],
-  php: ["print_r($parts);", "echo implode('|', $parts), PHP_EOL;"],
-  java: ['String.join(" | ", parts)', 'String.join("|", parts)'],
-  csharp: ['string.Join(" | ", parts)', 'string.Join("|", parts)'],
-  go: ["fmt.Println(parts)", 'fmt.Println(strings.Join(parts, "|"))'],
-  rust: ['println!("{parts:?}");', 'println!("{}", parts.join("|"));'],
+/** Each language prints matches and lists in a way of its own. Here all of them do it alike. */
+const alike: Record<Other, Partial<Record<ReturnType<typeof modeOf>, [from: string | RegExp, to: string]>>> = {
+  python: {
+    match: [/print\(match\.start\(\), match\.group\(0\)(?:, match\.groups\(\))?\)/, 'print(match.start(), match.group(0), sep=":", end="\\x04")'],
+    list: ["print(items)", 'print("\\x04".join(items))'],
+    split: ["print(parts)", 'print("|".join("~" if part is None else part for part in parts))'],
+  },
+  php: {
+    match: ["echo $match[0][1], ': ', $match[0][0], PHP_EOL;", 'echo $match[0][1], ":", $match[0][0], "\\x04";'],
+    list: ["print_r($items);", 'echo implode("\\x04", $items), PHP_EOL;'],
+    split: ["print_r($parts);", "echo implode('|', $parts), PHP_EOL;"],
+  },
+  java: {
+    match: ['System.out.println(matcher.start() + ": " + matcher.group());', 'System.out.print(matcher.start() + ":" + matcher.group() + "\\4");'],
+    list: ["System.out.println(items);", 'System.out.println(String.join("\\4", items));'],
+    split: ['String.join(" | ", parts)', 'String.join("|", parts)'],
+  },
+  csharp: {
+    match: ['Console.WriteLine($"{match.Index}: {match.Value}");', 'Console.Write($"{match.Index}:{match.Value}\\u0004");'],
+    list: ['string.Join(", ", items)', 'string.Join("\\u0004", items)'],
+    split: ['string.Join(" | ", parts)', 'string.Join("|", parts)'],
+  },
+  go: {
+    match: ["fmt.Println(loc[0], text[loc[0]:loc[1]])", 'fmt.Printf("%d:%s\\x04", loc[0], text[loc[0]:loc[1]])'],
+    list: ["fmt.Println(items)", 'fmt.Println(strings.Join(items, "\\x04"))'],
+    split: ["fmt.Println(parts)", 'fmt.Println(strings.Join(parts, "|"))'],
+  },
+  rust: {
+    match: ['println!("{}: {}", m.start(), m.as_str());', 'print!("{}:{}\\u{4}", m.start(), m.as_str());'],
+    list: ['println!("{items:?}");', 'println!("{}", items.join("\\u{4}"));'],
+    split: ['println!("{parts:?}");', 'println!("{}", parts.join("|"));'],
+  },
 };
 
 const between = (source: string, from: string, to: string) => source.slice(source.indexOf(from) + from.length, source.lastIndexOf(to));
@@ -414,18 +459,37 @@ const printable = (text: string) => Buffer.from(text, "utf8").toString("utf8");
 /** Remarks that say what was done, not what may come out differently. */
 const plainRemark = /^(?:Positions are|PCRE reports|Named groups were|Script properties|The u modifier|PHP replacement|\$ was written|\.NET numbers)|were written out so that|was added/;
 
+describe("generated code for JavaScript and TypeScript, run here", () => {
+  for (const id of ["javascript", "typescript"] as const)
+    it(id, () => {
+      for (const one of all) {
+        const { code } = snippetOf(id, one);
+        const plain = (id === "typescript" ? stripTypeScriptTypes(code) : code).replace('"your text here"', () => JSON.stringify(one.text));
+        const printed: unknown[][] = [];
+        new Function("console", plain)({ log: (...values: unknown[]) => printed.push(values) });
+        const regex = new RegExp(one.pattern, one.flags);
+        const mode = modeOf(one);
+        const wanted =
+          mode === "match"
+            ? matchesOf(one).map((match) => [match.index, match[0], ...(match.length > 1 ? [match.slice(1)] : [])])
+            : [[mode === "list" ? matchesOf(one).map((match) => match[0]) : mode === "split" ? one.text.split(regex) : one.text.replace(regex, unescapeTemplate(one.replacement ?? ""))]];
+        expect(printed, `/${one.pattern}/${one.flags} (${mode})`).toEqual(wanted);
+      }
+    });
+});
+
 describe.skipIf(!process.env.CI)("generated code, run in its own language", () => {
   for (const { id, label } of LANGUAGES) {
     if (id === "javascript" || id === "typescript") continue;
     it(label, { timeout: 240_000 }, ({ skip }) => {
       const version = versionOf(id);
       if (!version) return skip(`${label} is not on this machine.`);
-      const all = [...cases, ...chance];
       const snippets = all.map((one) => snippetOf(id, one));
       const sources = snippets.map(({ code }, index) => {
         const text = code.includes("'your text here'") ? "'your text here'" : '"your text here"';
-        const [from, to] = joined[id];
-        return code.replace(text, () => quoted(id, all[index].text)).replace(from, () => to);
+        const [from, to] = alike[id][modeOf(all[index])] ?? [text, text];
+        if (!(typeof from === "string" ? code.includes(from) : from.test(code))) throw new Error(`The ${modeOf(all[index])} snippet prints in another way now:\n${code}`);
+        return code.replace(from, () => to).replace(text, () => quoted(id, all[index].text));
       });
       const home = mkdtempSync(path.join(tmpdir(), `regexlab-${id}-`));
       let printed: string | null;
@@ -449,11 +513,11 @@ describe.skipIf(!process.env.CI)("generated code, run in its own language", () =
       all.forEach((one, index) => {
         const { notes } = snippets[index];
         const out = found.get(index) ?? "\x03nothing was printed";
-        const wanted = printable(inJavaScript(one));
+        const wanted = printable(inJavaScript(id, one));
         const failed = out.includes("\x03");
         const same = !failed && out.replace(/\n$/, "") === wanted;
         const has = (level: string) => notes.some((note) => note.level === level);
-        const name = `/${one.pattern}/${one.flags} on ${JSON.stringify(one.text.slice(0, 60))}`;
+        const name = `/${one.pattern}/${one.flags}${one.mode ? ` (${one.mode})` : ""} on ${JSON.stringify(one.text.slice(0, 60))}`;
         const got = `${JSON.stringify(out.slice(0, 160))}, JavaScript ${JSON.stringify(wanted.slice(0, 160))}`;
         // An older version of a language may refuse what a newer one takes: a warning names it then.
         const refused = has("error") || notes.some((note) => note.level === "warning" && /version|newer|before|refuses some/i.test(note.text));
