@@ -6,6 +6,10 @@ A free regular expression tester, explainer and pattern library that runs entire
 
 RegexLab uses the **JavaScript (ECMAScript) flavour**. Matching is done by the browser's own `RegExp` engine, so what the tester shows is what JavaScript and TypeScript code will do.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and the new one. The button in the header changes between them, and a cookie remembers the choice. This branch holds the classic design; the new one is in the branch [`new-design`](https://github.com/Deadlymind/regexlab/tree/new-design). `.github/workflows/publish.yml` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## Features
 
 - **Pattern editor**: syntax colouring, bracket and group matching at the caret, a one-line description of the token under the pointer or caret, and capture groups coloured by number.
