@@ -30,18 +30,20 @@ export function Menu({
   const sheet = useRef<HTMLDivElement>(null);
 
   // Below the button when there is room, above it when there is not, and never outside the window.
+  // It is measured just before it opens, so nobody sees it anywhere else first.
   const place = () => {
     const from = button.current?.getBoundingClientRect();
     const menu = sheet.current;
     if (!from || !menu) return;
     menu.style.maxHeight = "";
+    menu.style.display = "block";
     const { offsetWidth: width, offsetHeight: height } = menu;
+    menu.style.display = "";
     const above = from.top - 14;
     const below = window.innerHeight - from.bottom - 14;
     const down = below >= height || below >= above;
     const room = Math.max(160, down ? below : above);
     menu.style.maxHeight = `${room}px`;
-    menu.style.visibility = "";
     menu.style.top = `${down ? from.bottom + 6 : Math.max(8, from.top - 6 - Math.min(height, room))}px`;
     const start = document.documentElement.dir === "rtl" ? from.right - width : from.left;
     menu.style.left = `${Math.min(Math.max(8, start), Math.max(8, window.innerWidth - width - 8))}px`;
@@ -71,13 +73,9 @@ export function Menu({
         popover="auto"
         className={ui.menu}
         onKeyDown={press}
-        onBeforeToggle={(event) => {
-          // Its size is only known once it is open: until it has its place, nobody sees it.
-          if (event.newState === "open") event.currentTarget.style.visibility = "hidden";
-        }}
+        onBeforeToggle={(event) => (event.newState === "open" ? place() : undefined)}
         onToggle={(event) => {
           if (event.newState !== "open") return;
-          place();
           sheet.current?.querySelector<HTMLElement>("a[href], button:not(:disabled), input")?.focus({ preventScroll: true });
         }}
       >
