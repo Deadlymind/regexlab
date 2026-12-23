@@ -1,6 +1,6 @@
 // Work that people begin in one design and look for in the other. Runs with both designs behind the real web server.
 import { expect, type Page, test } from "@playwright/test";
-import { listen, open, shows, stored } from "./both/steps";
+import { listen, open, press, shows, stored } from "./both/steps";
 
 // Both designs give the same names to the two fields and to the flags.
 const pattern = (page: Page) => page.locator("#pattern");
@@ -178,4 +178,19 @@ test("the button that clears everything also clears the classic design", async (
   expect(Object.keys(await stored(page)).filter((name) => /:(saved|draft|patterns|lessons)$/.test(name))).toEqual([]);
   await open(page, "/tester/", "classic");
   await expect(pattern(page)).toHaveValue(/^\(\?<year>/);
+});
+
+test("the last letters before the button is pressed are not lost", async ({ page }) => {
+  const faults = listen(page);
+  await open(page, "/tester/", "classic");
+  await write(page, "last (\\d)", "");
+  await written(page);
+  await text(page).pressSequentially("the last 7");
+  // At once: the classic design writes its open work only a moment after the last change.
+  await press(page, "classic");
+  await expect(pattern(page)).toHaveValue("last (\\d)");
+  await expect(text(page)).toHaveValue("the last 7");
+  await open(page, "/tester/", "classic");
+  await expect(text(page)).toHaveValue("the last 7");
+  expect(faults).toEqual([]);
 });
