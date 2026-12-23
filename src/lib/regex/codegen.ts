@@ -74,6 +74,12 @@ const categoryOf = (property: string): string | null => {
   const name = property.replace(/^(?:General_Category|gc)=/, "");
   return categories[name] ?? (/^(?:L|LC|Lu|Ll|Lt|Lm|Lo|M|Mn|Mc|Me|N|Nd|Nl|No|P|Pc|Pd|Ps|Pe|Pi|Pf|Po|S|Sm|Sc|Sk|So|Z|Zs|Zl|Zp|C|Cc|Cf|Cs|Co|Cn)$/.test(name) ? name : null);
 };
+/** Short names of scripts. Go and older versions of PCRE only know the long ones. */
+const scriptNames: Record<string, string> = Object.fromEntries(
+  "Arab Arabic,Armn Armenian,Beng Bengali,Bopo Bopomofo,Cyrl Cyrillic,Deva Devanagari,Ethi Ethiopic,Geor Georgian,Grek Greek,Gujr Gujarati,Guru Gurmukhi,Hang Hangul,Hani Han,Hebr Hebrew,Hira Hiragana,Kana Katakana,Khmr Khmer,Knda Kannada,Laoo Lao,Latn Latin,Mlym Malayalam,Mong Mongolian,Mymr Myanmar,Orya Oriya,Sinh Sinhala,Syrc Syriac,Taml Tamil,Telu Telugu,Tibt Tibetan,Zinh Inherited,Zyyy Common"
+    .split(",")
+    .map((pair) => pair.split(" ")),
+);
 /** \p{Alphabetic}, \p{Emoji} and their like: neither a category nor a script. */
 const isBinary = (property: string) => !property.includes("=") && categoryOf(property) === null;
 /** The yes-or-no properties that Java knows, also by their short names. */
@@ -132,7 +138,7 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
   let dollarRewritten = false;
   const scriptValue = (property: string): string | null => {
     const m = /^(?:Script|sc|Script_Extensions|scx)=(.+)$/.exec(property);
-    return m ? m[1] : null;
+    return m ? (scriptNames[m[1]] ?? m[1]) : null;
   };
 
   walk(ast, (node: RegexNode, parents) => {
@@ -301,7 +307,7 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
     notes.push({ level: "error", text: "Python's re module only accepts lookbehinds that match a fixed number of characters. Rewrite it, or use the third-party regex module." });
   }
   if (target === "java" && f.unboundedLookbehind) {
-    notes.push({ level: "warning", text: "Java needs lookbehinds with a known maximum length: replace * and + inside the lookbehind with a bounded repeat such as {0,50}." });
+    notes.push({ level: "warning", text: "Java cannot be relied on with * and + inside a lookbehind: it refuses some of these patterns, and others find less. Use a repeat with an end there, such as {0,50}." });
   }
   if (target === "java" && f.refsReadBackwards) {
     notes.push({ level: "error", text: "Java refuses a backreference inside a lookbehind." });
@@ -320,6 +326,10 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   }
   if ((target === "java" || target === "php" || target === "go") && f.properties.some((p) => /^(?:Script|sc|Script_Extensions|scx)=/.test(p))) {
     notes.push({ level: "info", text: "Script properties were rewritten to this engine's spelling." });
+  }
+  // Newer versions of PCRE read \p{Greek} as the extended property, older ones as the plain one. Java and Go only have the plain one.
+  if (target === "php" ? f.properties.some((p) => /^(?:Script|sc|Script_Extensions|scx)=/.test(p)) : (target === "java" || target === "go") && f.properties.some((p) => /^(?:Script_Extensions|scx)=/.test(p))) {
+    notes.push({ level: "info", text: "Some characters, such as ー in Japanese, belong to several scripts. {name} may decide differently here whether they match.", vars: { name } });
   }
   if ((target === "csharp" || target === "go") && f.properties.some(isBinary)) {
     notes.push({ level: "error", text: "{name} knows Unicode categories such as \\p{L}, but not yes-or-no properties such as \\p{Alphabetic} or \\p{Emoji}.", vars: { name } });

@@ -135,6 +135,9 @@ const cases: Case[] = [
   // Properties
   replace(String.raw`\p{L}+`, "gu", "aé1ß"),
   replace(String.raw`\p{Script=Greek}+`, "gu", "aαβγb"),
+  replace(String.raw`\p{Script=Katakana}+`, "gu", "カード"),
+  replace(String.raw`\p{Script_Extensions=Katakana}+`, "gu", "カード"),
+  replace(String.raw`\p{sc=Kana}`, "gu", "aカ"),
   replace(String.raw`\p{LC}+`, "gu", "aB\u01c51"),
   replace(String.raw`\P{LC}+`, "gu", "aB\u01c51"),
   replace(String.raw`\p{Uppercase_Letter}`, "gu", "aBC"),
@@ -177,6 +180,47 @@ const cases: Case[] = [
   split("(?<=[a-z])(?=[A-Z])", "camelCaseText"),
   ...LIBRARY.map((one) => replace(one.pattern, one.flags, one.text, one.replacement)),
 ];
+
+/** Patterns made by chance, the same ones in every run: they find what nobody thought of. */
+function byChance(count: number): Case[] {
+  let seed = 20261223;
+  const below = (most: number) => {
+    seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
+    return (seed >> 8) % most;
+  };
+  const pick = <T>(list: readonly T[]) => list[below(list.length)];
+  const list: Case[] = [];
+  while (list.length < count) {
+    let groups = 0;
+    // Go and Rust refuse these, so most patterns do without.
+    const looks = below(5) === 0;
+    const atom = (depth: number): string => {
+      const kind = below(depth > 0 ? 13 : 8);
+      if (kind < 4) return pick(["a", "b", "c", "ab", "1", "A"]);
+      if (kind < 6) return pick([".", "\\w", "\\d", "\\s", "\\W", "\\D", "\\S", "[ab]", "[^a]", "[b-d]", "[a\\d]", "[^\\s1]", "[\\w-]"]);
+      if (kind === 6) return pick(["^", "$", "\\b", "\\B"]);
+      if (kind === 7) return looks && groups ? `\\${1 + below(groups)}` : pick(["a", "", "-"]);
+      if (kind < 10) return `(${(groups += 1) % 3 === 2 ? `?<n${groups}>` : ""}${body(depth - 1)})`;
+      if (kind === 10 && looks) return `(${pick(["?=", "?!", "?<=", "?<!"])}${body(depth - 1)})`;
+      return `(?:${body(depth - 1)})`;
+    };
+    const term = (depth: number): string => {
+      const one = atom(depth);
+      return !one || /^(?:\^|\$|\\b|\\B|\(\?<?[=!])/.test(one) || below(5) > 1 ? one : one + pick(["*", "+", "?", "{2}", "{1,2}", "{0,2}", "{2,}", "*?", "+?", "??", "{1,3}?"]);
+    };
+    const row = (depth: number): string => Array.from({ length: 1 + below(3) }, () => term(depth)).join("");
+    const body = (depth: number): string => Array.from({ length: below(4) === 0 ? 2 : 1 }, () => row(depth)).join("|");
+    const pattern = body(1 + below(2));
+    const flags = `g${["i", "m", "s", "u"].filter(() => below(5) === 0).join("")}`;
+    const text = Array.from({ length: 6 + below(12) }, () => pick(["a", "a", "a", "a", "b", "b", "b", "c", "c", "A", "1", "1", "-", " ", "\n", "é"])).join("");
+    const parsed = tryParse(pattern, flags);
+    if (!pattern || !parsed.ok) continue;
+    const way = below(4);
+    list.push(way === 0 ? { pattern, flags, text } : replace(pattern, flags, text, way === 1 && groups ? "[$1]" : "<$&>"));
+  }
+  return list;
+}
+const chance = byChance(240);
 
 const snippetOf = (language: Other, one: Case): Snippet => {
   const parsed = tryParse(one.pattern, one.flags);
@@ -373,11 +417,12 @@ describe.skipIf(!process.env.CI)("generated code, run in its own language", () =
     it(label, { timeout: 240_000 }, ({ skip }) => {
       const version = versionOf(id);
       if (!version) return skip(`${label} is not on this machine.`);
-      const snippets = cases.map((one) => snippetOf(id, one));
+      const all = [...cases, ...chance];
+      const snippets = all.map((one) => snippetOf(id, one));
       const sources = snippets.map(({ code }, index) => {
         const text = code.includes("'your text here'") ? "'your text here'" : '"your text here"';
         const [from, to] = joined[id];
-        return code.replace(text, () => quoted(id, cases[index].text)).replace(from, () => to);
+        return code.replace(text, () => quoted(id, all[index].text)).replace(from, () => to);
       });
       const home = mkdtempSync(path.join(tmpdir(), `regexlab-${id}-`));
       let printed: string | null;
@@ -398,7 +443,7 @@ describe.skipIf(!process.env.CI)("generated code, run in its own language", () =
       );
       const faults: string[] = [];
       const table: string[] = [];
-      cases.forEach((one, index) => {
+      all.forEach((one, index) => {
         const { notes } = snippets[index];
         const out = found.get(index) ?? "\x03nothing was printed";
         const wanted = printable(inJavaScript(one));
@@ -408,14 +453,14 @@ describe.skipIf(!process.env.CI)("generated code, run in its own language", () =
         const name = `/${one.pattern}/${one.flags} on ${JSON.stringify(one.text.slice(0, 60))}`;
         const got = `${JSON.stringify(out.slice(0, 160))}, JavaScript ${JSON.stringify(wanted.slice(0, 160))}`;
         // An older version of a language may refuse what a newer one takes: a warning names it then.
-        const refused = has("error") || notes.some((note) => note.level === "warning" && /version|newer|before/i.test(note.text));
+        const refused = has("error") || notes.some((note) => note.level === "warning" && /version|newer|before|refuses some/i.test(note.text));
         if (failed && !refused) faults.push(`${name} does not run, and no note says so: ${got}`);
         else if (same && has("error")) faults.push(`${name} is said not to work, but it does: ${got}`);
         else if (!same && notes.every((note) => note.level === "info" && plainRemark.test(note.text))) faults.push(`${name} finds something else, and no note says so: ${got}`);
-        if (!same || has("warning"))
+        if (index < cases.length && (!same || has("warning")))
           table.push([`${failed ? "refused" : same ? "same   " : "differs"} ${name}${same ? "" : `: ${got}`}`, ...notes.filter((note) => note.level !== "info" || (!same && !plainRemark.test(note.text))).map((note) => `          ${note.level}: ${note.text.replace(/\{(\w+)\}/g, (whole, key) => String(note.vars?.[key] ?? whole))}`)].join("\n"));
       });
-      console.log(`${label}, ${version}, ${cases.length} snippets\n${table.join("\n")}`);
+      console.log(`${label}, ${version}, ${all.length} snippets\n${table.join("\n")}`);
       expect(faults).toEqual([]);
     });
   }

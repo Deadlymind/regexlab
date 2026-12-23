@@ -145,7 +145,7 @@ describe("generateCode: portability notes", () => {
     expect(levels(gen("python", "(?<=a+)b"), "error").join(" ")).toMatch(/fixed number of characters/);
     expect(levels(gen("python", "(?<=ab|c)d"), "error").join(" ")).toMatch(/fixed number/);
     expect(levels(gen("python", "(?<=ab)c"), "error")).toEqual([]);
-    expect(levels(gen("java", "(?<=a+)b"), "warning").join(" ")).toMatch(/known maximum length/);
+    expect(levels(gen("java", "(?<=a+)b"), "warning").join(" ")).toMatch(/cannot be relied on with/);
     expect(levels(gen("csharp", "(?<=a+)b"), "error")).toEqual([]);
   });
 
@@ -271,6 +271,17 @@ describe("generateCode: what would find something else elsewhere", () => {
     for (const language of others) expect(says(language, /v flag|v mode|different syntax/, "[\\w--\\d]", "gv"), language).toBe(language === "rust" ? undefined : "error");
     for (const language of others) expect(says(language, /v flag|v mode|different syntax/, "[a\\q{bc|d}]", "gv"), language).toBe("error");
     expect(gen("rust", "[\\w--\\d]", "gv").code).toContain('r"[A-Za-z0-9_--0-9]"');
+  });
+
+  it("names scripts in full, and says where a character may belong to several", () => {
+    expect(["カード".match(/\p{Script=Katakana}+/u)?.[0], "カード".match(/\p{Script_Extensions=Katakana}+/u)?.[0]]).toEqual(["カ", "カード"]);
+    expect(gen("go", "\\p{sc=Kana}", "u").code).toContain("`\\p{Katakana}`");
+    expect(gen("java", "\\p{Script=Grek}", "u").code).toContain("\\\\p{IsGreek}");
+    for (const language of ["go", "java"] as const) {
+      expect(says(language, /belong to several scripts/, "\\p{Script=Greek}", "u")).toBeUndefined();
+      expect(says(language, /belong to several scripts/, "\\p{scx=Greek}", "u")).toBe("info");
+    }
+    expect(says("php", /belong to several scripts/, "\\p{Script=Greek}", "u")).toBe("info");
   });
 
   it("knows who takes a name twice", () => {
