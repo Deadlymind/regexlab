@@ -233,6 +233,8 @@ export interface Features {
   halvesInClass: boolean;
   /** True when the pattern can match nothing at all. */
   canBeEmpty: boolean;
+  /** True when it can match nothing at any place, not only at the end of a line or a word: inside a letter as well, where one is stored as several bytes. */
+  emptyAnywhere: boolean;
   /** True when it can match nothing at the very start of a text, and at its very end. */
   emptyAtStart: boolean;
   emptyAtEnd: boolean;
@@ -287,6 +289,7 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
     halves: false,
     halvesInClass: false,
     canBeEmpty: false,
+    emptyAnywhere: false,
     emptyAtStart: false,
     emptyAtEnd: false,
     canTake: false,
@@ -296,6 +299,7 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
   const width = measure(ast);
   const [least, most] = width(ast);
   f.canBeEmpty = least === 0;
+  f.emptyAnywhere = passesAnywhere(ast.body);
   f.canTake = most > 0;
   const [before, after] = neighbours(ast.body, width);
   f.emptyAtStart = f.canBeEmpty && !before;
@@ -422,6 +426,26 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
   f.skippedGroup = groups.some((group) => optional(group.around));
   f.forgetfulLoop = groups.some((group) => group.around.some((one, index) => one.type === "quantified" && one.max > 1 && optional(group.around.slice(index + 1))));
   return f;
+}
+
+/** Whether a part can match nothing without asking for the end of a line or a word, or for a character beside it. */
+function passesAnywhere(node: RegexNode): boolean {
+  switch (node.type) {
+    case "disjunction":
+      return node.alternatives.some(passesAnywhere);
+    case "alternative":
+      return node.elements.every(passesAnywhere);
+    case "group":
+      return node.kind.startsWith("negative") || passesAnywhere(node.body);
+    case "quantified":
+      return node.min === 0 || passesAnywhere(node.element);
+    case "anchor":
+      return node.kind === "non-word-boundary";
+    case "backref":
+      return true;
+    default:
+      return false;
+  }
 }
 
 /** Whether each match of nothing needs a character before it, and one behind it: `(?<=a)(?=b)` needs both. */

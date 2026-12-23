@@ -103,6 +103,8 @@ test("the open pattern goes along, and each design keeps its own", async ({ page
   const second = await classic();
   await open(page, "/tester/", "new");
   await expect(pattern(page)).toHaveValue("from (here)");
+  // Nothing has changed over there since, so nothing is offered.
+  await written(page);
   await expect(page.getByText("You also changed this in the classic design.")).toHaveCount(0);
   expect(await classic()).toBe(second);
   await open(page, "/tester/", "classic");

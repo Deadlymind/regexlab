@@ -284,6 +284,11 @@ describe("generateCode: what would find something else elsewhere", () => {
     expect(says("php", /belong to several scripts/, "\\p{Script=Greek}", "u")).toBe("info");
   });
 
+  it("does not let PHP break a letter where the pattern matches nothing", () => {
+    for (const one of ["a*", "(\\w\\d{2,}){0,2}", "\\B", "(?!a)", "a|"]) expect(gen("php", one, "g").code, one).toMatch(/'\/.*\/u'/);
+    for (const one of ["a+", "\\b", "^", "$", "(?=a)", "(?<=\\d)(?=\\d)", "\\ba*\\b"]) expect(gen("php", one, "g").code, one).toMatch(/'\/.*\/'/);
+  });
+
   it("knows who takes a name twice", () => {
     for (const language of others) expect(says(language, /same name/, "(?<a>x)|(?<a>y)", "g"), language).toBe(language === "go" || language === "csharp" ? undefined : "error");
   });

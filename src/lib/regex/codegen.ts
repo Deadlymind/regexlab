@@ -112,8 +112,8 @@ const isUnicode = ({ flags }: CodegenInput) => /[uv]/.test(flags);
 /** re.ASCII keeps \d, \w, \b and upper and lower case to ASCII. But it narrows \s too, and with the u flag JavaScript itself takes ſ as an s. */
 const pythonAscii = (input: CodegenInput, f: Features) =>
   (f.digit || f.word || f.wordBoundary || f.oddLetters.size > 0) && !f.space && !(f.anyCase && f.nonAscii) && !(isUnicode(input) && (f.wordAnyCase || f.oddLetters.has("s") || f.oddLetters.has("k")));
-/** Without its u modifier PHP takes text apart into bytes, also in the middle of a letter, and \s keeps to ASCII. With it, \b counts the letters of every script. */
-const phpUnicode = (input: CodegenInput, f: Features) => isUnicode(input) || f.nonAscii || f.anyChar || f.properties.length > 0 || (f.space && !f.wordBoundary);
+/** Without its u modifier PHP takes text apart into bytes, also in the middle of a letter, where a match of nothing would break it, and \s keeps to ASCII. With it, \b counts the letters of every script. */
+const phpUnicode = (input: CodegenInput, f: Features) => isUnicode(input) || f.nonAscii || f.anyChar || f.emptyAnywhere || f.properties.length > 0 || (f.space && !f.wordBoundary);
 const javaUnicodeCase = (input: CodegenInput, f: Features) => f.anyCase && (f.nonAscii || (isUnicode(input) && (f.oddLetters.has("s") || f.oddLetters.has("k"))));
 
 /**

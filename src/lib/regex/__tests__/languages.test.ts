@@ -88,6 +88,8 @@ const cases: Case[] = [
   replace(String.raw`x*`, "g", "axxb"),
   replace(String.raw`\b`, "g", "ab cd"),
   replace(String.raw`(?=b)`, "g", "abab"),
+  replace("a*", "g", "aéa"),
+  replace(String.raw`\B`, "g", "é ab"),
   // Ends of lines
   replace(String.raw`^.*$`, "gm", "a\nb\n"),
   replace(String.raw`^\s*$`, "gm", "a\n\n\nb\n"),
@@ -183,7 +185,7 @@ const cases: Case[] = [
 
 /** Patterns made by chance, the same ones in every run: they find what nobody thought of. */
 function byChance(count: number): Case[] {
-  let seed = 20261223;
+  let seed = 4711;
   const below = (most: number) => {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
     return (seed >> 8) % most;
@@ -196,13 +198,13 @@ function byChance(count: number): Case[] {
     const looks = below(5) === 0;
     const atom = (depth: number): string => {
       const kind = below(depth > 0 ? 13 : 8);
-      if (kind < 4) return pick(["a", "b", "c", "ab", "1", "A"]);
-      if (kind < 6) return pick([".", "\\w", "\\d", "\\s", "\\W", "\\D", "\\S", "[ab]", "[^a]", "[b-d]", "[a\\d]", "[^\\s1]", "[\\w-]"]);
+      if (kind < 4) return pick(["a", "a", "b", "b", "c", "ab", "1", "A", "é", "\\n"]);
+      if (kind < 6) return pick(["[\\s\\S]", "[à-ü]", ".", "\\w", "\\d", "\\s", "\\W", "\\D", "\\S", "[ab]", "[^a]", "[b-d]", "[a\\d]", "[^\\s1]", "[\\w-]"]);
       if (kind === 6) return pick(["^", "$", "\\b", "\\B"]);
       if (kind === 7) return looks && groups ? `\\${1 + below(groups)}` : pick(["a", "", "-"]);
       if (kind < 10) return `(${(groups += 1) % 3 === 2 ? `?<n${groups}>` : ""}${body(depth - 1)})`;
       if (kind === 10 && looks) return `(${pick(["?=", "?!", "?<=", "?<!"])}${body(depth - 1)})`;
-      return `(?:${body(depth - 1)})`;
+      return `(${pick(["?:", "?:", "?:", "?i:", "?-i:"])}${body(depth - 1)})`;
     };
     const term = (depth: number): string => {
       const one = atom(depth);
@@ -211,7 +213,7 @@ function byChance(count: number): Case[] {
     const row = (depth: number): string => Array.from({ length: 1 + below(3) }, () => term(depth)).join("");
     const body = (depth: number): string => Array.from({ length: below(4) === 0 ? 2 : 1 }, () => row(depth)).join("|");
     const pattern = body(1 + below(2));
-    const flags = `g${["i", "m", "s", "u"].filter(() => below(5) === 0).join("")}`;
+    const flags = `${below(6) ? "g" : ""}${["i", "m", "s", "u"].filter(() => below(5) === 0).join("")}`;
     const text = Array.from({ length: 6 + below(12) }, () => pick(["a", "a", "a", "a", "b", "b", "b", "c", "c", "A", "1", "1", "-", " ", "\n", "é"])).join("");
     const parsed = tryParse(pattern, flags);
     if (!pattern || !parsed.ok) continue;
@@ -220,7 +222,7 @@ function byChance(count: number): Case[] {
   }
   return list;
 }
-const chance = byChance(240);
+const chance = byChance(1000);
 
 const snippetOf = (language: Other, one: Case): Snippet => {
   const parsed = tryParse(one.pattern, one.flags);
