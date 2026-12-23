@@ -218,7 +218,8 @@ function byChance(count: number): Case[] {
     const parsed = tryParse(pattern, flags);
     if (!pattern || !parsed.ok) continue;
     const way = below(4);
-    list.push(way === 0 ? { pattern, flags, text } : replace(pattern, flags, text, way === 1 && groups ? "[$1]" : "<$&>"));
+    const template = () => Array.from({ length: 1 + below(5) }, () => pick(["$&", "$1", "$1", "$2", "$3", "$01", "$12", "$0", "$$", "$", "$<n2>", "$<n>", "$'", "\\", "\\n", "\\t", "\\1", "\\g<1>", "{1}", "{", "}", "a", "1", "_", "'", '"', "%s", "%", "#{a}", "<", ">", "é", "😀", " "])).join("");
+    list.push(way === 0 ? { pattern, flags, text } : replace(pattern, flags, text, way === 1 ? template() : "<$&>"));
   }
   return list;
 }
