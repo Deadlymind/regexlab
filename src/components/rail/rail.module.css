@@ -481,6 +481,23 @@
     font-size: 1rem;
   }
 }
+/* The smallest phones: “Go” is a long word in other languages, and the timetable takes what is left. */
+@media (max-width: 350px) {
+  .controls {
+    gap: 0.35rem;
+  }
+  .go {
+    min-width: 0;
+    padding: 0 0.6rem;
+    font-size: 1.25rem;
+  }
+  .nudge {
+    width: 2.75rem;
+  }
+  .timetable {
+    min-width: 2.75rem;
+  }
+}
 
 /* A line in miniature. */
 .mini {
