@@ -77,6 +77,9 @@ const cases: Case[] = [
   replace(String.raw`(?<=(?:a+|b)*x)-`, "g", "abx- x- -"),
   replace(String.raw`(?<=(?:(?=a|b)[ab]){2})c`, "g", "abc bc"),
   replace(String.raw`(?<=(a)b(?=(c)\2?))c`, "g", "abc abcc"),
+  replace(String.raw`(a(?<=\1a))b`, "g", "aab ab"),
+  replace(String.raw`(ab?)(?<=\1)c`, "g", "abc ac"),
+  replace(String.raw`(a+)(?<=\1)c`, "g", "aac c"),
   replace(String.raw`(?<=x\w*)-`, "g", "xab-c-d a-b"),
   replace(String.raw`(?<!a\d*)b`, "g", "a12b 12b ab b"),
   replace(String.raw`(?=(a))*b`, "g", "ab", "[$1]"),
@@ -196,7 +199,7 @@ const cases: Case[] = [
 
 /** Patterns made by chance, the same ones in every run: they find what nobody thought of. */
 function byChance(count: number): Case[] {
-  let seed = 20261223;
+  let seed = 1957;
   const below = (most: number) => {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
     return (seed >> 8) % most;
@@ -464,7 +467,7 @@ const versionOf = (language: Other): string | null => {
 /** Halves of character pairs cannot be written to a program's output. */
 const printable = (text: string) => Buffer.from(text, "utf8").toString("utf8");
 /** Remarks that say what was done, not what may come out differently. */
-const plainRemark = /^(?:Positions are|PCRE reports|Named groups were|Script properties|The u modifier|PHP replacement|\$ was written|\.NET numbers)|were written out so that|was added/;
+const plainRemark = /^(?:Positions are|PCRE reports|Python reports|Named groups were|Script properties|The u modifier|PHP replacement|\$ was written|\.NET numbers)|were written out so that|was added/;
 
 describe("generated code for JavaScript and TypeScript, run here", () => {
   for (const id of ["javascript", "typescript"] as const)
@@ -528,6 +531,7 @@ describe.skipIf(!process.env.CI)("generated code, run in its own language", () =
         const got = `${JSON.stringify(out.slice(0, 160))}, JavaScript ${JSON.stringify(wanted.slice(0, 160))}`;
         // An older version of a language may refuse what a newer one takes: a warning names it then.
         const refused = has("error") || notes.some((note) => note.level === "warning" && /version|newer|before|refuses some/i.test(note.text));
+        if (one.mode === "match" && !notes.some((note) => /positions/i.test(note.text)) && matchesOf(one).some(({ index }) => placeIn(id, one.text.slice(0, index)) !== index)) faults.push(`${name} counts places in another way, and no note says so`);
         if (failed && !refused) faults.push(`${name} does not run, and no note says so: ${got}`);
         else if (same && has("error")) faults.push(`${name} is said not to work, but it does: ${got}`);
         else if (!same && notes.every((note) => note.level === "info" && plainRemark.test(note.text))) faults.push(`${name} finds something else, and no note says so: ${got}`);

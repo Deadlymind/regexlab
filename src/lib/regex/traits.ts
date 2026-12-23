@@ -173,6 +173,8 @@ export interface Features {
   groupsReadBackwards: boolean;
   /** A back-reference in a lookbehind. */
   refsReadBackwards: boolean;
+  /** One of them inside its own group, so PCRE cannot say how long it gets. */
+  openRefReadBackwards: boolean;
   /** A repeated group in a lookbehind, with alternatives or a repeat of no fixed number inside: Java cannot say how long it gets, and refuses it. */
   loopReadBackwards: boolean;
   backrefs: boolean;
@@ -256,6 +258,7 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
     unboundedLookbehind: false,
     groupsReadBackwards: false,
     refsReadBackwards: false,
+    openRefReadBackwards: false,
     loopReadBackwards: false,
     backrefs: false,
     names: [],
@@ -422,7 +425,9 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
     const lookbehind = ref.around.find((one) => one.type === "group" && one.kind.endsWith("lookbehind"));
     return own.every((group) => ref.node.start < group.node.end || (lookbehind !== undefined && group.around.includes(lookbehind)));
   });
-  f.refsReadBackwards = refs.some((ref) => readsBackwards(ref.around));
+  const refsBehind = refs.filter((ref) => readsBackwards(ref.around));
+  f.refsReadBackwards = refsBehind.length > 0;
+  f.openRefReadBackwards = refsBehind.some((ref) => groups.some((group) => isMeant(ref.node, group.node) && ref.around.includes(group.node)));
   f.groupsReadBackwards = lookbehinds.some(({ node, varies }) => {
     const inside = groups.filter((group) => group.around.includes(node));
     return inside.length > 0 && (varies || refs.some((ref) => ref.around.includes(node) && inside.some((group) => isMeant(ref.node, group.node))));

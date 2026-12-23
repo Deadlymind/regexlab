@@ -314,8 +314,8 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "java" && f.refsReadBackwards) {
     notes.push({ level: "error", text: "Java refuses a backreference inside a lookbehind." });
   }
-  if (target === "php" && f.looseLookbehind) {
-    notes.push({ level: f.unboundedLookbehind ? "error" : "warning", text: "PCRE only allows variable-length lookbehinds in recent versions (PCRE2 10.43, PHP 8.4), and never unbounded ones. On older versions each alternative must have a fixed length." });
+  if (target === "php" && (f.looseLookbehind || f.openRefReadBackwards)) {
+    notes.push({ level: f.unboundedLookbehind || f.openRefReadBackwards ? "error" : "warning", text: "PCRE only allows variable-length lookbehinds in recent versions (PCRE2 10.43, PHP 8.4), and never unbounded ones. On older versions each alternative must have a fixed length." });
   }
   if ((target === "java" || target === "php") && f.groupsReadBackwards) {
     notes.push({ level: "warning", text: "JavaScript reads a lookbehind from right to left, {name} from left to right. Groups and backreferences inside it can come out differently.", vars: { name } });
@@ -699,6 +699,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
       else if (mode === "list") lines.push(global ? "items = [match.group(0) for match in pattern.finditer(text)]" : "items = [match.group(0) for match in [pattern.search(text)] if match]", "print(items)");
       else if (global) lines.push("for match in pattern.finditer(text):", f.groupCount > 0 ? "    print(match.start(), match.group(0), match.groups())" : "    print(match.start(), match.group(0))");
       else lines.push("match = pattern.search(text)", "if match:", f.groupCount > 0 ? "    print(match.start(), match.group(0), match.groups())" : "    print(match.start(), match.group(0))");
+      if (mode === "match") notes.push({ level: "info", text: "Python reports positions in whole characters, not UTF-16 code units as in JavaScript: an emoji counts as one." });
       return lines.join("\n");
     }
     case "php": {
@@ -711,7 +712,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
       else if (mode === "list") lines.push(global ? "preg_match_all($pattern, $text, $matches);" : "preg_match($pattern, $text, $match);", global ? "$items = $matches[0];" : "$items = $match ? [$match[0]] : [];", "print_r($items);");
       else if (global) lines.push("preg_match_all($pattern, $text, $matches, PREG_SET_ORDER | PREG_OFFSET_CAPTURE);", "foreach ($matches as $match) {", "    echo $match[0][1], ': ', $match[0][0], PHP_EOL;", "}");
       else lines.push("if (preg_match($pattern, $text, $match, PREG_OFFSET_CAPTURE)) {", "    echo $match[0][1], ': ', $match[0][0], PHP_EOL;", "}");
-      if (mode === "match" || mode === "list") notes.push({ level: "info", text: "PCRE reports positions as byte offsets, not UTF-16 code units as in JavaScript." });
+      if (mode === "match") notes.push({ level: "info", text: "PCRE reports positions as byte offsets, not UTF-16 code units as in JavaScript." });
       return lines.join("\n");
     }
     case "java": {
