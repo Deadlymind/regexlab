@@ -41,6 +41,7 @@ export function Menu({
     const down = below >= height || below >= above;
     const room = Math.max(160, down ? below : above);
     menu.style.maxHeight = `${room}px`;
+    menu.style.visibility = "";
     menu.style.top = `${down ? from.bottom + 6 : Math.max(8, from.top - 6 - Math.min(height, room))}px`;
     const start = document.documentElement.dir === "rtl" ? from.right - width : from.left;
     menu.style.left = `${Math.min(Math.max(8, start), Math.max(8, window.innerWidth - width - 8))}px`;
@@ -70,6 +71,10 @@ export function Menu({
         popover="auto"
         className={ui.menu}
         onKeyDown={press}
+        onBeforeToggle={(event) => {
+          // Its size is only known once it is open: until it has its place, nobody sees it.
+          if (event.newState === "open") event.currentTarget.style.visibility = "hidden";
+        }}
         onToggle={(event) => {
           if (event.newState !== "open") return;
           place();

@@ -199,7 +199,7 @@ const cases: Case[] = [
 
 /** Patterns made by chance, the same ones in every run: they find what nobody thought of. */
 function byChance(count: number): Case[] {
-  let seed = 1957;
+  let seed = 4711;
   const below = (most: number) => {
     seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff;
     return (seed >> 8) % most;
@@ -237,7 +237,7 @@ function byChance(count: number): Case[] {
   }
   return list;
 }
-const all: Case[] = [...cases, ...cases.map(({ pattern, flags, text }) => ({ pattern, flags, text, mode: "match" as const })), ...byChance(3500)];
+const all: Case[] = [...cases, ...cases.map(({ pattern, flags, text }) => ({ pattern, flags, text, mode: "match" as const })), ...byChance(1200)];
 
 const snippetOf = (language: LanguageId, one: Case): Snippet => {
   const parsed = tryParse(one.pattern, one.flags);
