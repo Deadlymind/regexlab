@@ -111,6 +111,12 @@
     gap: 0;
   }
 }
+/* Some computers have only wide letters for these two languages, and the bar would be full. */
+@media (min-width: 861px) and (max-width: 940px) {
+  :global(html:is([lang="ru"], [lang="uk"])) .row {
+    column-gap: 1rem;
+  }
+}
 @media (pointer: coarse) {
   .icon {
     height: 2.75rem;
