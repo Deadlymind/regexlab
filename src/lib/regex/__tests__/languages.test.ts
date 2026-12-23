@@ -64,6 +64,10 @@ const cases: Case[] = [
   replace(String.raw`(?<=(a)\1)b`, "g", "ab aab"),
   replace(String.raw`(?<=\1(a))b`, "g", "ab aab"),
   replace(String.raw`(?<![\w-])\d+(?=\()`, "g", "a1( 23( -4( 5"),
+  replace(String.raw`(?<=a+b+)c`, "g", "aabbc abc bc c"),
+  replace(String.raw`(?<=(?:ab)+)c`, "g", "ababc abc bc c"),
+  replace(String.raw`(?<=x\w*)-`, "g", "xab-c-d a-b"),
+  replace(String.raw`(?<!a\d*)b`, "g", "a12b 12b ab b"),
   replace(String.raw`(?=(a))*b`, "g", "ab", "[$1]"),
   // Groups in loops, back-references
   replace(String.raw`(?:(a)|b)*`, "g", "ab ba", "[$1]"),
@@ -102,6 +106,8 @@ const cases: Case[] = [
   replace("s", "giu", "sS\u017f"),
   replace("i", "giu", "iI\u0130\u0131"),
   replace("ß", "giu", "ßẞ ss"),
+  replace("ẞ", "gi", "ßẞ ss"),
+  replace("ẞ", "giu", "ßẞ ss"),
   replace("title", "gi", "TITLE Title"),
   replace("é", "gi", "éÉe"),
   replace("[a-z]+", "gi", "aZ\u017f\u212a\u0130\u0131"),
@@ -136,7 +142,15 @@ const cases: Case[] = [
   replace(String.raw`\p{Upper}+`, "gu", "aBC"),
   replace(String.raw`\p{Emoji}`, "gu", "a\u{1f600}"),
   replace(String.raw`\p{ID_Start}+`, "gu", "a1b"),
-  replace(String.raw`[\p{L}--[a-c]]+`, "gv", "abcdef"),
+  // Classes of the v flag
+  replace(String.raw`[\p{L}--[a-c]]+`, "gv", "abc-def]"),
+  replace(String.raw`[\w--\d]+`, "gv", "ab12-c]"),
+  replace(String.raw`[[a-z]--[aeiou]]+`, "gv", "hello-[world]"),
+  replace(String.raw`[[a-z]&&[^aeiou]]+`, "gv", "hello-[world]&&"),
+  replace(String.raw`[\w&&\d]+`, "gv", "ab12-c]"),
+  replace(String.raw`[a[bc]]+`, "gv", "xabc]"),
+  replace(String.raw`[^a[bc]]+`, "gv", "xabc]"),
+  replace(String.raw`[x\q{abc|de}]`, "gv", "abcxdeq"),
   // Names, numbers, repeats
   replace(String.raw`(?<year>\d{4})-(\d\d)`, "g", "2026-12", "$2/$<year>"),
   replace(String.raw`(?<n>a)`, "g", "a", "$<nope>-$<n>0"),
@@ -396,10 +410,10 @@ describe.skipIf(!process.env.CI)("generated code, run in its own language", () =
         // An older version of a language may refuse what a newer one takes: a warning names it then.
         const refused = has("error") || notes.some((note) => note.level === "warning" && /version|newer|before/i.test(note.text));
         if (failed && !refused) faults.push(`${name} does not run, and no note says so: ${got}`);
-        else if (!failed && has("error")) faults.push(`${name} is said not to run, but it does: ${got}`);
+        else if (same && has("error")) faults.push(`${name} is said not to work, but it does: ${got}`);
         else if (!same && notes.every((note) => note.level === "info" && plainRemark.test(note.text))) faults.push(`${name} finds something else, and no note says so: ${got}`);
         if (!same || has("warning"))
-          table.push([`${failed ? "refused" : same ? "same   " : "differs"} ${name}${same ? "" : `: ${got}`}`, ...notes.filter((note) => note.level !== "info" || (!same && !plainRemark.test(note.text))).map((note) => `          ${note.level}: ${note.text}`)].join("\n"));
+          table.push([`${failed ? "refused" : same ? "same   " : "differs"} ${name}${same ? "" : `: ${got}`}`, ...notes.filter((note) => note.level !== "info" || (!same && !plainRemark.test(note.text))).map((note) => `          ${note.level}: ${note.text.replace(/\{(\w+)\}/g, (whole, key) => String(note.vars?.[key] ?? whole))}`)].join("\n"));
       });
       console.log(`${label}, ${version}, ${cases.length} snippets\n${table.join("\n")}`);
       expect(faults).toEqual([]);

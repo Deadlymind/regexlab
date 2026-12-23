@@ -37,7 +37,7 @@ export function Code() {
   if (problem) return <p className={s.empty}>{t("Fix the error in the pattern to generate code for it.")}</p>;
   const current = snippets.find((one) => one.id === language) ?? snippets[0];
   const { snippet } = current;
-  const words: Record<Fit, string> = { none: t("Works as it is"), rewritten: t("Rewritten to do the same"), info: t("Works, with a remark"), warning: t("May find something else"), error: t("Does not run") };
+  const words: Record<Fit, string> = { none: t("Works as it is"), rewritten: t("Rewritten to do the same"), info: t("Works, with a remark"), warning: t("May find something else"), error: t("Does not work") };
   return (
     <div data-user-content="">
       <ul className={s.languages} aria-label={t("Programming language")}>

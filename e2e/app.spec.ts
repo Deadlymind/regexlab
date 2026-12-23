@@ -405,15 +405,18 @@ test("a slow line is not taken for a slow pattern", async ({ page }) => {
   });
   const said: string[] = [];
   await open(page, "/tester/");
+  const status = page.getByRole("status").filter({ hasText: /match|Timed|error/i }).first();
   const until = Date.now() + 3200;
   while (Date.now() < until) {
-    said.push((await count(page).textContent()) ?? "");
+    said.push((await status.textContent()) ?? "");
     await page.waitForTimeout(150);
   }
+  expect(said).toContain("Matching…");
   await expect(count(page)).toContainText("3 matches");
   expect(held).toBeGreaterThan(0);
   expect(said.filter((words) => /Timed out|error/.test(words))).toEqual([]);
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  // Next.js has an empty one of its own on every page.
+  await expect(page.getByRole("alert").filter({ hasText: /\S/ })).toHaveCount(0);
 });
 
 test("where no worker starts, the page says so and goes on", async ({ page }) => {

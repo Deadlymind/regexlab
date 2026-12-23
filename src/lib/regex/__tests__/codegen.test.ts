@@ -253,6 +253,8 @@ describe("generateCode: what would find something else elsewhere", () => {
     expect(says("php", /recent versions/, "(?<=a{1,3})b")).toBe("warning");
     expect(says("php", /never unbounded/, "(?<=a+)b")).toBe("error");
     for (const language of ["java", "php"] as const) expect(says(language, /right to left/, "(?<=\\1(a))b")).toBe("warning");
+    expect(says("java", /refuses a backreference/, "(a)(?<=\\1)")).toBe("error");
+    expect(says("java", /refuses a backreference/, "(a)(?=\\1)")).toBeUndefined();
   });
 
   it("tells that groups keep their text in the next round of a loop", () => {
@@ -262,6 +264,25 @@ describe("generateCode: what would find something else elsewhere", () => {
       expect(says(language, /round of a repeat can match nothing/, "(a*)*"), language).toBe("warning");
       expect(says(language, /round/, "(a+)*"), language).toBeUndefined();
     }
+  });
+
+  it("knows which classes of the v flag another language has", () => {
+    for (const language of ["rust", "java"] as const) for (const one of ["[a[bc]]", "[[a-z]&&[^aeiou]]"]) expect(gen(language, one, "gv").notes.filter((note) => note.level === "error"), language).toEqual([]);
+    for (const language of others) expect(says(language, /v flag|v mode|different syntax/, "[\\w--\\d]", "gv"), language).toBe(language === "rust" ? undefined : "error");
+    for (const language of others) expect(says(language, /v flag|v mode|different syntax/, "[a\\q{bc|d}]", "gv"), language).toBe("error");
+    expect(gen("rust", "[\\w--\\d]", "gv").code).toContain('r"[A-Za-z0-9_--0-9]"');
+  });
+
+  it("knows who takes a name twice", () => {
+    for (const language of others) expect(says(language, /same name/, "(?<a>x)|(?<a>y)", "g"), language).toBe(language === "go" || language === "csharp" ? undefined : "error");
+  });
+
+  it("knows the partners of ß", () => {
+    expect(["ẞ".match(/ß/i), "ẞ".match(/ß/iu)?.[0]]).toEqual([null, "ẞ"]);
+    for (const language of ["csharp", "go", "rust", "python", "php"] as const) expect(says(language, /JavaScript does not: /, "ß", "gi"), language).toBe("info");
+    expect(says("java", /takes these letters/, "ß", "gi")).toBeUndefined();
+    expect(says("java", /JavaScript takes these letters/, "ß", "giu")).toBe("info");
+    expect(says("java", /JavaScript takes these letters/, "\\w", "giu")).toBe("info");
   });
 
   it("tells who skips an empty place and who tries it twice", () => {

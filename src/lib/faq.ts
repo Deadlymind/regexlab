@@ -45,7 +45,7 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "Can I use the pattern in Python, PHP, Java, C#, Go or Rust?",
-    a: "Code in the tester writes a ready-to-paste snippet for JavaScript, TypeScript, Python, PHP, Java, C#, Go and Rust. It rewrites what is spelled differently there, such as named groups in Python or \\d where it would cover every script. For each language it says whether the pattern does the same, may find something else or does not run at all: Go and Rust, for example, know neither lookaround nor backreferences. Still run your own tests in the target language.",
+    a: "Code in the tester writes a ready-to-paste snippet for JavaScript, TypeScript, Python, PHP, Java, C#, Go and Rust. It rewrites what is spelled differently there, such as named groups in Python or \\d where it would cover every script. For each language it says whether the pattern does the same, may find something else or does not work there: Go and Rust, for example, know neither lookaround nor backreferences. Still run your own tests in the target language.",
   },
   {
     q: "How do share links work?",

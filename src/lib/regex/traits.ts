@@ -118,8 +118,8 @@ export function openRefs(ast: PatternNode): ReadonlySet<BackrefNode> {
 }
 
 /** Letters that have an unusual partner, which some engines take as the same when case is ignored and others do not. */
-export type OddLetter = "i" | "s" | "k" | "ß";
-const oddLetters: Record<number, OddLetter> = { 0x49: "i", 0x69: "i", 0x130: "i", 0x131: "i", 0x53: "s", 0x73: "s", 0x17f: "s", 0x4b: "k", 0x6b: "k", 0x212a: "k", 0xdf: "ß", 0x1e9e: "ß" };
+export type OddLetter = "i" | "s" | "k" | "ß" | "ẞ";
+const oddLetters: Record<number, OddLetter> = { 0x49: "i", 0x69: "i", 0x130: "i", 0x131: "i", 0x53: "s", 0x73: "s", 0x17f: "s", 0x4b: "k", 0x6b: "k", 0x212a: "k", 0xdf: "ß", 0x1e9e: "ẞ" };
 
 /** The odd letters among the characters from one to the other. */
 export const oddLettersIn = (from: number, to = from): OddLetter[] => (from === to ? (oddLetters[from] ? [oddLetters[from]] : []) : Object.entries(oddLetters).flatMap(([code, letter]) => (Number(code) >= from && Number(code) <= to ? [letter] : [])));
@@ -171,10 +171,17 @@ export interface Features {
   unboundedLookbehind: boolean;
   /** Groups in a lookbehind, where it matters that JavaScript reads it from right to left. */
   groupsReadBackwards: boolean;
+  /** A back-reference in a lookbehind. */
+  refsReadBackwards: boolean;
   backrefs: boolean;
   names: string[];
   properties: string[];
+  /** Classes in classes, &&, -- and \q{…}: the v flag allows them. */
   setOperations: boolean;
+  /** One class taken away from another with --. */
+  setMinus: boolean;
+  /** \q{…} in a class. */
+  classStrings: boolean;
   digit: boolean;
   word: boolean;
   space: boolean;
@@ -244,10 +251,13 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
     looseLookbehind: false,
     unboundedLookbehind: false,
     groupsReadBackwards: false,
+    refsReadBackwards: false,
     backrefs: false,
     names: [],
     properties: [],
     setOperations: false,
+    setMinus: false,
+    classStrings: false,
     digit: false,
     word: false,
     space: false,
@@ -387,8 +397,12 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
         if (inClass) f.setOperations = true;
         break;
       case "class-op":
+        f.setOperations = true;
+        if (node.op === "--") f.setMinus = true;
+        break;
       case "class-string":
         f.setOperations = true;
+        f.classStrings = true;
         break;
       default:
     }
@@ -400,6 +414,7 @@ export function analyze(ast: PatternNode | null, pattern: string, flags: string)
     const lookbehind = ref.around.find((one) => one.type === "group" && one.kind.endsWith("lookbehind"));
     return own.every((group) => ref.node.start < group.node.end || (lookbehind !== undefined && group.around.includes(lookbehind)));
   });
+  f.refsReadBackwards = refs.some((ref) => ref.around.some((one) => one.type === "group" && one.kind.endsWith("lookbehind")));
   f.groupsReadBackwards = lookbehinds.some(({ node, varies }) => {
     const inside = groups.filter((group) => group.around.includes(node));
     return inside.length > 0 && (varies || refs.some((ref) => ref.around.includes(node) && inside.some((group) => isMeant(ref.node, group.node))));

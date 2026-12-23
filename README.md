@@ -35,7 +35,7 @@ RegexLab speaks the JavaScript flavour. The results come from the `RegExp` engin
 
 **Take it with you**
 
-- Code for JavaScript, TypeScript, Python, PHP, Java, C#, Go and Rust, for the mode you are in. What is spelled differently there is rewritten, and for each language it says whether the pattern does the same, may find something else, or does not run.
+- Code for JavaScript, TypeScript, Python, PHP, Java, C#, Go and Rust, for the mode you are in. What is spelled differently there is rewritten, and for each language it says whether the pattern does the same, may find something else, or does not work there.
 - Matches as CSV or JSON, the result as text, the line as SVG or PNG.
 - Links that carry the pattern, the text and the tests in the part after `#`, which browsers never send to a server.
 - Saved patterns, undo for every change, and your work is there again when you come back.

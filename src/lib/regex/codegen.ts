@@ -239,19 +239,24 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
   return applyEdits(pattern, edits);
 }
 
-const partners: Record<OddLetter, string> = { s: "s = ſ (U+017F)", k: "k = \u212a (U+212A)", i: "i = İ (U+0130), i = ı (U+0131)", ß: "ß = ẞ (U+1E9E)" };
+const partners: Record<OddLetter, string> = { s: "s = ſ (U+017F)", k: "k = \u212a (U+212A)", i: "i = İ (U+0130), i = ı (U+0131)", ß: "ß = ẞ (U+1E9E)", ẞ: "ß = ẞ (U+1E9E)" };
 
 /** The unusual pairs of letters in the pattern that only the other engine takes as equal when case is ignored, and those that only JavaScript does. */
 function foldedLetters(target: Target, input: CodegenInput, f: Features): [more: string, less: string] {
-  const here: readonly OddLetter[] = isUnicode(input) ? ["s", "k", "ß"] : [];
-  let there: readonly OddLetter[] = ["s", "k", "ß"];
-  if (target === "python") there = pythonAscii(input, f) ? [] : ["s", "k", "i", "ß"];
+  const here: readonly OddLetter[] = isUnicode(input) ? ["s", "k", "ß", "ẞ"] : [];
+  let there: readonly OddLetter[] = ["s", "k", "ß", "ẞ"];
+  if (target === "python") there = pythonAscii(input, f) ? [] : ["s", "k", "i", "ß", "ẞ"];
   if (target === "php" && !phpUnicode(input, f)) there = [];
-  if (target === "java") there = javaUnicodeCase(input, f) ? ["s", "k", "i", "ß"] : [];
-  if (target === "csharp") there = ["k"];
+  // Java finds ß for ẞ, but not the other way round.
+  if (target === "java") there = javaUnicodeCase(input, f) ? ["s", "k", "i", "ẞ"] : [];
+  if (target === "csharp") there = ["k", "ß", "ẞ"];
   const letters = [...f.oddLetters];
-  if (f.wordAnyCase && target !== "java") letters.push("s", "k", "i");
-  const only = (these: readonly OddLetter[], those: readonly OddLetter[]) => these.filter((letter) => letters.includes(letter) && !those.includes(letter)).map((letter) => partners[letter]).join(", ");
+  // Java's \w keeps to A to Z whatever the flags are.
+  if (f.wordAnyCase && target === "java") {
+    letters.push("s", "k");
+    there = there.filter((letter) => letter !== "s" && letter !== "k");
+  } else if (f.wordAnyCase) letters.push("s", "k", "i");
+  const only = (these: readonly OddLetter[], those: readonly OddLetter[]) => [...new Set(these.filter((letter) => letters.includes(letter) && !those.includes(letter)).map((letter) => partners[letter]))].join(", ");
   return [only(there, here), only(here, there)];
 }
 
@@ -298,6 +303,9 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "java" && f.unboundedLookbehind) {
     notes.push({ level: "warning", text: "Java needs lookbehinds with a known maximum length: replace * and + inside the lookbehind with a bounded repeat such as {0,50}." });
   }
+  if (target === "java" && f.refsReadBackwards) {
+    notes.push({ level: "error", text: "Java refuses a backreference inside a lookbehind." });
+  }
   if (target === "php" && f.looseLookbehind) {
     notes.push({ level: f.unboundedLookbehind ? "error" : "warning", text: "PCRE only allows variable-length lookbehinds in recent versions (PCRE2 10.43, PHP 8.4), and never unbounded ones. On older versions each alternative must have a fixed length." });
   }
@@ -324,7 +332,7 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
     const unknown = f.properties.find((p) => isBinary(p) && !javaProperties[p] && !stringProperty.test(p));
     if (unknown) notes.push({ level: "error", text: "{name} does not know the property {property}.", vars: { name, property: `\\p{${unknown}}` } });
   }
-  if (f.duplicateNames && target !== "csharp") {
+  if (f.duplicateNames && target !== "csharp" && target !== "go") {
     notes.push({ level: "error", text: "Two groups have the same name. JavaScript allows that in different alternatives, {name} does not.", vars: { name } });
   }
   if (f.names.some((n) => n.includes("$")) && target !== "java") {
@@ -368,13 +376,16 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (f.properties.some((p) => stringProperty.test(p))) {
     notes.push({ level: "error", text: "Properties of strings such as \\p{RGI_Emoji} exist only in JavaScript's v mode." });
   }
-  if (f.setOperations) {
+  // Rust knows classes in classes, && and --, and Java all of them but --.
+  if (target === "rust" ? f.classStrings : target === "java" ? f.setMinus || f.classStrings : f.setOperations) {
     notes.push({
       level: "error",
       text:
-        target === "java"
-          ? "Nested classes and set operations use different syntax in Java: it supports intersection ([a-z&&[^aeiou]]) but not -- or \\q{…}. Rewrite the class by hand."
-          : `Nested classes, set operations (&&, --) and \\q{…} from JavaScript's v flag are not available in ${name}. Rewrite the class by hand.`,
+        target === "rust"
+          ? "\\q{…} exists only in JavaScript's v mode. Write its texts as alternatives instead, such as (?:abc|[a-z])."
+          : target === "java"
+            ? "Nested classes and set operations use different syntax in Java: it supports intersection ([a-z&&[^aeiou]]) but not -- or \\q{…}. Rewrite the class by hand."
+            : `Nested classes, set operations (&&, --) and \\q{…} from JavaScript's v flag are not available in ${name}. Rewrite the class by hand.`,
     });
   }
   if (target === "java" && f.names.some((n) => !/^[A-Za-z][A-Za-z0-9]*$/.test(n))) {
