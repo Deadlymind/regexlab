@@ -110,7 +110,8 @@
   gap: 0.9rem;
   padding-block: 1.1rem 1.35rem;
 }
-@media (min-width: 1080px) {
+/* The controls of the train need 460 px beside the pattern: symbols, timetable and the count of steps. */
+@media (min-width: 1200px) {
   .inside {
     grid-template-columns: max-content minmax(0, 1fr);
     align-items: center;

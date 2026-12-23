@@ -959,7 +959,7 @@
   "Step": "Krok",
   "Step {step} of {all}": "Krok {step} z {all}",
   "Pause": "Pauza",
-  "Go": "Start",
+  "Go": "Uruchom",
   "One step back": "Krok wstecz",
   "One step on": "Krok naprzód",
   "{count} back-up": "{count} cofnięcie",
