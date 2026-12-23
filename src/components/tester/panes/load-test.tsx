@@ -5,7 +5,7 @@ import { plural, t } from "@/i18n";
 import { type Growth, type Strain, textOf } from "@/lib/rail/strain";
 import { useLocale } from "@/use-locale";
 import { useLab } from "../lab";
-import { useAnswer } from "../use-answer";
+import { unanswered, useAnswer, whyNot } from "../use-answer";
 import { visible } from "./example-texts";
 import s from "./panes.module.css";
 
@@ -45,7 +45,7 @@ export function LoadTest({ onWatch, onText }: { onWatch: (text: string) => void;
   let result = null;
   if (answer === undefined) result = <p className={s.note}>{t("Looking for a text that is hard for this pattern…")}</p>;
   else if (answer === null) result = <p>{t("The step view does not cover this pattern, so its steps cannot be counted.")}</p>;
-  else if (answer === "late") result = <p>{t("This took too long on this device and was stopped.")}</p>;
+  else if (unanswered(answer)) result = <p>{whyNot(answer)}</p>;
   else if (answer === "none") result = <p>{t("Nothing in this pattern repeats more or less often, so there is no text that is hard for it.")}</p>;
   else {
     const { points, growth, factor, before, again, after, tried } = answer;

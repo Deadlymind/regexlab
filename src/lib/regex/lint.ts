@@ -68,14 +68,16 @@ function alternativesOf(body: DisjunctionNode | AlternativeNode): AlternativeNod
 
 /**
  * True when one pass through the alternative can match the same text in more than one way under an outer repeat:
- * everything it requires is a single unbounded repeat, as in `(a+)+` or `(\w+\s?)*`.
+ * everything it requires is a single unbounded repeat, as in `(a+)+` or `(\w+\s?)*`. An anchor, or a look at what
+ * stands beside the repeat, can leave one way only: `(?:\w+\b)*` takes whole words. Those are not counted.
  */
 function loopsAmbiguously(alt: AlternativeNode): boolean {
   let unbounded = 0;
   let fixed = 0;
   for (const el of alt.elements) {
-    if (el.type === "anchor") continue;
-    if (el.type === "quantified") {
+    if (el.type === "anchor") {
+      if (el.kind !== "non-word-boundary") return false;
+    } else if (el.type === "quantified") {
       if (el.max === Infinity) unbounded++;
       else if (el.min > 0) fixed++;
       else if (el.element.type === "group" && bodyLoopsAmbiguously(el.element.body)) unbounded++;
@@ -83,7 +85,8 @@ function loopsAmbiguously(alt: AlternativeNode): boolean {
       if (bodyLoopsAmbiguously(el.body)) unbounded++;
       else fixed++;
     } else if (el.type === "group") {
-      continue; // lookarounds consume nothing
+      // (?!x) before the repeat rules out single places. What stands behind it, or looks back, may rule out all but one.
+      if (el.kind !== "negative-lookahead" || unbounded) return false;
     } else {
       fixed++;
     }
@@ -138,11 +141,12 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
             : extension && !domain && !www
               ? "in what looks like a file extension"
               : "in what looks like a domain name";
+          const example = numeric ? "1x2" : `${www ? "www" : "example"}x${after || "example"}`;
           add({
             id: "unescaped-dot",
             severity: "warning",
             title: "Unescaped dot",
-            detail: locale() === "en" ? `This dot sits ${what}, but an unescaped . matches any character, so "${numeric ? "1x2" : `example${after ? `x${after}` : "xcom"}`}" would match too.` : t('An unescaped dot {where} also matches "{example}".', { where: t(what), example: numeric ? "1x2" : "examplex" + (after || "com") }),
+            detail: locale() === "en" ? `This dot sits ${what}, but an unescaped . takes any character: the x in "${example}" just as well.` : t('An unescaped dot {where} also matches "{example}".', { where: t(what), example }),
             suggestion: "Write \\. to match a literal dot.",
             start: el.start,
             end: el.end,
@@ -234,20 +238,25 @@ export function lint(ast: PatternNode, pattern: string, flags = "", context: Lin
       }
     }
 
-    if (node.type === "char" && node.value > 0xffff && !/[uv]/.test(flags)) {
-      add({
-        id: "astral-without-u",
-        severity: "info",
-        title: "Character outside the basic plane without the u flag",
-        detail: locale() === "en" ? `${src(node)} is stored as two code units. Without the u (or v) flag, quantifiers and classes act on each half separately.` : t("{value} uses two code units. Without u or v, classes and quantifiers treat each half separately.", { value: src(node) }),
-        suggestion: "Switch on the u flag.",
-        start: node.start,
-        end: node.end,
-      });
-    }
+    if (node.type === "char" && node.value > 0xffff) checkPair(node);
   });
 
+  function checkPair(node: { start: number; end: number }) {
+    if (/[uv]/.test(flags)) return;
+    add({
+      id: "astral-without-u",
+      severity: "info",
+      title: "Character outside the basic plane without the u flag",
+      detail: locale() === "en" ? `${src(node)} is stored as two code units. Without the u (or v) flag, quantifiers and classes act on each half separately.` : t("{value} uses two code units. Without u or v, classes and quantifiers treat each half separately.", { value: src(node) }),
+      suggestion: "Switch on the u flag.",
+      start: node.start,
+      end: node.end,
+    });
+  }
+
   function checkClass(node: ClassNode) {
+    // Without the u flag a class holds the two halves of an emoji, one by one.
+    for (const pair of src(node).matchAll(/[\ud800-\udbff][\udc00-\udfff]/g)) checkPair({ start: node.start + pair.index, end: node.start + pair.index + 2 });
     for (const item of node.items) {
       if (item.type === "range" && item.from.value >= 65 && item.from.value <= 90 && item.to.value >= 97 && item.to.value <= 122) {
         add({

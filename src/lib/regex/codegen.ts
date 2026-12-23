@@ -1,8 +1,9 @@
 import { t as translate } from "../../i18n";
-import type { BackrefNode, GroupNode, PatternNode, RegexNode } from "./ast";
+import type { CharNode, PatternNode, RegexNode } from "./ast";
 import { flagsAt, walk } from "./ast";
 import type { Mode } from "./state";
 import { parseTemplate, unescapeTemplate, type TemplateToken } from "./template";
+import { analyze, type Features, type OddLetter } from "./traits";
 
 export type LanguageId = "javascript" | "typescript" | "python" | "php" | "java" | "csharp" | "go" | "rust";
 
@@ -42,174 +43,6 @@ export interface CodegenInput {
   replacement: string;
 }
 
-interface Features {
-  lookahead: boolean;
-  lookbehind: boolean;
-  /** A lookbehind whose contents can match text of different lengths. */
-  variableLookbehind: boolean;
-  /** A lookbehind containing an open-ended repeat. */
-  unboundedLookbehind: boolean;
-  backrefs: boolean;
-  names: string[];
-  properties: string[];
-  setOperations: boolean;
-  digit: boolean;
-  word: boolean;
-  space: boolean;
-  wordBoundary: boolean;
-  /** A dot that stops at line breaks, since the s flag is off there. */
-  shortDot: boolean;
-  nonAscii: boolean;
-  astral: boolean;
-  maxRepeat: number;
-  groupCount: number;
-  /** \W, \D, a negated class or a dot: something that takes a character without naming it. */
-  anyChar: boolean;
-  /** \D or \W inside a class, which cannot be written out. */
-  negatedInClass: boolean;
-  /** A ^ or $ that means the ends of a line, since the m flag is on there. */
-  lineAnchors: boolean;
-  /** True when upper and lower case are the same, at least in a part of the pattern. */
-  anyCase: boolean;
-  /** Groups that switch flags, such as (?i:…). */
-  switches: boolean;
-  duplicateNames: boolean;
-  /** A backreference that can be reached before its group has taken anything. */
-  emptyBackref: boolean;
-  /** Halves of character pairs, such as \uD83D. */
-  surrogates: boolean;
-  /** True when the pattern can match nothing at all. */
-  canBeEmpty: boolean;
-}
-
-/** The least number of characters that a part takes. */
-function leastOf(node: RegexNode): number {
-  switch (node.type) {
-    case "pattern":
-      return leastOf(node.body);
-    case "disjunction":
-      return Math.min(...node.alternatives.map(leastOf));
-    case "alternative":
-      return node.elements.reduce((sum, element) => sum + leastOf(element), 0);
-    case "group":
-      return node.kind === "capturing" || node.kind === "non-capturing" ? leastOf(node.body) : 0;
-    case "quantified":
-      return node.min ? node.min * leastOf(node.element) : 0;
-    case "anchor":
-    case "backref":
-      return 0;
-    default:
-      return 1;
-  }
-}
-
-/** Whether a backreference may be reached while its group has taken no part: then it matches nothing in JavaScript, but fails elsewhere. */
-function mayBeEmpty(ref: BackrefNode, around: readonly RegexNode[], groups: readonly { node: GroupNode; around: readonly RegexNode[] }[]): boolean {
-  return groups.some(({ node, around: outside }) => {
-    if (typeof ref.ref === "number" ? node.number !== ref.ref : node.name !== ref.ref) return false;
-    if (ref.start < node.end) return true;
-    return outside.some((parent, index) => {
-      if (around.includes(parent)) return false;
-      if (parent.type === "quantified") return parent.min === 0;
-      if (parent.type === "alternative") return outside[index - 1]?.type === "disjunction";
-      return parent.type === "group" && parent.kind.startsWith("negative");
-    });
-  });
-}
-
-function analyze(ast: PatternNode | null, pattern: string, flags: string): Features {
-  const f: Features = {
-    lookahead: false,
-    lookbehind: false,
-    variableLookbehind: false,
-    unboundedLookbehind: false,
-    backrefs: false,
-    names: [],
-    properties: [],
-    setOperations: false,
-    digit: false,
-    word: false,
-    space: false,
-    wordBoundary: false,
-    shortDot: false,
-    nonAscii: /[^\x00-\x7f]/.test(pattern),
-    astral: false,
-    maxRepeat: 0,
-    groupCount: ast?.groups.length ?? 0,
-    anyChar: false,
-    negatedInClass: false,
-    lineAnchors: false,
-    anyCase: flags.includes("i"),
-    switches: false,
-    duplicateNames: false,
-    emptyBackref: false,
-    surrogates: false,
-    canBeEmpty: ast !== null && leastOf(ast) === 0,
-  };
-  if (!ast) return f;
-  const groups: { node: GroupNode; around: RegexNode[] }[] = [];
-  const refs: { node: BackrefNode; around: RegexNode[] }[] = [];
-  walk(ast, (node, parents) => {
-    const inLookbehind = parents.some((p) => p.type === "group" && (p.kind === "lookbehind" || p.kind === "negative-lookbehind"));
-    const inClass = parents.some((p) => p.type === "class");
-    switch (node.type) {
-      case "group":
-        if (node.kind === "lookahead" || node.kind === "negative-lookahead") f.lookahead = true;
-        if (node.kind === "lookbehind" || node.kind === "negative-lookbehind") f.lookbehind = true;
-        if (node.name) f.names.push(node.name);
-        if (node.modifiers) f.switches = true;
-        if (node.modifiers?.add.includes("i")) f.anyCase = true;
-        if (node.kind === "capturing") groups.push({ node, around: [...parents] });
-        break;
-      case "quantified":
-        if (node.max !== Infinity) f.maxRepeat = Math.max(f.maxRepeat, node.max);
-        if (inLookbehind && node.min !== node.max) f.variableLookbehind = true;
-        if (inLookbehind && node.max === Infinity) f.unboundedLookbehind = true;
-        break;
-      case "disjunction":
-        if (inLookbehind && new Set(node.alternatives.map((a) => a.end - a.start)).size > 1) f.variableLookbehind = true;
-        break;
-      case "backref":
-        f.backrefs = true;
-        refs.push({ node, around: [...parents] });
-        break;
-      case "set":
-        if (node.negate) f.anyChar = true;
-        if (node.negate && inClass && (node.kind === "digit" || node.kind === "word")) f.negatedInClass = true;
-        if (node.kind === "digit") f.digit = true;
-        else if (node.kind === "word") f.word = true;
-        else if (node.kind === "space") f.space = true;
-        else if (node.property) f.properties.push(node.property);
-        break;
-      case "anchor":
-        if (node.kind === "word-boundary" || node.kind === "non-word-boundary") f.wordBoundary = true;
-        else if (flagsAt(parents, flags).includes("m")) f.lineAnchors = true;
-        break;
-      case "dot":
-        if (!flagsAt(parents, flags).includes("s")) f.shortDot = true;
-        f.anyChar = true;
-        break;
-      case "char":
-        if (node.value > 0x7f) f.nonAscii = true;
-        if (node.value > 0xffff) f.astral = true;
-        if (node.value >= 0xd800 && node.value <= 0xdfff) f.surrogates = true;
-        break;
-      case "class":
-        if (node.negate) f.anyChar = true;
-        if (inClass) f.setOperations = true;
-        break;
-      case "class-op":
-      case "class-string":
-        f.setOperations = true;
-        break;
-      default:
-    }
-  });
-  f.duplicateNames = new Set(f.names).size < f.names.length;
-  f.emptyBackref = refs.some((ref) => mayBeEmpty(ref.node, ref.around, groups));
-  return f;
-}
-
 function hex(value: number, width: number): string {
   return value.toString(16).toUpperCase().padStart(width, "0");
 }
@@ -243,6 +76,16 @@ const categoryOf = (property: string): string | null => {
 };
 /** \p{Alphabetic}, \p{Emoji} and their like: neither a category nor a script. */
 const isBinary = (property: string) => !property.includes("=") && categoryOf(property) === null;
+/** The yes-or-no properties that Java knows, also by their short names. */
+const javaProperties: Record<string, string> = Object.fromEntries(
+  "Alphabetic Alpha,Ideographic Ideo,Lowercase Lower,Uppercase Upper,White_Space space,Hex_Digit Hex,Join_Control Join_C,Noncharacter_Code_Point NChar,Assigned,Emoji,Emoji_Presentation EPres,Emoji_Modifier EMod,Emoji_Modifier_Base EBase,Emoji_Component EComp,Extended_Pictographic ExtPict"
+    .split(",")
+    .flatMap((names) => names.split(" ").map((name, _, [whole]) => [name, `Is${whole}`])),
+);
+javaProperties.ASCII = "ASCII";
+
+/** Properties of whole strings, which only the v flag knows. */
+const stringProperty = /^(?:RGI_|Emoji_Keycap_Sequence|Basic_Emoji)/;
 
 /** In .NET the unnamed groups have the first numbers, and the named ones follow. */
 function numberInDotNet(ast: PatternNode, number: number): { name: string } | { number: number } | null {
@@ -257,12 +100,26 @@ const mixesNames = (ast: PatternNode | null) => ast !== null && ast.groups.some(
 function spellsOut(target: Target, input: CodegenInput, f: Features): boolean {
   if (target === "csharp" || target === "rust") return true;
   if (target === "php") return phpUnicode(input, f);
-  return target === "python" && !pythonAscii(f);
+  return target === "python" && !pythonAscii(input, f);
 }
-/** re.ASCII narrows \s and upper and lower case as well: it only helps when neither is in the pattern. */
-const pythonAscii = (f: Features) => (f.digit || f.word || f.wordBoundary) && !f.space && !(f.anyCase && f.nonAscii);
-/** Without its u modifier PHP takes text apart into bytes, also in the middle of a letter. */
-const phpUnicode = ({ flags }: CodegenInput, f: Features) => /[uv]/.test(flags) || f.nonAscii || f.anyChar || f.properties.length > 0;
+const isUnicode = ({ flags }: CodegenInput) => /[uv]/.test(flags);
+/** re.ASCII keeps \d, \w, \b and upper and lower case to ASCII. But it narrows \s too, and with the u flag JavaScript itself takes ſ as an s. */
+const pythonAscii = (input: CodegenInput, f: Features) =>
+  (f.digit || f.word || f.wordBoundary || f.oddLetters.size > 0) && !f.space && !(f.anyCase && f.nonAscii) && !(isUnicode(input) && (f.wordAnyCase || f.oddLetters.has("s") || f.oddLetters.has("k")));
+/** Without its u modifier PHP takes text apart into bytes, also in the middle of a letter, and \s keeps to ASCII. With it, \b counts the letters of every script. */
+const phpUnicode = (input: CodegenInput, f: Features) => isUnicode(input) || f.nonAscii || f.anyChar || f.properties.length > 0 || (f.space && !f.wordBoundary);
+const javaUnicodeCase = (input: CodegenInput, f: Features) => f.anyCase && (f.nonAscii || (isUnicode(input) && (f.oddLetters.has("s") || f.oddLetters.has("k"))));
+
+/**
+ * A plain hyphen between two members of a class. JavaScript takes it as itself beside \w, and after a range that ends
+ * there. Elsewhere it would open a range, or the whole class is refused.
+ */
+function isStrayHyphen(node: CharNode, parent: RegexNode | undefined): boolean {
+  if (node.value !== 45 || node.kind !== "literal" || parent?.type !== "class") return false;
+  const place = parent.items.indexOf(node);
+  if (place <= 0 || place === parent.items.length - 1) return false;
+  return parent.items[place - 1].type !== "range" || parent.items[place + 1].type === "set";
+}
 
 /** Rewrites the parts of a JavaScript pattern that are spelled differently in another engine. */
 function translatePattern(target: Target, input: CodegenInput, f: Features, notes: CodeNote[]): string {
@@ -270,6 +127,7 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
   if (!ast) return pattern;
   const spelled = spellsOut(target, input, f);
   const mixed = target === "csharp" && mixesNames(ast);
+  const unicode = isUnicode(input);
   const edits: Edit[] = [];
   let dollarRewritten = false;
   const scriptValue = (property: string): string | null => {
@@ -295,6 +153,7 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
         break;
       case "char": {
         const v = node.value;
+        const parent = parents[parents.length - 1];
         if (node.kind === "unicode") {
           let text: string;
           if (target === "python") text = v <= 0xffff ? `\\u${hex(v, 4)}` : `\\U${hex(v, 8)}`;
@@ -304,7 +163,11 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
                 ? `\\u${hex(v, 4)}`
                 : `\\u${hex(0xd800 + ((v - 0x10000) >> 10), 4)}\\u${hex(0xdc00 + ((v - 0x10000) & 0x3ff), 4)}`;
           } else text = `\\x{${hex(v, 1)}}`;
+          // .NET would repeat the second half only.
+          if (target === "csharp" && v > 0xffff && parent?.type === "quantified") text = `(?:${text})`;
           if (text !== src) edits.push({ start: node.start, end: node.end, text });
+        } else if (target === "csharp" && unicode && v > 0xffff && parent?.type === "quantified") {
+          edits.push({ start: node.start, end: node.end, text: `(?:${src})` });
         } else if (node.kind === "control-letter" || node.kind === "octal" || node.kind === "null" || (node.kind === "control" && v === 11)) {
           edits.push({ start: node.start, end: node.end, text: `\\x${hex(v, 2)}` });
         } else if (node.kind === "control" && v === 8) {
@@ -316,10 +179,13 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
         } else if (node.kind === "literal" && v === 123 && !inClass) {
           // A lone { is a literal in JavaScript. Java and Rust refuse it, and Python reads {,3} as a repeat.
           edits.push({ start: node.start, end: node.end, text: "\\{" });
-        } else if (node.kind === "literal" && inClass && setSigns(target, parents, pattern).includes(src)) {
+        } else if (isStrayHyphen(node, parent) || (node.kind === "literal" && inClass && setSigns(target, parents, pattern).includes(src))) {
           edits.push({ start: node.start, end: node.end, text: `\\${src}` });
-        } else if (node.kind === "identity" && /^[\w/]$|[^\x00-\x7f]/.test(String.fromCodePoint(v))) {
-          // An escape that is not needed, such as \q or \/: other engines would read it as something else, or refuse it.
+        } else if (node.kind === "identity" && (v === 56 || v === 57)) {
+          // \8 and \9 are plain digits. Without the backslash they could join the number of a backreference before them.
+          edits.push({ start: node.start, end: node.end, text: `\\x${hex(v, 2)}` });
+        } else if (node.kind === "identity" && (/^[\w/]$|[^\x00-\x7f]/.test(String.fromCodePoint(v)) || (target === "rust" && (v === 60 || v === 62)))) {
+          // An escape that is not needed, such as \q or \/: other engines would read it as something else, or refuse it. For Rust \< is the start of a word.
           edits.push({ start: node.start, end: node.end, text: String.fromCodePoint(v) });
         }
         break;
@@ -336,10 +202,15 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
         if (spelled && (node.kind === "digit" || node.kind === "word") && !(node.negate && inClass)) {
           const signs = node.kind === "digit" ? "0-9" : "A-Za-z0-9_";
           edits.push({ start: node.start, end: node.end, text: inClass ? signs : `[${node.negate ? "^" : ""}${signs}]` });
+        } else if (category === "LC" && target === "php") {
+          edits.push({ start: node.start, end: node.end, text: `\\${letter}{L&}` });
+        } else if (category === "LC" && (target === "csharp" || target === "go") && !(node.negate && inClass)) {
+          const signs = "\\p{Lu}\\p{Ll}\\p{Lt}";
+          edits.push({ start: node.start, end: node.end, text: inClass ? signs : `[${node.negate ? "^" : ""}${signs}]` });
         } else if (category && category !== node.property && target !== "python") {
           edits.push({ start: node.start, end: node.end, text: `\\${letter}{${category}}` });
-        } else if (target === "java" && node.property && isBinary(node.property)) {
-          edits.push({ start: node.start, end: node.end, text: `\\${letter}{Is${node.property}}` });
+        } else if (target === "java" && node.property && javaProperties[node.property] && javaProperties[node.property] !== node.property) {
+          edits.push({ start: node.start, end: node.end, text: `\\${letter}{${javaProperties[node.property]}}` });
         }
         if (script) {
           if (target === "php" || target === "go") edits.push({ start: node.start, end: node.end, text: `\\${letter}{${script}}` });
@@ -368,17 +239,35 @@ function translatePattern(target: Target, input: CodegenInput, f: Features, note
   return applyEdits(pattern, edits);
 }
 
+const partners: Record<OddLetter, string> = { s: "s = ſ (U+017F)", k: "k = \u212a (U+212A)", i: "i = İ (U+0130), i = ı (U+0131)", ß: "ß = ẞ (U+1E9E)" };
+
+/** The unusual pairs of letters in the pattern that only the other engine takes as equal when case is ignored, and those that only JavaScript does. */
+function foldedLetters(target: Target, input: CodegenInput, f: Features): [more: string, less: string] {
+  const here: readonly OddLetter[] = isUnicode(input) ? ["s", "k", "ß"] : [];
+  let there: readonly OddLetter[] = ["s", "k", "ß"];
+  if (target === "python") there = pythonAscii(input, f) ? [] : ["s", "k", "i", "ß"];
+  if (target === "php" && !phpUnicode(input, f)) there = [];
+  if (target === "java") there = javaUnicodeCase(input, f) ? ["s", "k", "i", "ß"] : [];
+  if (target === "csharp") there = ["k"];
+  const letters = [...f.oddLetters];
+  if (f.wordAnyCase && target !== "java") letters.push("s", "k", "i");
+  const only = (these: readonly OddLetter[], those: readonly OddLetter[]) => these.filter((letter) => letters.includes(letter) && !those.includes(letter)).map((letter) => partners[letter]).join(", ");
+  return [only(there, here), only(here, there)];
+}
+
 /** Signs that combine classes when they stand twice in one: they have to be escaped then. */
 function setSigns(target: Target, parents: readonly RegexNode[], pattern: string): string {
   const outer = parents.find((parent) => parent.type === "class");
-  if (!outer || (target !== "java" && target !== "rust")) return "";
+  if (!outer || (target !== "java" && target !== "rust" && target !== "python")) return "";
   const source = pattern.slice(outer.start, outer.end);
-  return (target === "java" ? ["&"] : ["&", "-", "~"]).filter((sign) => source.includes(sign + sign)).join("");
+  return { java: ["&"], rust: ["&", "-", "~"], python: ["&", "-", "~", "|"] }[target].filter((sign) => source.includes(sign + sign)).join("");
 }
 
 /** Notes about features that behave differently, or do not exist, in the target engine. */
 function portabilityNotes(target: Target, input: CodegenInput, f: Features, notes: CodeNote[]): void {
-  const { flags } = input;
+  const { flags, mode } = input;
+  const unicode = isUnicode(input);
+  const global = flags.includes("g") && mode !== "split";
   const re2 = target === "go" || target === "rust";
   const name = LANGUAGES.find((l) => l.id === target)!.label;
 
@@ -409,8 +298,11 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "java" && f.unboundedLookbehind) {
     notes.push({ level: "warning", text: "Java needs lookbehinds with a known maximum length: replace * and + inside the lookbehind with a bounded repeat such as {0,50}." });
   }
-  if (target === "php" && f.variableLookbehind) {
-    notes.push({ level: "warning", text: "PCRE only allows variable-length lookbehinds in recent versions (PCRE2 10.43, PHP 8.4), and never unbounded ones. On older versions each alternative must have a fixed length." });
+  if (target === "php" && f.looseLookbehind) {
+    notes.push({ level: f.unboundedLookbehind ? "error" : "warning", text: "PCRE only allows variable-length lookbehinds in recent versions (PCRE2 10.43, PHP 8.4), and never unbounded ones. On older versions each alternative must have a fixed length." });
+  }
+  if ((target === "java" || target === "php") && f.groupsReadBackwards) {
+    notes.push({ level: "warning", text: "JavaScript reads a lookbehind from right to left, {name} from left to right. Groups and backreferences inside it can come out differently.", vars: { name } });
   }
   if (target === "python" && f.properties.length > 0) {
     notes.push({ level: "error", text: "Python's re module does not support \\p{…} Unicode properties. Use the third-party regex module (import regex as re), which does." });
@@ -427,8 +319,10 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "php" && f.properties.some(isBinary)) {
     notes.push({ level: "warning", text: "Properties such as \\p{Alphabetic} or \\p{Emoji} need a recent version of PCRE (10.40 or newer)." });
   }
-  if (target === "java" && f.properties.some((p) => /^(?:Emoji|Extended_Pictographic)/.test(p))) {
-    notes.push({ level: "warning", text: "The emoji properties need Java 21 or newer." });
+  if (target === "java") {
+    if (f.properties.some((p) => /^Is(?:Emoji|Extended_Pictographic)/.test(javaProperties[p]))) notes.push({ level: "warning", text: "The emoji properties need Java 21 or newer." });
+    const unknown = f.properties.find((p) => isBinary(p) && !javaProperties[p] && !stringProperty.test(p));
+    if (unknown) notes.push({ level: "error", text: "{name} does not know the property {property}.", vars: { name, property: `\\p{${unknown}}` } });
   }
   if (f.duplicateNames && target !== "csharp") {
     notes.push({ level: "error", text: "Two groups have the same name. JavaScript allows that in different alternatives, {name} does not.", vars: { name } });
@@ -438,19 +332,40 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   } else if (target === "go" && f.names.some((n) => /[^\x00-\x7f]/.test(n))) {
     notes.push({ level: "error", text: "Group names may only contain A to Z, a to z, digits and _ in Go. Rename the group." });
   }
-  if (f.surrogates && target !== "java" && target !== "csharp") {
-    notes.push({ level: "error", text: "The pattern names half of a character pair, such as \\uD83D. {name} works with whole characters: write \\u{1F600} and set the u flag instead.", vars: { name } });
+  if (target === "php" && f.names.some((n) => n.length > 32)) {
+    notes.push({ level: "warning", text: "Before PHP 8.4 a group name may have at most 32 characters. Rename the group." });
   }
-  if (f.emptyBackref && !re2) {
+  if (f.halves && target !== "csharp") {
+    notes.push({ level: target === "php" || target === "rust" ? "error" : "warning", text: "The pattern names half of a character pair, such as \\uD83D. {name} works with whole characters: write \\u{1F600} and set the u flag instead.", vars: { name } });
+  }
+  if (f.earlyBackref && target === "python") {
+    notes.push({ level: "error", text: "Python refuses this pattern: a backreference stands before the end of its group, or with it in the same lookbehind." });
+  } else if (f.emptyBackref && !re2) {
     notes.push({ level: "warning", text: "When a group has taken no part, JavaScript lets a backreference to it match nothing. Here the backreference fails, so less may be found." });
   }
-  if (input.mode === "split" && f.canBeEmpty && target !== "go") {
-    notes.push({ level: "warning", text: target === "java" ? "The pattern can match nothing. Java then adds an empty piece at the end, which JavaScript does not." : "The pattern can match nothing. This engine then adds an empty piece at the start and at the end, which JavaScript does not." });
+  if (f.forgetfulLoop) {
+    notes.push({ level: "warning", text: "When a repeated part starts its next round, JavaScript forgets what the groups inside it have taken. {name} keeps it, so a group can still hold text from an earlier round.", vars: { name } });
   }
-  if (target === "csharp" && mixesNames(input.ast) && (f.backrefs || input.mode === "replace" || input.mode === "split")) {
-    notes.push({ level: "info", text: input.mode === "split" ? ".NET numbers the unnamed groups first and the named ones after them. The pieces that Split adds for groups come in that order too." : ".NET numbers the unnamed groups first and the named ones after them. The numbers here were changed to fit." });
+  if (f.idleRound) {
+    notes.push({ level: "warning", text: "A round of a repeat can match nothing here, and {name} goes on differently then: it may match less, or a group may hold other text.", vars: { name } });
   }
-  if (f.properties.some((p) => /^(?:RGI_Emoji|Emoji_Keycap_Sequence|Basic_Emoji|RGI_Emoji_Flag_Sequence)/.test(p))) {
+  if (global && re2 && f.canBeEmpty && f.canTake) {
+    notes.push({ level: "warning", text: "The pattern can match nothing. Right after another match JavaScript also finds such an empty place, {name} does not.", vars: { name } });
+  }
+  if (global && (target === "python" || target === "php") && f.canBeEmpty && f.emptyFirst) {
+    notes.push({ level: "warning", text: "The pattern can match nothing. Where it does, {name} tries the same place once more for something longer. JavaScript moves on by one character.", vars: { name } });
+  }
+  // Go leaves such pieces out as JavaScript does, and Java leaves out the one at the start.
+  if (mode === "split" && target !== "go" && f.canBeEmpty && (f.canTake || f.emptyAtEnd || (f.emptyAtStart && target !== "java"))) {
+    notes.push({ level: "warning", text: "The pattern can match nothing. This engine then adds empty pieces, most of them at the start or the end, which JavaScript does not." });
+  }
+  if (mode === "split" && f.skippedGroup && (target === "php" || target === "csharp")) {
+    notes.push({ level: "warning", text: "When a group takes no part, JavaScript's split adds an undefined piece for it. Here such a piece is missing or empty." });
+  }
+  if (target === "csharp" && mixesNames(input.ast) && (f.backrefs || mode === "replace" || mode === "split")) {
+    notes.push({ level: "info", text: mode === "split" ? ".NET numbers the unnamed groups first and the named ones after them. The pieces that Split adds for groups come in that order too." : ".NET numbers the unnamed groups first and the named ones after them. The numbers here were changed to fit." });
+  }
+  if (f.properties.some((p) => stringProperty.test(p))) {
     notes.push({ level: "error", text: "Properties of strings such as \\p{RGI_Emoji} exist only in JavaScript's v mode." });
   }
   if (f.setOperations) {
@@ -465,8 +380,8 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "java" && f.names.some((n) => !/^[A-Za-z][A-Za-z0-9]*$/.test(n))) {
     notes.push({ level: "error", text: "Java group names may contain only letters and digits and must start with a letter: rename groups that use _ or $." });
   }
-  if (target === "go" && f.maxRepeat > 1000) {
-    notes.push({ level: "error", text: "Go rejects repeat counts above 1000." });
+  if (target === "go" && f.nestedRepeat > 1000) {
+    notes.push({ level: "error", text: f.maxRepeat > 1000 ? "Go rejects repeat counts above 1000." : "Go rejects repeats inside each other that multiply to more than 1000." });
   }
   if (target === "php" && f.maxRepeat > 65535) {
     notes.push({ level: "error", text: "PCRE rejects repeat counts above 65535." });
@@ -479,7 +394,9 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
 
   // Shorthand classes.
   if (target === "python") {
-    if (pythonAscii(f)) {
+    if (pythonAscii(input, f) && !f.digit && !f.word && !f.wordBoundary) {
+      notes.push({ level: "info", text: "re.ASCII was added. Without it Python takes more letters as equal when case is ignored, such as s and ſ." });
+    } else if (pythonAscii(input, f)) {
       notes.push({ level: "info", text: "re.ASCII was added so that \\d, \\w and \\b cover ASCII only, as they do in JavaScript. Remove it to match digits and letters of every script." });
     }
   }
@@ -497,17 +414,39 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (target === "java" && f.wordBoundary) {
     notes.push({ level: "info", text: "Before Java 19, \\b also counted the letters of other scripts as word characters." });
   }
-  if (f.lineAnchors && target !== "java") {
-    notes.push({ level: "info", text: "With the m flag, ^ and $ only know the line break \\n here. JavaScript's also stop at \\r and at the Unicode line separators." });
+  if (f.lineAnchors) {
+    notes.push({ level: "info", text: target === "java" ? "Java takes \\r\\n as one line break. JavaScript's ^ and $ also match between the two signs." : "With the m flag, ^ and $ only know the line break \\n here. JavaScript's also stop at \\r and at the Unicode line separators." });
   }
-  if ((target === "go" || target === "java") && f.space) {
-    notes.push({ level: "info", text: `\\s is ASCII-only in ${name} (space, tab and line breaks). JavaScript's \\s also matches Unicode spaces such as the non-breaking space.` });
+  if (f.lineStartAtEnd && (target === "java" || target === "php")) {
+    notes.push({ level: "warning", text: "After a line break at the very end of the text, JavaScript's ^ matches once more with the m flag. {name}'s does not.", vars: { name } });
+  }
+  if (f.space) {
+    const ascii = target === "go" || target === "java" || (target === "php" && !phpUnicode(input, f));
+    notes.push({ level: "info", text: ascii ? `\\s is ASCII-only in ${name} (space, tab and line breaks). JavaScript's \\s also matches Unicode spaces such as the non-breaking space.` : "\\s is not quite the same here: JavaScript's also takes U+FEFF, which some files begin with, but no control characters such as U+0085." });
   }
   if (f.shortDot && target !== "java") {
     notes.push({ level: "info", text: "Without the s flag the dot stops at \\n here. JavaScript's dot also stops at \\r and the Unicode line separators." });
   }
-  if (f.anyCase && f.nonAscii && target === "java") {
+  if (target === "java" && javaUnicodeCase(input, f)) {
     notes.push({ level: "info", text: "Pattern.UNICODE_CASE was added so that case-insensitive matching covers non-ASCII letters." });
+  }
+  if (target === "csharp" && f.anyCase) {
+    notes.push({ level: "info", text: "RegexOptions.CultureInvariant was added. Without it, upper and lower case follow the language of the computer: in Turkish, i and I are two different letters." });
+  }
+  const [more, less] = foldedLetters(target, input, f);
+  if (more) notes.push({ level: "info", text: "When case is ignored, {name} takes these letters as equal, JavaScript does not: {letters}.", vars: { name, letters: more } });
+  if (less) notes.push({ level: "info", text: "When case is ignored, JavaScript takes these letters as equal, {name} does not: {letters}.", vars: { name, letters: less } });
+
+  // What counts as one character.
+  if (!unicode && (f.halvesInClass || f.astralRepeated) && target !== "csharp") {
+    notes.push({ level: "warning", text: "Without the u flag JavaScript sees two halves in an emoji that stands in a class or is repeated. {name} sees the whole: set the u flag to get the same.", vars: { name } });
+  } else if (!unicode && f.countedChar && target !== "csharp") {
+    notes.push({ level: "info", text: "Without the u flag JavaScript counts an emoji as two characters. {name} counts it as one.", vars: { name } });
+  } else if (unicode && f.countedChar && target === "csharp") {
+    notes.push({ level: "info", text: "With the u flag JavaScript counts an emoji as one character. .NET counts it as two." });
+  }
+  if (target === "python" && mode === "match") {
+    notes.push({ level: "info", text: "Python's positions count an emoji as one character, JavaScript's as two." });
   }
 
   // Flags with no direct equivalent.
@@ -528,7 +467,7 @@ function portabilityNotes(target: Target, input: CodegenInput, f: Features, note
   if (re2) {
     notes.push({ level: "info", text: "Positions are byte offsets into the UTF-8 text, not UTF-16 code units as in JavaScript. This engine runs in linear time, so it cannot backtrack catastrophically." });
   }
-  if (target === "csharp" && f.astral) {
+  if (target === "csharp" && unicode && f.astralInClass) {
     notes.push({ level: "warning", text: ".NET matches UTF-16 code units, so a character above U+FFFF is two units: it cannot be used inside a character class or be the target of a quantifier." });
   }
 }
@@ -630,6 +569,8 @@ function translateReplacement(target: Target, tokens: TemplateToken[], ast: Patt
   for (const token of tokens) {
     switch (token.type) {
       case "text":
+        // Java would read a digit behind $1 as a part of the number.
+        if (target === "java" && /\$\d+$/.test(out) && /^\d/.test(token.value)) out += "\\";
         out += literal(token.value);
         break;
       case "dollar":
@@ -642,11 +583,11 @@ function translateReplacement(target: Target, tokens: TemplateToken[], ast: Patt
         } else out += target === "python" ? `\\g<${token.number}>` : target === "java" ? `$${token.number}` : `\${${token.number}}`;
         break;
       case "named":
+        // A name that no group has stands for nothing in JavaScript.
+        if (numberOf(token.name) === undefined) break;
         if (target === "python") out += `\\g<${token.name}>`;
-        else if (target === "php") {
-          const n = numberOf(token.name);
-          out += n === undefined ? "" : `\${${n}}`;
-        } else out += `\${${token.name}}`;
+        else if (target === "php") out += `\${${numberOf(token.name)}}`;
+        else out += `\${${token.name}}`;
         break;
       case "match":
         out += target === "python" ? "\\g<0>" : target === "csharp" ? "$&" : target === "java" ? "$0" : "${0}";
@@ -728,7 +669,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
       if (insensitive) opts.push("re.IGNORECASE");
       if (multiline) opts.push("re.MULTILINE");
       if (dotAll) opts.push("re.DOTALL");
-      if (pythonAscii(f)) opts.push("re.ASCII");
+      if (pythonAscii(input, f)) opts.push("re.ASCII");
       const lines = ["import re", "", `pattern = re.compile(${pythonRaw(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""})`, `text = ${json(placeholder())}`, ""];
       if (mode === "replace") lines.push(`result = pattern.sub(${json(replacement)}, text${global ? "" : ", count=1"})`, "print(result)");
       else if (mode === "split") lines.push(`parts = pattern.split(text)`, "print(parts)");
@@ -753,7 +694,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
     case "java": {
       const opts: string[] = [];
       if (insensitive) opts.push("Pattern.CASE_INSENSITIVE");
-      if (f.anyCase && f.nonAscii) opts.push("Pattern.UNICODE_CASE");
+      if (javaUnicodeCase(input, f)) opts.push("Pattern.UNICODE_CASE");
       if (multiline) opts.push("Pattern.MULTILINE");
       if (dotAll) opts.push("Pattern.DOTALL");
       const body: string[] = [`Pattern pattern = Pattern.compile(${json(pattern)}${opts.length ? `, ${opts.join(" | ")}` : ""});`, `String text = ${json(placeholder())};`];
@@ -773,6 +714,7 @@ function targetSnippet(target: Target, pattern: string, input: CodegenInput, f: 
     case "csharp": {
       const opts: string[] = [];
       if (insensitive) opts.push("RegexOptions.IgnoreCase");
+      if (f.anyCase) opts.push("RegexOptions.CultureInvariant");
       if (multiline) opts.push("RegexOptions.Multiline");
       if (dotAll) opts.push("RegexOptions.Singleline");
       const verbatim = /[\r\n]/.test(pattern) ? json(pattern) : `@"${pattern.replace(/"/g, '""')}"`;

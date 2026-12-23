@@ -6,7 +6,7 @@
 
 A regular expression tester that draws the pattern as a railway line. Stops take a character, points are alternatives, loops are repeats, and your text is the train. Press Go and watch it run through, back up where it has to, and arrive or be stopped.
 
-Free, without an account, and everything happens in your browser: no pattern and no text is ever sent to a server.
+Free, without an account, and everything happens in your browser: no pattern and no text is ever sent to a server. The one cookie there is remembers the design if you change it.
 
 RegexLab speaks the JavaScript flavour. The results come from the `RegExp` engine of your browser, so they are exactly what your own code will get.
 
@@ -42,6 +42,10 @@ RegexLab speaks the JavaScript flavour. The results come from the `RegExp` engin
 
 It works offline after the first visit, on phones, with the keyboard alone, in light and dark, and in 20 languages.
 
+## Two designs
+
+Two designs of this app live at the same address: the classic one, which visitors see first, and this new one. The button in the header changes between them, and a cookie remembers the choice. The branch `new-design` holds the finished state of the new design, [`main`](https://github.com/Deadlymind/regexlab/tree/main) the classic one. `.github/workflows/publish.yml` on `main` builds both and publishes them together, and `src/design/` explains how the change works.
+
 ## How it is built
 
 A static site: Next.js 16 (App Router, `output: "export"`), React 19, TypeScript and plain CSS modules. No backend, no analytics, no component library.
@@ -56,7 +60,7 @@ The interesting parts live in `src/lib`:
 | `rail/motion.ts` | Moves the train from one step to the next: back to where the two routes part, and on from there. |
 | `rail/strain.ts` | The load test. It builds texts from the loops of a pattern, counts steps as they grow, and tells a steady line from a runaway. |
 | `rail/examples.ts`, `rail/infer.ts` | Texts from a pattern, and patterns from pieces of text. Each answer is checked by the browser's engine before it is shown. |
-| `regex/codegen.ts` | The eight languages with their differences, down to group numbering in .NET and `\d` in Rust. |
+| `regex/codegen.ts`, `regex/traits.ts` | The eight languages with their differences, down to group numbering in .NET and `\d` in Rust. The tests run the generated code in the real Python, PHP, Java, .NET, Go and Rust, and compare what it finds with JavaScript. |
 
 Three things are not part of the step view, and the app says so when they come up: classes that contain whole strings, such as `\p{RGI_Emoji}` with the `v` flag, repeated emoji without the `u` flag, and patterns with more than 1,200 parts.
 

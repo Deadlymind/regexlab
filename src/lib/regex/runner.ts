@@ -1,7 +1,8 @@
+import { Helper } from "../helper";
 import type { RunRequest, RunResult } from "./engine";
 import type { WorkerJob, WorkerReply } from "./regex.worker";
 
-/** What came back from a run: a result, or word that the time limit was hit, or that there is no safe place to run it. */
+/** What came back from a run: a result, or word that the time limit was hit, or that no worker could do it. */
 export type RunOutcome = RunResult | { ok: false; timeout: true; limit: number } | { ok: false; alone: true };
 
 export const DEFAULT_TIMEOUT_MS = 2000;
@@ -15,23 +16,28 @@ interface Pending {
 
 /**
  * Runs matching jobs in a Web Worker, one at a time, newest wins.
- * - A job that runs past the time limit has its worker terminated and resolves with `timeout`.
+ * - A job that runs past the time limit has its worker terminated and resolves with `timeout`. The clock starts
+ *   with the search, not while the worker is still being loaded.
  * - A job that is superseded before it finishes resolves with null.
- * Where workers are unavailable nothing runs: on the page itself, a pattern that backtracks without
+ * Where no worker comes nothing runs: on the page itself, a pattern that backtracks without
  * end could not be stopped, and the page would freeze.
  */
 export class RegexRunner {
-  private worker: Worker | null = null;
-  private workerFailed = false;
+  private readonly helper: Helper;
   private nextId = 1;
-  private current: (Pending & { id: number; timer: ReturnType<typeof setTimeout>; started: number }) | null = null;
+  private current: (Pending & { timer: ReturnType<typeof setTimeout>; started: number }) | null = null;
   private queued: Pending | null = null;
 
-  constructor(private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS) {}
+  constructor(
+    private readonly timeoutMs: number = DEFAULT_TIMEOUT_MS,
+    patience?: number,
+  ) {
+    this.helper = new Helper(() => new Worker(new URL("./regex.worker.ts", import.meta.url), { type: "module" }), patience);
+  }
 
   run(request: RunRequest): Promise<RunOutcome | null> {
     return new Promise((resolve) => {
-      if (this.queued) this.queued.resolve(null);
+      this.queued?.resolve(null);
       this.queued = { request, resolve };
       if (!this.current) this.startNext();
       else if (Date.now() - this.current.started > IMPATIENCE_MS) this.abandonCurrent(null);
@@ -39,83 +45,50 @@ export class RegexRunner {
   }
 
   dispose(): void {
-    if (this.current) {
-      clearTimeout(this.current.timer);
-      this.current.resolve(null);
-      this.current = null;
-    }
-    if (this.queued) {
-      this.queued.resolve(null);
-      this.queued = null;
-    }
-    this.worker?.terminate();
-    this.worker = null;
-  }
-
-  private ensureWorker(): Worker | null {
-    if (this.worker) return this.worker;
-    if (this.workerFailed || typeof Worker === "undefined") {
-      this.workerFailed = true;
-      return null;
-    }
-    try {
-      const worker = new Worker(new URL("./regex.worker.ts", import.meta.url), { type: "module" });
-      worker.onmessage = (event: MessageEvent<WorkerReply>) => this.onReply(event.data);
-      worker.onerror = () => {
-        // The worker script itself failed to load or crashed: stop using workers.
-        this.workerFailed = true;
-        this.worker?.terminate();
-        this.worker = null;
-        const job = this.current;
-        if (job) {
-          clearTimeout(job.timer);
-          this.current = null;
-          job.resolve({ ok: false, alone: true });
-          this.startNext();
-        }
-      };
-      this.worker = worker;
-      return worker;
-    } catch {
-      this.workerFailed = true;
-      return null;
-    }
+    this.helper.end();
+    this.settle(null);
+    this.queued?.resolve(null);
+    this.queued = null;
   }
 
   private startNext(): void {
-    const next = this.queued;
-    if (!next) return;
-    this.queued = null;
-    const worker = this.ensureWorker();
-    if (!worker) {
-      next.resolve({ ok: false, alone: true });
-      return;
-    }
-    const id = this.nextId++;
-    const timer = setTimeout(() => this.abandonCurrent({ ok: false, timeout: true, limit: this.timeoutMs }), this.timeoutMs);
-    this.current = { ...next, id, timer, started: Date.now() };
-    const job: WorkerJob = { id, request: next.request };
-    worker.postMessage(job);
+    if (!this.queued) return;
+    this.helper.call(
+      (worker) => {
+        const next = this.queued;
+        if (!next) return;
+        this.queued = null;
+        const id = this.nextId++;
+        const timer = setTimeout(() => this.abandonCurrent({ ok: false, timeout: true, limit: this.timeoutMs }), this.timeoutMs);
+        this.current = { ...next, timer, started: Date.now() };
+        worker.onmessage = ({ data }: MessageEvent<WorkerReply>) => {
+          if (data.id !== id) return;
+          this.settle(data.result);
+          this.startNext();
+        };
+        worker.postMessage({ id, request: next.request } satisfies WorkerJob);
+      },
+      () => {
+        // Nobody is there for the work that runs or waits.
+        this.settle({ ok: false, alone: true });
+        this.queued?.resolve({ ok: false, alone: true });
+        this.queued = null;
+      },
+    );
   }
 
-  private onReply(reply: WorkerReply): void {
-    const job = this.current;
-    if (!job || job.id !== reply.id) return;
-    clearTimeout(job.timer);
-    this.current = null;
-    job.resolve(reply.result);
-    this.startNext();
-  }
-
-  /** Kills the worker that is busy with the current job and moves on. */
-  private abandonCurrent(outcome: RunOutcome | null): void {
+  private settle(outcome: RunOutcome | null): void {
     const job = this.current;
     if (!job) return;
     clearTimeout(job.timer);
     this.current = null;
-    this.worker?.terminate();
-    this.worker = null;
     job.resolve(outcome);
+  }
+
+  /** Kills the worker that is busy with the current job and moves on. */
+  private abandonCurrent(outcome: RunOutcome | null): void {
+    this.helper.end();
+    this.settle(outcome);
     this.startNext();
   }
 }

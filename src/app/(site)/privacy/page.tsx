@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import page from "@/components/pages/page.module.css";
 import { StoredWork } from "@/components/pages/stored-work";
+import { DesignNote } from "@/design/DesignSwitch";
 
 export const metadata: Metadata = {
   title: "Privacy policy",
@@ -8,7 +9,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/privacy/" },
 };
 
-const sections: { title: string; body: string[] }[] = [
+/** With `cookie` the one cookie is named at the end of the section. */
+const sections: { title: string; body: string[]; cookie?: true }[] = [
   {
     title: "What happens to what you type",
     body: [
@@ -20,8 +22,9 @@ const sections: { title: string; body: string[] }[] = [
     title: "What stays in your browser",
     body: [
       "So that nothing is lost when you close the tab, your browser keeps the pattern you are working on with its flags, text and tests, the patterns you save, what you wrote in the lessons, your language, your theme and whether the line is folded away. If two tabs hold different work, it keeps both for a while.",
-      "All of it stays on this device. The button above removes the work, the saved patterns and the lessons. Clearing the data of this site in your browser settings removes everything.",
+      "All of it stays on this device. The button above removes the work, the saved patterns and the lessons, also those of the classic design. Clearing the data of this site in your browser settings removes everything.",
     ],
+    cookie: true,
   },
   {
     title: "Files",
@@ -73,11 +76,12 @@ export default function PrivacyPage() {
               {section.body.map((text) => (
                 <p key={text}>{text}</p>
               ))}
+              {section.cookie ? <DesignNote /> : null}
             </div>
           </section>
         ))}
       </div>
-      <p className={page.date}>Last changed on 22 December 2026</p>
+      <p className={page.date}>Last changed on 23 December 2026</p>
     </div>
   );
 }

@@ -274,6 +274,7 @@ test("the windows of the tester", async ({ page }) => {
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Share", exact: true }).click();
   const link = await page.getByRole("textbox", { name: "Share link" }).inputValue();
+  expect(link).toMatch(/\/tester\/\?look=new#s=1\.[\w-]+$/);
   await picture(page, "tester-share");
   const other = await page.context().browser()!.newContext();
   const second = await other.newPage();
@@ -328,8 +329,14 @@ for (const size of ["desktop", "phone"] as const) {
       const field = page.getByRole("textbox", { name: "Pattern", exact: true });
       await field.fill("ca");
       await expect(status).toHaveText("6 of 7 are right.");
+      // All lines that are shown are right. Another one turns up that is not.
+      await field.fill("c.t");
+      await expect(status).toHaveText("7 of 8 are right.");
+      await expect(page.getByRole("button", { name: /cut.*passes/ })).toBeVisible();
+      await picture(page, `lessons-late-${size}`);
       await field.fill("cat");
       await expect(status).toHaveText("Solved.");
+      await expect(page.getByRole("button", { name: /^Right ?cut/ })).toBeVisible();
       await picture(page, `lessons-solved-${size}`);
       await page.getByRole("link", { name: "Next: Any character" }).click();
       await expect(page).toHaveURL(/\/lessons\/#dot$/);
@@ -353,6 +360,13 @@ for (const size of ["desktop", "phone"] as const) {
         await expect(page.getByText("0 of 20 solved")).toBeVisible();
         await page.getByRole("button", { name: "Undo", exact: true }).last().click();
         await expect(page.getByText("2 of 20 solved")).toBeVisible();
+        // As many cats as wanted, but not the right ones.
+        await page.goto("/lessons/#words");
+        await field.fill("cat(?=a|, and)");
+        await expect(status).toHaveText("0 of 2 are right.");
+        await expect(page.locator('mark[data-right="false"]')).toHaveText(["cat", "cat"]);
+        await field.fill("\\bcat\\b");
+        await expect(status).toHaveText("Solved.");
       }
       expect(await covered(page)).toEqual([]);
       expect(await overflow(page)).toEqual([]);
@@ -381,7 +395,72 @@ test("a text file is opened, whatever wrote it, and a picture is turned away", a
   await expect(count(page)).toContainText("3 matches");
 });
 
+test("a slow line is not taken for a slow pattern", async ({ page }) => {
+  // The program of the worker needs longer to load than a search may take.
+  let held = 0;
+  await page.route("**/turbopack-worker-*", async (route) => {
+    held += 1;
+    await new Promise((resolve) => setTimeout(resolve, 3500));
+    await route.continue().catch(() => undefined);
+  });
+  const said: string[] = [];
+  await open(page, "/tester/");
+  const until = Date.now() + 3200;
+  while (Date.now() < until) {
+    said.push((await count(page).textContent()) ?? "");
+    await page.waitForTimeout(150);
+  }
+  await expect(count(page)).toContainText("3 matches");
+  expect(held).toBeGreaterThan(0);
+  expect(said.filter((words) => /Timed out|error/.test(words))).toEqual([]);
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("where no worker starts, the page says so and goes on", async ({ page }) => {
+  await page.addInitScript(() => {
+    window.Worker = class {
+      constructor() {
+        throw new DOMException("Workers are not allowed here.", "SecurityError");
+      }
+    } as unknown as typeof Worker;
+  });
+  const problems = watch(page);
+  await open(page, "/tester/");
+  await expect(page.getByRole("alert").filter({ hasText: "The search did not work" })).toBeVisible();
+  // A pattern that would run for ever on the page itself: everything but the search still answers.
+  await pattern(page).fill("(a+)+b");
+  await text(page).fill("a".repeat(40));
+  await expect(page.locator("#pattern-hint")).toBeVisible();
+  await picture(page, "no-worker");
+  await page.getByRole("group", { name: "Results" }).getByRole("button", { name: /Checks/ }).click();
+  await expect(page.getByText("This did not work. Reload the page to try again.").first()).toBeVisible();
+  await open(page, "/lessons/");
+  await page.getByRole("textbox", { name: "Pattern", exact: true }).fill("cat");
+  await expect(page.locator("#lesson-status")).toHaveText("The search did not work. Reload the page to try again.");
+  await open(page, "/");
+  await pattern(page).fill("b(an)+a");
+  await expect(page.locator("[data-tone]").first()).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test("a result that no browser can hold is no error of the pattern", async ({ page }) => {
+  await open(page, "/tester/");
+  await pattern(page).fill("a");
+  await text(page).fill("a".repeat(40_000));
+  await page.getByRole("button", { name: "Replace", exact: true }).click();
+  await page.getByRole("textbox", { name: "Replace with" }).fill("$`");
+  await expect(page.getByText("The result is too long for a browser to hold.")).toBeVisible({ timeout: 15_000 });
+  await expect(count(page)).toContainText("40,000 matches");
+});
+
 test("everything that was kept can be cleared", async ({ page }) => {
+  // The classic design keeps its work at the same address, under names of its own.
+  await open(page, "/faq/");
+  await page.evaluate(() => {
+    const state = { pattern: "classic secret", flags: "g", text: "its text", mode: "match", replacement: "", template: "", tests: [] };
+    localStorage.setItem("regexlab:draft", JSON.stringify(state));
+    localStorage.setItem("regexlab:saved", JSON.stringify([{ id: "c1", name: "Their secret", savedAt: 1.76e12, state }]));
+  });
   await open(page, "/lessons/#dot");
   await page.getByRole("textbox", { name: "Pattern", exact: true }).fill("b.g");
   await expect(page.locator("#lesson-status")).toHaveText("Solved.");
@@ -395,6 +474,10 @@ test("everything that was kept can be cleared", async ({ page }) => {
   const stored = page.getByRole("region", { name: "What is kept in this browser right now" });
   await expect(stored).toContainText("secret\\d+");
   await expect(stored).toContainText("My secret");
+  await expect(stored).toContainText("Open in the classic design");
+  await expect(stored).toContainText("classic secret");
+  await expect(stored).toContainText("Saved in the classic design");
+  await picture(page, "privacy-kept");
   await expect(stored).toContainText("1 solved");
   await stored.getByRole("button", { name: "Clear saved work" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Clear saved work" }).dblclick();

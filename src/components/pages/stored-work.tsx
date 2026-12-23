@@ -1,13 +1,14 @@
 "use client";
 
 import { Trash2 } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Dialog } from "@/components/ui/dialog";
 import ui from "@/components/ui/ui.module.css";
 import { locale, plural, t } from "@/i18n";
 import { asideOf, readKey, toast, useDraft } from "@/kit";
 import { forgetProgress, useProgress } from "@/lib/lessons/progress";
 import { removeAll, useSaved } from "@/lib/regex/saved";
+import { classicDraft, classicSaved } from "@/lib/regex/storage";
 import { inWords, type Work } from "@/lib/regex/work";
 import { useLocale } from "@/use-locale";
 import s from "./page.module.css";
@@ -29,6 +30,8 @@ export function StoredWork() {
   const saved = useSaved();
   const lessons = Object.values(useProgress());
   const [asking, setAsking] = useState(false);
+  // Looked up again when the list changes: that may have come from over there, or from the button below.
+  const classic = useMemo(() => (draft.ready && saved ? { open: classicDraft(), saved: classicSaved() } : null), [draft.ready, saved]);
 
   // With different work in two tabs one of them is set aside.
   useEffect(() => {
@@ -48,6 +51,8 @@ export function StoredWork() {
   if (work && draft.savedAt !== null) kept.push([t("The pattern in the tester"), contents(work)]);
   if (aside) kept.push([t("A version from another tab"), contents(aside)]);
   if (saved.length) kept.push([t("Saved patterns"), saved.map((one) => one.name).join(", ")]);
+  if (classic?.open) kept.push([t("Open in the classic design"), contents(classic.open)]);
+  if (classic?.saved.length) kept.push([t("Saved in the classic design"), classic.saved.map((one) => one.name).join(", ")]);
   if (lessons.length) kept.push([t("Lessons"), t("{solved} solved", { solved: lessons.filter((lesson) => lesson.solved).length })]);
 
   const clear = async () => {

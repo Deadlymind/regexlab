@@ -144,7 +144,7 @@ export function Sign({ field, drawn, onChecks }: { field: RefObject<HTMLTextArea
               </>
             ) : pattern ? (
               <>
-                {t("Point at a part of the pattern, or move the caret through it, to read what it does.")} {drawn && trip.ok && trip.program && !warnings.length ? <span className={s.numbers}>{t("The numbers at the stops count how often each one was tried.")}</span> : null}
+                {t("Tap a part of the pattern, or point at it, to read what it does.")} {drawn && trip.ok && trip.program && !warnings.length ? <span className={s.numbers}>{t("The numbers at the stops count how often each one was tried.")}</span> : null}
               </>
             ) : null}
           </p>

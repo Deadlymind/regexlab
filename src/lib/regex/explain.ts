@@ -14,6 +14,7 @@ import type {
   SetNode,
 } from "./ast";
 import { flagsInside } from "./ast";
+import { hasTwin, isCaseProperty, mindsCase, oddLettersIn, openRefs } from "./traits";
 
 export type ExplainKind =
   | "literal"
@@ -92,10 +93,13 @@ function hexCode(value: number): string {
   return `U+${value.toString(16).toUpperCase().padStart(4, "0")}`;
 }
 
+/** One of the two halves in which characters above U+FFFF are stored. */
+const isHalf = (value: number) => value >= 0xd800 && value <= 0xdfff;
+
 /** True for characters that can be shown as themselves. */
 function isPrintable(value: number): boolean {
   if (value <= 32 || (value >= 127 && value <= 160)) return false;
-  if (value >= 0xd800 && value <= 0xdfff) return false;
+  if (isHalf(value)) return false;
   return !/^[\p{C}\p{Z}\p{M}]$/u.test(String.fromCodePoint(value));
 }
 
@@ -107,6 +111,7 @@ export function showChar(value: number): string {
 function describeChar(node: CharNode): string {
   const named = NAMED_CHARS[node.value];
   if (named) return t(named);
+  if (isHalf(node.value)) return t("half of a character pair ({value})", { value: hexCode(node.value) });
   if (!isPrintable(node.value)) return t("the character {value}", { value: hexCode(node.value) });
   const ch = String.fromCodePoint(node.value);
   const viaCode = node.kind === "hex" || node.kind === "unicode" || node.kind === "octal" || node.kind === "control-letter";
@@ -151,6 +156,7 @@ function describeClassItem(item: ClassItem, flags: string): string {
   switch (item.type) {
     case "char": {
       const named = NAMED_CHARS[item.value];
+      if (isHalf(item.value)) return t("half of a character pair ({value})", { value: hexCode(item.value) });
       return named ? t(named) : `"${showChar(item.value)}"`;
     }
     case "range":
@@ -166,6 +172,19 @@ function describeClassItem(item: ClassItem, flags: string): string {
   }
 }
 
+/** The members of a class in words. Without the u flag an emoji stands there as its two halves. */
+function describeMembers(items: readonly ClassItem[], flags: string): string[] {
+  const texts: string[] = [];
+  items.forEach((item, index) => {
+    const next = items[index + 1];
+    const isPair = (one?: ClassItem, two?: ClassItem) => one?.type === "char" && two?.type === "char" && one.kind === "literal" && two.kind === "literal" && one.value >= 0xd800 && one.value <= 0xdbff && two.value >= 0xdc00 && two.value <= 0xdfff;
+    if (isPair(items[index - 1], item)) return;
+    if (item.type === "char" && next?.type === "char" && isPair(item, next)) texts.push(t('either half of "{value}" (without the u flag)', { value: String.fromCharCode(item.value, next.value) }));
+    else texts.push(describeClassItem(item, flags));
+  });
+  return texts;
+}
+
 function describeClass(node: ClassNode, flags: string, nested = false): string {
   if (node.items.length === 0) {
     return node.negate
@@ -174,7 +193,7 @@ function describeClass(node: ClassNode, flags: string, nested = false): string {
   }
   const lead = nested ? (node.negate ? "not one of: " : "one of: ") : node.negate ? "any single character except: " : "any single character from: ";
   const hasOps = node.items.some((i) => i.type === "class-op");
-  if (!hasOps) return t(lead.trim()) + " " + node.items.map((i) => describeClassItem(i, flags)).join(", ");
+  if (!hasOps) return t(lead.trim()) + " " + describeMembers(node.items, flags).join(", ");
   // v-mode set operations read left to right.
   let text = "";
   for (const item of node.items) {
@@ -239,12 +258,26 @@ function ordinal(n: number): string {
   return ORDINALS[n - 1] ?? `${n}th`;
 }
 
+const REMARKS = {
+  repeated: "A repeated capturing group keeps only its last repetition. Wrap the whole repetition in a group to capture all of it.",
+  never: "Repeating zero times means this token never takes part in the match.",
+  openRef: "While its group holds no text, a backreference takes no character and never fails.",
+  odd: "With the flags i and u together, s also stands for ſ (U+017F) and k for the Kelvin sign (U+212A).",
+  bothCases: "With the i flag it takes letters of both cases all the same.",
+};
+
 class Explainer {
+  /** The back-references that can be reached before their group has taken anything. */
+  private readonly open: ReadonlySet<BackrefNode>;
+
   constructor(
+    ast: PatternNode,
     private readonly src: string,
     /** The flags that count at the moment. A group may change them for what it holds. */
     private flags: string,
-  ) {}
+  ) {
+    this.open = openRefs(ast);
+  }
 
   private item(node: { start: number; end: number }, kind: ExplainKind, text: string, children: ExplainItem[] = []): ExplainItem {
     return {
@@ -277,11 +310,11 @@ class Explainer {
     const flush = () => {
       if (run.length === 0) return;
       if (run.length === 1) {
-        items.push(this.item(run[0], "literal", this.withCase(describeChar(run[0]), run)));
+        items.push(this.char(run[0]));
       } else {
         const text = run.map((c) => showCharInText(c.value)).join("");
         const span = { start: run[0].start, end: run[run.length - 1].end };
-        items.push(this.item(span, "literal", this.withCase(t('the text "{value}"', { value: text }), run)));
+        items.push(this.odd(this.item(span, "literal", this.withCase(t('the text "{value}"', { value: text }), run.some((c) => hasTwin(c.value, this.unicode)))), run));
       }
       run = [];
     };
@@ -296,16 +329,37 @@ class Explainer {
     return items;
   }
 
-  private withCase(text: string, chars: CharNode[]): string {
-    if (!this.flags.includes("i")) return text;
-    const hasLetter = chars.some((c) => /\p{L}/u.test(String.fromCodePoint(c.value)));
-    return hasLetter ? `${text} ${t("(upper or lower case)")}` : text;
+  private get unicode(): boolean {
+    return /[uv]/.test(this.flags);
+  }
+
+  /** Says that case does not matter, where the i flag is on and there is another case. */
+  private withCase(text: string, matters: boolean): string {
+    return matters && this.flags.includes("i") ? `${text} ${t("(upper or lower case)")}` : text;
+  }
+
+  /** The one thing nobody expects from the i flag: with u it takes two more signs for s and k. */
+  private odd(item: ExplainItem, items: readonly ClassItem[]): ExplainItem {
+    const has = (one: ClassItem): boolean => {
+      if (one.type === "char") return /[sk]/.test(oddLettersIn(one.value).join(""));
+      if (one.type === "range") return /[sk]/.test(oddLettersIn(one.from.value, one.to.value).join(""));
+      if (one.type === "class") return one.items.some(has);
+      return one.type === "set" && one.kind === "word" && !one.negate;
+    };
+    return this.unicode && this.flags.includes("i") && items.some(has) ? { ...item, note: REMARKS.odd } : item;
+  }
+
+  private char(node: CharNode): ExplainItem {
+    return this.odd(this.item(node, "literal", this.withCase(describeChar(node), hasTwin(node.value, this.unicode))), [node]);
   }
 
   private element(node: ElementNode): ExplainItem {
     switch (node.type) {
       case "quantified": {
         const inner = this.element(node.element);
+        if (node.element.type === "char" && node.element.value > 0xffff && !this.unicode) {
+          inner.text = t('the character "{value}" (without the u flag the repeat applies to its second half only)', { value: String.fromCodePoint(node.element.value) });
+        }
         const item: ExplainItem = {
           ...inner,
           key: `${node.start}-${node.end}-q`,
@@ -314,16 +368,17 @@ class Explainer {
           source: this.src.slice(node.start, node.end),
           text: this.quantifiedText(inner, node),
         };
-        if (node.element.type === "group" && node.element.kind === "capturing" && node.max > 1) {
-          item.note = "A repeated capturing group keeps only its last repetition. Wrap the whole repetition in a group to capture all of it.";
-        }
-        if (node.max === 0) item.note = "Repeating zero times means this token never takes part in the match.";
+        if (node.element.type === "group" && node.element.kind === "capturing" && node.max > 1) item.note = REMARKS.repeated;
+        if (node.max === 0) item.note = REMARKS.never;
         return item;
       }
       case "char":
-        return this.item(node, "literal", this.withCase(describeChar(node), [node]));
-      case "set":
-        return this.item(node, "set", describeSet(node));
+        return this.char(node);
+      case "set": {
+        const item = this.odd(this.item(node, "set", this.withCase(describeSet(node), isCaseProperty(node) && !node.negate)), [node]);
+        // \P{Lu} takes the lower-case letters, and with them their capitals. The v flag reads it the other way round.
+        return node.negate && isCaseProperty(node) && this.flags.includes("i") && !this.flags.includes("v") ? { ...item, note: REMARKS.bothCases } : item;
+      }
       case "dot":
         return this.item(
           node,
@@ -333,9 +388,9 @@ class Explainer {
       case "anchor":
         return this.item(node, "anchor", describeAnchor(node, this.flags));
       case "backref":
-        return this.item(node, "backref", describeBackref(node));
+        return { ...this.item(node, "backref", this.withCase(describeBackref(node), true)), ...(this.open.has(node) ? { note: REMARKS.openRef } : {}) };
       case "class":
-        return this.item(node, "class", describeClass(node, this.flags));
+        return this.odd(this.item(node, "class", this.withCase(describeClass(node, this.flags), mindsCase(node, this.unicode))), node.negate ? [] : [node]);
       case "group":
         return this.group(node);
     }
@@ -398,7 +453,7 @@ function showCharInText(value: number): string {
  * The result is a tree that mirrors the nesting of groups and alternatives.
  */
 export function explain(ast: PatternNode, pattern: string, flags = ""): ExplainItem[] {
-  const items = new Explainer(pattern, flags).body(ast.body);
+  const items = new Explainer(ast, pattern, flags).body(ast.body);
   if (items.length === 0) {
     return [
       {

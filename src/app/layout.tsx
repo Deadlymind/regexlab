@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, Overpass_Mono, Roboto_Condensed } from "next/font/google";
 import { ThemeProvider } from "@/components/shell/theme";
 import { Kit } from "@/kit";
+import { DesignArrives } from "@/design/arrive";
 import { Arrive } from "@/kit/Arrive";
 import { navLinks, siteConfig, socialImage } from "@/lib/site";
 import { LanguageRuntime } from "./language";
@@ -54,6 +55,9 @@ const pages = [{ href: "/", title: "Home" }, ...navLinks.map(({ href, label }) =
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${sign.variable} ${cyrillic.variable} ${text.variable} ${code.variable}`}>
+      <head>
+        <DesignArrives here="new" />
+      </head>
       <body>
         <Arrive />
         <ThemeProvider>

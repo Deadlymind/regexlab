@@ -91,7 +91,7 @@ export function Matches({ onWatch }: { onWatch: () => void }) {
 
   if (!work.pattern) return <p className={s.empty}>{t("Type a pattern above, or pick one from the library.")}</p>;
   if (!result) {
-    return <p className={s.empty}>{problem || (outcome && "error" in outcome) ? t("Fix the error in the pattern to see its matches.") : outcome && "timeout" in outcome ? t("No matches to show: the search was stopped.") : outcome ? t("Matches cannot be looked for in this browser.") : t("Matching…")}</p>;
+    return <p className={s.empty}>{problem || (outcome && "error" in outcome) ? t("Fix the error in the pattern to see its matches.") : outcome && "timeout" in outcome ? t("No matches to show: the search was stopped.") : outcome ? t("The search did not work. Reload the page to try again.") : t("Matching…")}</p>;
   }
   const { matches, total, groupNames } = result;
   if (!total) return <p className={s.empty}>{t("Nothing in the text matches.")}</p>;

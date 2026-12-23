@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from "react";
 import { newId, type LabState } from "./state";
-import { clearSaved, loadSaved, MAX_SAVED, type SavedPattern, storeSaved } from "./storage";
+import { CLASSIC_SAVED, clearSaved, loadSaved, MAX_SAVED, SAVED_KEY, type SavedPattern, storeSaved } from "./storage";
 
 /** The saved patterns, as all parts of the page see them. Read again before every change: another tab may have saved since. */
 let list: SavedPattern[] | null = null;
@@ -15,7 +15,8 @@ function tell(next: SavedPattern[]): void {
 }
 function listen(listener: () => void): () => void {
   const other = (event: StorageEvent) => {
-    if (event.key === null || event.key === "regexlab:saved") tell(loadSaved());
+    // Also when the classic design is open in another tab, and something is saved there.
+    if (event.key === null || event.key === SAVED_KEY || event.key === CLASSIC_SAVED) tell(loadSaved());
   };
   listeners.add(listener);
   window.addEventListener("storage", other);
@@ -68,6 +69,7 @@ export function removeSaved(id: string): () => void {
   };
 }
 
+/** Deletes the patterns of this design and everything that the classic one keeps. */
 export function removeAll(): void {
   clearSaved();
   tell([]);

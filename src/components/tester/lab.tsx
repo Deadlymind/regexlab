@@ -2,7 +2,7 @@
 
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { t } from "@/i18n";
-import { type Draft, toast, useDraft, useHistory } from "@/kit";
+import { type Draft, toast, useClassicWork, useDraft, useHistory } from "@/kit";
 import { planTrip, type Trip } from "@/lib/rail/trip";
 import type { PatternNode, Span } from "@/lib/regex/ast";
 import type { RunSuccess } from "@/lib/regex/engine";
@@ -12,7 +12,7 @@ import { tryParse } from "@/lib/regex/parser";
 import type { RunOutcome } from "@/lib/regex/runner";
 import { decodeShare } from "@/lib/regex/share";
 import { EMPTY_STATE, type LabState, sameState } from "@/lib/regex/state";
-import { dropOldDraft, oldDraft } from "@/lib/regex/storage";
+import { CLASSIC_WORK, classicDraft, draftFrom, draftText, isClassicDraft } from "@/lib/regex/storage";
 import { exampleIn, inWords, startWork, type Work, workOf } from "@/lib/regex/work";
 import { useLocale } from "@/use-locale";
 import { fitting } from "./fitting";
@@ -109,8 +109,13 @@ export function LabProvider({ children }: { children: ReactNode }) {
 
   // The untouched first example is nothing to keep. Everything else is, also when it only has been opened.
   const draft = useDraft<Work>("tester", value === startWork ? null : value, reset, 1);
-  const { ready, savedAt } = draft;
+  const { ready } = draft;
+  /** The work as it was found here. */
+  const [found, setFound] = useState<Work | null>(null);
+  if (ready && !found) setFound(value);
+  const copy = useMemo(() => (found && isClassicDraft(found) ? found : null), [found]);
   const opened = useRef(false);
+  const linked = useRef(false);
   useEffect(() => {
     if (!ready) return;
     const visit = () => {
@@ -126,16 +131,27 @@ export function LabProvider({ children }: { children: ReactNode }) {
     };
     if (!opened.current) {
       opened.current = true;
-      // Work from before the tester was rebuilt lies in another place.
-      const old = savedAt === null ? oldDraft() : null;
-      if (old) reset(old);
-      dropOldDraft();
-      visit();
+      linked.current = visit();
     }
     const change = () => void visit();
     window.addEventListener("hashchange", change);
     return () => window.removeEventListener("hashchange", change);
-  }, [ready, savedAt, load, reset]);
+  }, [ready, load]);
+
+  // A copy of what is open in the classic design follows it, as long as nobody has changed it here.
+  // Whoever comes by a link wants to see what is behind the link.
+  useClassicWork(CLASSIC_WORK, {
+    ready,
+    empty: value === startWork || value === copy,
+    read: () => {
+      const open = linked.current ? null : classicDraft();
+      return open && draftText(open);
+    },
+    open: (text) => {
+      const open = draftFrom(text);
+      if (open) set(open);
+    },
+  });
 
   const { pattern, flags, text, tests } = work;
   const { outcome, running, fresh, exact } = useRun(work);

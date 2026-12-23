@@ -192,7 +192,7 @@ describe("generateCode: portability notes", () => {
   });
 
   it("warns when a backreference may find its group empty", () => {
-    const missing = (pattern: string) => levels(gen("python", pattern), "warning").some((text) => /took|taken no part/.test(text));
+    const missing = (pattern: string) => levels(gen("php", pattern), "warning").some((text) => /taken no part/.test(text));
     for (const pattern of ["(a)?\\1", "(?:(a)|b)\\1", "\\1(a)", "(?!(a))\\1", "(a\\1)", "(?:x(a))*\\1"]) expect(missing(pattern), pattern).toBe(true);
     for (const pattern of ["(a)\\1", "(a|b)\\1", "(?:(a)\\1|b)", "(?:(a)\\1)?", "(?=(a))\\1", "(a)+\\1"]) expect(missing(pattern), pattern).toBe(false);
   });
@@ -220,6 +220,141 @@ describe("generateCode: portability notes", () => {
     const order = gen("go", "(?<n>a)\\k<n>(?=b)\\s", "d").notes.map((n) => n.level);
     expect(order).toEqual([...order].sort((a, b) => rank.indexOf(a) - rank.indexOf(b)));
     expect(order[0]).toBe("error");
+  });
+});
+
+// What the engines really do with these is measured in languages.test.ts, on a machine that has them.
+describe("generateCode: what would find something else elsewhere", () => {
+  const others = ["python", "php", "java", "csharp", "go", "rust"] as const;
+  const says = (language: LanguageId, text: RegExp, ...input: [pattern: string, flags?: string, mode?: Mode, replacement?: string]) => gen(language, ...input).notes.filter((note) => text.test(note.text)).map((note) => note.level)[0];
+
+  it("escapes a hyphen that would open a range or break the class", () => {
+    expect(gen("python", "[\\w-\\.]+@").code).toContain('r"[\\w\\-\\.]+@"');
+    expect(gen("php", "[\\w-\\.]").code).toContain("'/[\\w\\-\\.]/'");
+    expect(gen("csharp", "[\\w-z]").code).toContain('@"[A-Za-z0-9_\\-z]"');
+    expect(gen("rust", "[a-\\d]").code).toContain('r"[a\\-0-9]"');
+    // JavaScript sees no range from a to z here: the hyphen before the a has used it up.
+    expect(gen("go", "[\\d-a-z]").code).toContain("`[\\d\\-a\\-z]`");
+    expect("5-m z".match(/[\d-a-z]/g)).toEqual(["5", "-", "z"]);
+    for (const plain of ["[-\\w]", "[\\w-]", "[a-z-9]", "[a-z]"]) expect(gen("java", plain).rewritten, plain).toBe(false);
+  });
+
+  it("writes signs plainly where a backslash gives them a meaning", () => {
+    expect(gen("rust", "\\<b\\>").code).toContain('r"<b>"');
+    expect(gen("java", "\\<b\\>").rewritten).toBe(false);
+    expect(gen("python", "(a)\\1\\8").code).toContain('r"(a)\\1\\x38"');
+    expect(gen("python", "[+--b~~c]").code).toContain('r"[+-\\-b\\~\\~c]"');
+  });
+
+  it("measures lookbehinds by what they take, not by how they are written", () => {
+    expect(says("python", /fixed number/, "(?<=\\$|EU)\\d")).toBe("error");
+    expect(says("python", /fixed number/, "(?<=\\.|a)\\d")).toBeUndefined();
+    expect(says("php", /recent versions/, "(?<=\\$|EU)\\d")).toBeUndefined();
+    expect(says("php", /recent versions/, "(?<=a{1,3})b")).toBe("warning");
+    expect(says("php", /never unbounded/, "(?<=a+)b")).toBe("error");
+    for (const language of ["java", "php"] as const) expect(says(language, /right to left/, "(?<=\\1(a))b")).toBe("warning");
+  });
+
+  it("tells that groups keep their text in the next round of a loop", () => {
+    expect("ab".replace(/(?:(a)|b)*/, "[$1]")).toBe("[]");
+    for (const language of others) {
+      expect(says(language, /forgets what the groups/, "(?:(a)|b)*"), language).toBe("warning");
+      expect(says(language, /round of a repeat can match nothing/, "(a*)*"), language).toBe("warning");
+      expect(says(language, /round/, "(a+)*"), language).toBeUndefined();
+    }
+  });
+
+  it("tells who skips an empty place and who tries it twice", () => {
+    expect(["a1b".match(/\d*/g)?.length, "aa".match(/a*?/g)?.length]).toEqual([4, 3]);
+    for (const language of ["go", "rust"] as const) {
+      expect(says(language, /Right after another match/, "\\d*", "g")).toBe("warning");
+      expect(says(language, /Right after another match/, "\\d*")).toBeUndefined();
+      expect(says(language, /Right after another match/, "\\b", "g")).toBeUndefined();
+    }
+    for (const language of ["python", "php"] as const) {
+      expect(says(language, /once more for something longer/, "a*?", "g")).toBe("warning");
+      expect(says(language, /once more for something longer/, "\\d*", "g")).toBeUndefined();
+    }
+    for (const language of ["java", "csharp"] as const) expect(says(language, /can match nothing/, "a*?", "g")).toBeUndefined();
+  });
+
+  it("tells where a line begins and ends", () => {
+    expect("a\n".match(/^.*$/gm)).toEqual(["a", ""]);
+    for (const language of ["php", "java"] as const) {
+      expect(says(language, /matches once more with the m flag/, "^.*$", "gm")).toBe("warning");
+      expect(says(language, /matches once more with the m flag/, "^\\d", "gm")).toBeUndefined();
+    }
+    expect(says("java", /as one line break/, "a$", "m")).toBe("info");
+    expect(says("python", /matches once more/, "^.*$", "gm")).toBeUndefined();
+  });
+
+  it("keeps upper and lower case the way JavaScript has them, or says so", () => {
+    expect(gen("python", "https?", "i").code).toContain("re.IGNORECASE | re.ASCII");
+    // With the u flag JavaScript takes ſ as an s as well.
+    expect(gen("python", "https?", "iu").code).not.toContain("re.ASCII");
+    expect(gen("java", "https?", "iu").code).toContain("Pattern.UNICODE_CASE");
+    expect(gen("csharp", "title", "i").code).toContain("RegexOptions.IgnoreCase | RegexOptions.CultureInvariant");
+    expect(gen("csharp", "(?i:title)").code).toContain("RegexOptions.CultureInvariant");
+    expect(gen("csharp", "title").code).not.toContain("CultureInvariant");
+    const letters = (...input: Parameters<typeof gen>) => gen(...input).notes.flatMap((note) => (note.vars?.letters ? [`${/JavaScript does not/.test(note.text) ? "more" : "less"}: ${note.vars.letters}`] : []));
+    expect(letters("go", "sick", "i")).toEqual(["more: s = ſ (U+017F), k = \u212a (U+212A)"]);
+    expect(letters("go", "sick", "iu")).toEqual([]);
+    expect(letters("python", "ik ", "iu")).toEqual(["more: i = İ (U+0130), i = ı (U+0131)"]);
+    expect(letters("php", "sick", "i")).toEqual([]);
+    expect(letters("php", "s.", "i")).toEqual(["more: s = ſ (U+017F)"]);
+    expect(letters("java", "s", "i")).toEqual([]);
+    expect(letters("go", "abc", "i")).toEqual([]);
+  });
+
+  it("lets \\s keep the spaces of Unicode", () => {
+    expect(gen("php", "a\\s").code).toContain("'/a\\s/u'");
+    // With the u modifier \b would count the letters of every script, which weighs more.
+    expect(gen("php", "\\ba\\s").code).toContain("'/\\ba\\s/'");
+    expect(says("php", /ASCII-only/, "\\ba\\s")).toBe("info");
+    for (const language of ["python", "php", "csharp", "rust"] as const) expect(says(language, /U\+FEFF/, "\\s"), language).toBe("info");
+  });
+
+  it("knows how each engine counts an emoji", () => {
+    expect(gen("csharp", "\\u{1F600}+", "u").code).toContain('@"(?:\\uD83D\\uDE00)+"');
+    expect(gen("csharp", "😀+", "u").code).toContain('@"(?:😀)+"');
+    expect(gen("csharp", "😀+").code).toContain('@"😀+"');
+    expect(says("csharp", /two units/, "[😀]", "u")).toBe("warning");
+    expect(says("csharp", /two units|two halves/, "[😀]")).toBeUndefined();
+    expect(says("python", /two halves/, "[😀]")).toBe("warning");
+    expect(says("python", /two halves/, "😀+")).toBe("warning");
+    expect(says("python", /half of a character pair/, "[😀]")).toBeUndefined();
+    expect(says("go", /counts an emoji as two/, "^.{3}$")).toBe("info");
+    expect(says("go", /counts an emoji/, ".*")).toBeUndefined();
+  });
+
+  it("refuses what the others refuse", () => {
+    expect(says("python", /Python refuses/, "\\1(a)")).toBe("error");
+    expect(says("python", /Python refuses/, "(?<=(a)\\1)b")).toBe("error");
+    expect(says("java", /does not know the property/, "\\p{ID_Start}", "u")).toBe("error");
+    expect(gen("java", "\\p{Upper}\\p{Alphabetic}\\p{ASCII}", "u").code).toContain("\\\\p{IsUppercase}\\\\p{IsAlphabetic}\\\\p{ASCII}");
+    expect(gen("csharp", "\\p{LC}[\\p{LC}1]\\P{LC}", "u").code).toContain('@"[\\p{Lu}\\p{Ll}\\p{Lt}][\\p{Lu}\\p{Ll}\\p{Lt}1][^\\p{Lu}\\p{Ll}\\p{Lt}]"');
+    expect(gen("php", "\\p{LC}", "u").code).toContain("\\p{L&}");
+    expect(says("go", /multiply to more than 1000/, "(?:a{101}){10}")).toBe("error");
+    expect(says("go", /1000/, "(?:a{100}){10}")).toBeUndefined();
+    expect(says("php", /at most 32/, `(?<${"n".repeat(33)}>a)`)).toBe("warning");
+  });
+
+  it("splits with a word about the pieces that come out differently", () => {
+    expect(["axbc".split(/x*/), "1a2b3".split(/(a)|b/)]).toEqual([["a", "b", "c"], ["1", "a", "2", undefined, "3"]]);
+    for (const language of others) expect(says(language, /adds empty pieces/, "x*", "g", "split"), language).toBe(language === "go" ? undefined : "warning");
+    // Between two letters there is nothing to add: the pieces of camelCase are the same everywhere.
+    for (const language of others) expect(says(language, /adds empty pieces/, "(?<=[a-z])(?=[A-Z])", "g", "split"), language).toBeUndefined();
+    expect([says("python", /adds empty pieces/, "(?=[A-Z])", "g", "split"), says("java", /adds empty pieces/, "(?=[A-Z])", "g", "split")]).toEqual(["warning", undefined]);
+    for (const language of others) expect(says(language, /missing or empty/, "(a)|b", "g", "split"), language).toBe(language === "php" || language === "csharp" ? "warning" : undefined);
+  });
+
+  it("drops a name in the replacement that no group has", () => {
+    expect("a".replace(/(?<n>a)/, "$<nope>-$<n>")).toBe("-a");
+    expect(gen("python", "(?<n>a)", "g", "replace", "$<nope>-$<n>").code).toContain('pattern.sub("-\\\\g<n>", text)');
+    expect(gen("java", "(?<n>a)", "g", "replace", "$<nope>-$<n>").code).toContain('replaceAll("-${n}")');
+    expect(gen("csharp", "(?<n>a)", "g", "replace", "$<nope>-$<n>").code).toContain('"-${n}"');
+    // Java would read $1 and a digit as the number of another group.
+    expect(gen("java", "(a)(b)(c)(d)(e)(f)(g)(h)(i)(j)", "g", "replace", "$010").code).toContain('replaceAll("$1\\\\0")');
   });
 });
 

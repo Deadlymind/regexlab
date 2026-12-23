@@ -19,7 +19,9 @@ export async function everyMatch(work: LabState, result: RunSuccess | null): Pro
 
 /** What replacing, splitting or listing makes of the text as it is now. */
 export async function wholeOutput(work: LabState, result: RunSuccess | null): Promise<string> {
-  return (result ?? (await again({ ...work, tests: [] }))).output ?? "";
+  const { output } = result ?? (await again({ ...work, tests: [] }));
+  if (output === undefined) throw new Error(t("The result is too long for a browser to hold."));
+  return output;
 }
 
 async function again(work: LabState): Promise<RunSuccess> {
@@ -27,7 +29,8 @@ async function again(work: LabState): Promise<RunSuccess> {
   const outcome = await runner.run({ ...work, maxMatches: Number.POSITIVE_INFINITY });
   runner.dispose();
   if (outcome?.ok) return outcome;
-  throw new Error(outcome && "timeout" in outcome ? t("The search took longer than 20 seconds and was stopped.") : t("Fix the error in the pattern first."));
+  if (outcome && "error" in outcome) throw new Error(t("Fix the error in the pattern first."));
+  throw new Error(outcome && "timeout" in outcome ? t("The search took longer than 20 seconds and was stopped.") : t("The search did not work. Reload the page to try again."));
 }
 
 /** The line as it stands on a sheet: broken into rows that are still easy to read. */

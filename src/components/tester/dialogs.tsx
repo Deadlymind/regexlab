@@ -182,7 +182,8 @@ export function SavedDialog({ open, onClose }: Props) {
 
 function ShareLink() {
   const { work } = useLab();
-  const [url] = useState(() => `${window.location.origin}${window.location.pathname}#${encodeShare(work)}`);
+  // Without its name the classic design would open: it is what a visitor sees first.
+  const [url] = useState(() => `${window.location.origin}${window.location.pathname}?look=new#${encodeShare(work)}`);
   return (
     <div className={s.form}>
       <p>The pattern, flags, text and tests are packed into the part of the link after the #. Browsers never send that part to a server: whoever opens the link unpacks it in their own browser.</p>

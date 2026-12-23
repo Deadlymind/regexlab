@@ -10,10 +10,9 @@ import { Menu } from "@/components/ui/menu";
 import ui from "@/components/ui/ui.module.css";
 import { plural, t } from "@/i18n";
 import { toast } from "@/kit";
-import { type Lesson, LESSONS, underLoad } from "@/lib/lessons/lessons";
+import { isPiece, judge, type Lesson, type LessonLine, LESSONS, linesOf, type Piece } from "@/lib/lessons/lessons";
 import { forgetProgress, note, type Progress, restoreProgress, useProgress } from "@/lib/lessons/progress";
 import { planTrip } from "@/lib/rail/trip";
-import type { TestCase } from "@/lib/regex/state";
 import { useLocale } from "@/use-locale";
 import s from "./lessons.module.css";
 import { Ride } from "./ride";
@@ -44,7 +43,7 @@ function Line({ text, right, words, chosen, onRide }: { text: string; right: boo
           {right ? <Check size={15} strokeWidth={3.5} aria-hidden="true" /> : null}
         </span>
         <code dir="ltr" translate="no">
-          {visible(text)}
+          {text ? visible(text) : <i>{t("nothing")}</i>}
         </code>
         <span className={s.words}>{words}</span>
       </button>
@@ -56,26 +55,24 @@ const emptyRun = { mode: "match" as const, replacement: "", template: "" };
 
 function Puzzle({ lesson, number, attempt }: { lesson: Lesson; number: number; attempt: string | undefined }) {
   useLocale();
-  const { yes = [], no = [], find, hard, flags } = lesson;
+  const { find, hard, flags } = lesson;
   const [pattern, setPattern] = useState(attempt ?? lesson.start);
   const [help, setHelp] = useState<"hint" | "solution" | null>(null);
-  const [ride, setRide] = useState<{ text: string; from: number } | null>(null);
-  const tests = useMemo(
-    () => [...(lesson.yes ?? []).map((text): TestCase => ({ id: `yes ${text}`, text, expect: "match" })), ...(lesson.no ?? []).map((text): TestCase => ({ id: `no ${text}`, text, expect: "none" }))],
-    [lesson],
-  );
+  /** What the train carries: a line, or the text of the pieces up to one of them. */
+  const [ride, setRide] = useState<{ text: string; piece: number } | null>(null);
+  /** The late lines that have turned up. They stay. */
+  const [late, setLate] = useState<string[]>([]);
+  const tests = useMemo(() => linesOf(lesson), [lesson]);
   const { outcome, fresh } = useRun({ pattern, flags, text: find?.text ?? "", tests, ...emptyRun });
   const trip = useMemo(() => planTrip(pattern, flags), [pattern, flags]);
-  const load = useMemo(() => (trip.ok && pattern ? underLoad(lesson, pattern) : null), [trip, lesson, pattern]);
 
   const result = pattern && fresh && outcome?.ok ? outcome : null;
-  const known = new Map(result?.tests.map((test) => [test.id, test]));
+  const verdict = useMemo(() => (result ? judge(lesson, pattern, result, late) : null), [lesson, pattern, result, late]);
+  if (verdict?.another) setLate([...late, verdict.another]);
+  const known = verdict?.lines;
   const found = result?.matches ?? [];
-  const goals: boolean[] = [...tests.map((test) => Boolean(known.get(test.id)?.pass)), ...(find ? find.want.map((piece, index) => found[index]?.text === piece) : []), ...(hard ? [load !== null && !load.over && !load.passes] : [])];
-  // Pieces beyond the wanted ones are wrong too.
-  const extra = find && result ? found.length - find.want.length : 0;
-  const right = goals.filter(Boolean).length;
-  const solved = result !== null && right === goals.length && extra <= 0;
+  const extra = verdict?.extra ?? 0;
+  const solved = verdict?.solved ?? false;
   useEffect(() => {
     if (pattern !== lesson.start || solved) note(lesson.id, pattern, solved);
   }, [lesson, pattern, solved]);
@@ -83,10 +80,15 @@ function Puzzle({ lesson, number, attempt }: { lesson: Lesson; number: number; a
   const last = number === LESSONS.length;
   const next = LESSONS[number];
   // Without a choice the train shows the first thing that is not right yet.
-  const wrong = tests.find((test) => known.get(test.id)?.pass === false);
-  const subject = ride ?? { text: find ? find.text : (wrong ?? tests[0]).text, from: 0 };
-  /** The search for a piece begins where the piece before it ends. */
-  const startOf = (piece: number) => (piece ? (found[piece - 1]?.end ?? 0) : 0);
+  const lines = tests.filter((test) => !test.late || late.includes(test.id));
+  const wrong = lines.find((test) => known?.get(test.id) === false);
+  const chosen = ride?.piece ?? 0;
+  const subject = find ? { text: find.text, from: startOf(find.want[chosen], found) } : { text: ride?.text ?? (wrong ?? lines[0]).text, from: 0 };
+  const load = verdict?.load;
+  const side = (expect: LessonLine["expect"], words: string) =>
+    lines
+      .filter((line) => line.expect === expect)
+      .map(({ id, text }) => <Line key={id} text={text} right={known?.get(id) ?? null} words={known?.get(id) === false ? words : ""} chosen={subject.text === text} onRide={() => setRide({ text, piece: 0 })} />);
   const status = !pattern
     ? t("Write a pattern.")
     : !trip.ok
@@ -94,13 +96,13 @@ function Puzzle({ lesson, number, attempt }: { lesson: Lesson; number: number; a
       : outcome && !outcome.ok && "timeout" in outcome
         ? t("Matching was stopped after 2 seconds")
         : outcome && !outcome.ok && "alone" in outcome
-          ? t("This browser cannot run patterns in the background, so nothing is checked here.")
+          ? t("The search did not work. Reload the page to try again.")
           : solved
             ? t("Solved.")
             : result
               ? extra > 0
                 ? plural(extra, "{count} piece too many is found.", "{count} pieces too many are found.")
-                : t("{right} of {all} are right.", { right, all: goals.length })
+                : t("{right} of {all} are right.", { right: verdict?.right ?? 0, all: verdict?.all ?? 0 })
               : "";
   return (
     <article className={s.puzzle} aria-labelledby="lesson-title">
@@ -156,7 +158,7 @@ function Puzzle({ lesson, number, attempt }: { lesson: Lesson; number: number; a
               match === null ? (
                 <span key={index}>{text}</span>
               ) : (
-                <mark key={index} data-right={find.want[match] === text}>
+                <mark key={index} data-right={find.want.some((piece) => isPiece(found[match], piece))}>
                   {text}
                 </mark>
               ),
@@ -165,8 +167,9 @@ function Puzzle({ lesson, number, attempt }: { lesson: Lesson; number: number; a
           <h3>{t("These pieces have to be found")}</h3>
           <ul className={s.lines}>
             {find.want.map((piece, index) => {
-              const match = found[index];
-              return <Line key={index} text={piece} right={result ? match?.text === piece : null} words={result && match && match.text !== piece ? t("found instead: {text}", { text: match.text }) : ""} chosen={subject.from === startOf(index) && (index === 0 || subject.from > 0)} onRide={() => setRide({ text: find.text, from: startOf(index) })} />;
+              const right = verdict?.pieces[index] ?? null;
+              const instead = right === false && found.find((match) => match.index < piece.at + piece.text.length && match.end > piece.at);
+              return <Line key={index} text={piece.text} right={right} words={instead ? t("found instead: {text}", { text: instead.text }) : ""} chosen={chosen === index} onRide={() => setRide({ text: find.text, piece: index })} />;
             })}
           </ul>
         </div>
@@ -174,20 +177,14 @@ function Puzzle({ lesson, number, attempt }: { lesson: Lesson; number: number; a
         <div className={s.sides}>
           <div>
             <h3>{t("These have to pass")}</h3>
-            <ul className={s.lines}>
-              {yes.map((text) => (
-                <Line key={text} text={text} right={known.get(`yes ${text}`)?.pass ?? null} words={known.get(`yes ${text}`)?.pass === false ? t("is stopped") : ""} chosen={subject.text === text} onRide={() => setRide({ text, from: 0 })} />
-              ))}
-            </ul>
+            <ul className={s.lines}>{side("match", t("is stopped"))}</ul>
           </div>
           <div>
             <h3>{t("These have to be stopped")}</h3>
             <ul className={s.lines}>
-              {no.map((text) => (
-                <Line key={text} text={text} right={known.get(`no ${text}`)?.pass ?? null} words={known.get(`no ${text}`)?.pass === false ? t("passes") : ""} chosen={subject.text === text} onRide={() => setRide({ text, from: 0 })} />
-              ))}
+              {side("none", t("passes"))}
               {hard ? (
-                <Line text={hard.text} right={load ? !load.over && !load.passes : null} words={load ? (load.over ? t("more than {count} steps", { count: hard.steps }) : plural(load.steps, "{count} step", "{count} steps")) : ""} chosen={subject.text === hard.text} onRide={() => setRide({ text: hard.text, from: 0 })} />
+                <Line text={hard.text} right={load ? (verdict?.held ?? null) : null} words={load ? (load.over ? t("more than {count} steps", { count: hard.steps }) : plural(load.steps, "{count} step", "{count} steps")) : ""} chosen={subject.text === hard.text} onRide={() => setRide({ text: hard.text, piece: 0 })} />
               ) : null}
             </ul>
           </div>
@@ -196,6 +193,11 @@ function Puzzle({ lesson, number, attempt }: { lesson: Lesson; number: number; a
       <Ride trip={trip} pattern={pattern} text={subject.text} from={subject.from} />
     </article>
   );
+}
+
+/** The search that finds a piece, or something else in its place, begins behind the match before it. */
+function startOf({ at }: Piece, matches: readonly { index: number; end: number }[]): number {
+  return matches.reduce((from, { index, end }) => (index < at && end <= at ? end + (end === index ? 1 : 0) : from), 0);
 }
 
 /** A text cut where the matches begin and end. */

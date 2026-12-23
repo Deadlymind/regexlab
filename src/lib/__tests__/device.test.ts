@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { fromClassic } from "../../kit/classic";
 import { forgetProgress, note, PROGRESS_KEY, restoreProgress } from "../lessons/progress";
 import type { MatchResult } from "../regex/engine";
 import { matchesToCsv, matchesToJson } from "../regex/export";
 import { findLibraryEntry, LIBRARY } from "../regex/library";
 import { removeAll, removeSaved, renameSaved, savePattern } from "../regex/saved";
-import { DEFAULT_STATE } from "../regex/state";
-import { loadSaved, MAX_SAVED, oldDraft } from "../regex/storage";
+import { DEFAULT_STATE, EMPTY_STATE } from "../regex/state";
+import { CLASSIC_SAVED, CLASSIC_WORK, classicDraft, classicSaved, draftFrom, draftText, isClassicDraft, loadSaved, MAX_SAVED, SAVED_KEY } from "../regex/storage";
 import { exampleIn, inWords, startWork, workOf } from "../regex/work";
 import { decodeText } from "../text-file";
 
@@ -22,13 +23,18 @@ class Shelf {
 }
 let shelf = new Shelf();
 const world = globalThis as unknown as { window?: unknown };
+/** Node has a storage of its own under this name, or none. */
+const own = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
 beforeEach(() => {
   shelf = new Shelf();
   world.window = { localStorage: shelf, addEventListener: () => undefined, removeEventListener: () => undefined };
+  Object.defineProperty(globalThis, "localStorage", { value: shelf, configurable: true });
   forgetProgress();
 });
 afterEach(() => {
   delete world.window;
+  if (own) Object.defineProperty(globalThis, "localStorage", own);
+  else Reflect.deleteProperty(globalThis, "localStorage");
 });
 
 const work = (pattern: string) => ({ ...DEFAULT_STATE, pattern });
@@ -114,16 +120,107 @@ describe("saved patterns", () => {
 
   it("survive nonsense in the storage", () => {
     for (const nonsense of ["", "{", "null", "7", "[null, 3, {}]", '[{"name": 4, "state": {"pattern": "a"}}]']) {
-      shelf.kept.set("regexlab:saved", nonsense);
-      expect(loadSaved(), nonsense).toEqual([]);
+      for (const key of [SAVED_KEY, CLASSIC_SAVED, "regexlab:draft"]) shelf.kept.set(key, nonsense);
+      expect([loadSaved(), classicDraft()], nonsense).toEqual([[], null]);
     }
-    shelf.kept.set("regexlab:saved", '[{"name": "old", "state": {"pattern": "a+", "flags": "gg?", "tests": [{"text": "a"}, 5]}}]');
+    shelf.kept.set(SAVED_KEY, '[{"name": "old", "state": {"pattern": "a+", "flags": "gg?", "tests": [{"text": "a"}, 5]}}]');
     expect(loadSaved()[0]).toMatchObject({ name: "old", savedAt: 0, state: { pattern: "a+", flags: "g", tests: [{ text: "a", expect: "match" }] } });
   });
+});
 
-  it("include what the app kept before it was rebuilt", () => {
-    shelf.kept.set("regexlab:draft", JSON.stringify({ pattern: "old+", flags: "i", text: "OLDDD", mode: "match" }));
-    expect(oldDraft()).toMatchObject({ pattern: "old+", flags: "i", text: "OLDDD" });
+describe("what the classic design has saved", () => {
+  /** Saves as the classic design does: the whole list anew, with the newest in front. */
+  let time = 1.7e12;
+  const classic = (): { id: string; name: string; savedAt: number; state: unknown }[] => JSON.parse(shelf.kept.get(CLASSIC_SAVED) ?? "[]");
+  const put = (list: unknown) => shelf.kept.set(CLASSIC_SAVED, JSON.stringify(list));
+  const saveThere = (name: string, pattern = name) => put([{ id: `c${(time += 1000)}`, name, savedAt: time, state: work(pattern) }, ...classic()]);
+  const names = () => loadSaved().map(({ name }) => name);
+
+  it("comes over once, and stays over there letter by letter", () => {
+    saveThere("a");
+    saveThere("b");
+    const before = shelf.kept.get(CLASSIC_SAVED);
+    expect(names()).toEqual(["b", "a"]);
+    savePattern("mine", work("x"));
+    expect(names()).toEqual(["mine", "b", "a"]);
+    removeSaved(loadSaved()[1].id);
+    // What was deleted here does not come back, and it is still there in the classic design.
+    expect(names()).toEqual(["mine", "a"]);
+    expect(shelf.kept.get(CLASSIC_SAVED)).toBe(before);
+    saveThere("c");
+    expect(names().sort()).toEqual(["a", "c", "mine"]);
+    expect(names().sort()).toEqual(["a", "c", "mine"]);
+  });
+
+  it("is not doubled when the classic design writes its list in another order of fields", () => {
+    saveThere("a");
+    expect(names()).toEqual(["a"]);
+    put(classic().map(({ id, name, savedAt, state }) => ({ state: Object.fromEntries(Object.entries(state as object).reverse()), savedAt, name, id })));
+    expect(names()).toEqual(["a"]);
+  });
+
+  it("gets its new name here, too, and no second entry", () => {
+    saveThere("a");
+    saveThere("b");
+    loadSaved();
+    put(classic().map((one) => (one.name === "a" ? { ...one, name: "orders" } : one)));
+    expect(names()).toEqual(["b", "orders"]);
+  });
+
+  it("stays beside another version that was saved here under the same name", () => {
+    saveThere("a", "one");
+    loadSaved();
+    savePattern("a", work("two"));
+    expect(loadSaved().map(({ state }) => state.pattern)).toEqual(["two"]);
+    put(classic().map((one) => ({ ...one, name: "a again" })));
+    const both = loadSaved();
+    expect(both.map(({ name, state }) => [name, state.pattern])).toEqual([["a", "two"], ["a again", "one"]]);
+    expect(new Set(both.map(({ id }) => id)).size).toBe(2);
+  });
+
+  it("is shown when there is no room to store it, and comes over as soon as there is", () => {
+    saveThere("a");
+    shelf.full = true;
+    expect(names()).toEqual(["a"]);
+    expect(shelf.kept.has(SAVED_KEY)).toBe(false);
+    expect(names()).toEqual(["a"]);
+    shelf.full = false;
+    savePattern("mine", work("x"));
+    expect(names()).toEqual(["mine", "a"]);
+    removeSaved(loadSaved()[1].id);
+    expect(names()).toEqual(["mine"]);
+  });
+
+  it("goes as well when everything is cleared, and may come again later", () => {
+    saveThere("a");
+    shelf.kept.set("regexlab:draft", JSON.stringify(work("open")));
+    loadSaved();
+    const entry = classic();
+    removeAll();
+    expect([loadSaved(), classicSaved(), classicDraft()]).toEqual([[], [], null]);
+    expect([...shelf.kept].filter(([key, value]) => !key.startsWith("loadout.") || /open/.test(value))).toEqual([]);
+    put(entry);
+    expect(names()).toEqual(["a"]);
+  });
+
+  it("opens with everything that belongs to it, unless it is only the example", () => {
+    const open = { ...work("old+"), flags: "gi", text: "OLDDD", mode: "list" as const, template: "$&;" };
+    shelf.kept.set("regexlab:draft", JSON.stringify(open));
+    const found = classicDraft();
+    expect(found && draftFrom(draftText(found))).toMatchObject({ ...open, tests: open.tests.map(({ text, expect: wanted }) => ({ text, expect: wanted })) });
+    for (const nothing of [DEFAULT_STATE, EMPTY_STATE]) {
+      shelf.kept.set("regexlab:draft", JSON.stringify(nothing));
+      expect(classicDraft()).toBeNull();
+    }
+  });
+
+  it("is known again as long as nobody has changed it here", () => {
+    const there = work("old+");
+    expect(isClassicDraft(there)).toBe(false);
+    fromClassic(CLASSIC_WORK, [draftText(there)], String).taken();
+    // Read again from the storage of this design it has other ids, and perhaps its fields in another order.
+    expect(isClassicDraft({ ...there, tests: there.tests.map((test) => ({ ...test, id: "x" })) })).toBe(true);
+    expect(isClassicDraft({ ...there, text: `${there.text}!` })).toBe(false);
   });
 });
 

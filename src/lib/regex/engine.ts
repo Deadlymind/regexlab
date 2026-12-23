@@ -49,8 +49,10 @@ export interface RunSuccess {
   truncated: boolean;
   /** Names of the capture groups by number: `groupNames[0]` belongs to group 1. */
   groupNames: (string | undefined)[];
-  /** Result of replace or list mode, and of split mode with one piece on each line. Always complete. */
+  /** Result of replace or list mode, and of split mode with one piece on each line. Always complete, or not there. */
   output?: string;
+  /** True when the output is longer than a string can be. */
+  overlong?: boolean;
   /** The first pieces of split mode. */
   parts?: (string | undefined)[];
   /** How many pieces there are in all. */
@@ -70,6 +72,8 @@ export type RunResult = RunSuccess | RunFailure;
 
 export const DEFAULT_MAX_MATCHES = 5000;
 const MAX_PARTS = 2000;
+/** Characters of a list. Browsers end between twice and eight times as many. */
+const MAX_LIST = 2 ** 28;
 
 function now(): number {
   return typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -157,7 +161,7 @@ export function runRegex(request: RunRequest): RunResult {
   let total = 0;
   const groupNames = groupNamesOf(pattern, flags);
   const lister = request.mode === "list" ? listing(request, groupNames) : null;
-  let listed = "";
+  let listed: string | undefined = "";
   const started = now();
 
   // Only the first matches are shown one by one, but all of them are counted, and listed where that was asked for.
@@ -166,7 +170,9 @@ export function runRegex(request: RunRequest): RunResult {
     if (matches.length >= maxMatches && !lister) return;
     const match = toMatch(m);
     if (matches.length < maxMatches) matches.push(match);
-    if (lister) listed += lister(match);
+    if (!lister || listed === undefined) return;
+    const line = lister(match);
+    listed = listed.length + line.length > MAX_LIST ? undefined : listed + line;
   };
   if (re.global) {
     let m: RegExpExecArray | null;
@@ -181,16 +187,22 @@ export function runRegex(request: RunRequest): RunResult {
 
   const result: RunSuccess = { ok: true, matches, total, truncated: total > matches.length, groupNames, tests: [], elapsed: 0 };
 
-  if (request.mode === "replace") {
-    result.output = text.replace(new RegExp(pattern, flags), unescapeTemplate(request.replacement));
-  } else if (request.mode === "split") {
-    const parts: (string | undefined)[] = text.split(new RegExp(pattern, flags));
-    result.partCount = parts.length;
-    result.output = parts.map((part) => part ?? "").join("\n");
-    result.parts = parts.slice(0, MAX_PARTS);
-  } else if (request.mode === "list") {
-    result.output = listed;
+  try {
+    if (request.mode === "replace") {
+      result.output = text.replace(new RegExp(pattern, flags), unescapeTemplate(request.replacement));
+    } else if (request.mode === "split") {
+      const parts: (string | undefined)[] = text.split(new RegExp(pattern, flags));
+      result.partCount = parts.length;
+      result.parts = parts.slice(0, MAX_PARTS);
+      result.output = parts.map((part) => part ?? "").join("\n");
+    } else if (request.mode === "list") {
+      result.output = listed;
+    }
+  } catch (error) {
+    // $` for each of many matches adds up to more than any browser can hold. The pattern is not at fault.
+    if (!(error instanceof RangeError)) throw error;
   }
+  if (request.mode !== "match" && result.output === undefined) result.overlong = true;
 
   result.tests = runTests(pattern, flags, request.tests);
   result.elapsed = now() - started;

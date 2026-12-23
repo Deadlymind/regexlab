@@ -1,3 +1,4 @@
+import { HERE } from "../helper";
 import { type Examples, makeExamples } from "./examples";
 import { type Idea, infer, type Mark } from "./infer";
 import { run } from "./stepper";
@@ -33,7 +34,7 @@ export type Answer<Q extends Question> = Q extends { ask: "examples" } ? Example
 
 interface WorkerScope {
   onmessage: ((event: MessageEvent<CountJob | (Question & { id: number })>) => void) | null;
-  postMessage(message: Count | { id: number; answer: Answer<Question> }): void;
+  postMessage(message: typeof HERE | Count | { id: number; answer: Answer<Question> }): void;
 }
 const scope = self as unknown as WorkerScope;
 
@@ -50,3 +51,4 @@ scope.onmessage = ({ data }) => {
     scope.postMessage({ id: data.id, nth, steps: count, arrived: arrival !== null, over, took: performance.now() - began });
   });
 };
+scope.postMessage(HERE);

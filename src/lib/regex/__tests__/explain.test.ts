@@ -103,6 +103,43 @@ describe("explain", () => {
     expect(lines("\\b")[0]).toContain("word boundary");
   });
 
+  it("speaks of upper and lower case only where the browser takes both", () => {
+    const both = (pattern: string, flags = "i") => /\(upper or lower case\)/.test(lines(pattern, flags)[0]);
+    // ß has no capital of one character, and İ and ı belong to no other letter outside Turkish. The u flag pairs ß with ẞ.
+    for (const [pattern, flags] of [["ß", "i"], ["ſ", "i"], ["\u212a", "i"], ["İ", "iu"], ["ı", "iu"], ["[0-9]", "i"], ["[一-龥]", "i"], ["\\d", "i"], ["[a-z]", ""]]) expect(both(pattern, flags), pattern).toBe(false);
+    for (const [pattern, flags] of [["é", "i"], ["ß", "iu"], ["Straße", "i"], ["ⓐ", "i"], ["[a-z]", "i"], ["[^a-z]", "i"], ["[\\d_x]", "i"], ["\\p{Lu}", "iu"], ["[\\p{Ll}]", "iu"], ["(?i:[a-z])", ""]]) expect(lines(pattern, flags).some((line) => /\(upper or lower case\)/.test(line)), pattern).toBe(true);
+    // What the lines say is what the browser does.
+    expect([/ß/i.test("ẞ"), /ß/iu.test("ẞ"), /İ/iu.test("i"), /[a-z]/i.test("Q"), /\p{Lu}/iu.test("a")]).toEqual([false, true, false, true, true]);
+  });
+
+  const notes = (pattern: string, flags = "") => flattenExplain(explain(parse(pattern, flags), pattern, flags)).flatMap(({ item }) => (item.note ? [`${item.source}: ${item.note}`] : []));
+
+  it("names the two odd letters that i and u take together", () => {
+    for (const pattern of ["s", "\\w", "[a-z]", "task"]) expect(notes(pattern, "iu"), pattern).toEqual([expect.stringContaining("the Kelvin sign")]);
+    for (const [pattern, flags] of [["s", "i"], ["s", "u"], ["tent", "iu"], ["[a-f]", "iu"], ["\\d", "iu"]]) expect(notes(pattern, flags), pattern).toEqual([]);
+    expect([/s/iu.test("ſ"), /s/i.test("ſ"), /\w/iu.test("\u212a"), /\w/i.test("\u212a")]).toEqual([true, false, true, false]);
+    expect(notes("\\P{Lu}", "iu")).toEqual([expect.stringContaining("both cases")]);
+    expect(/\P{Lu}/iu.test("A")).toBe(true);
+  });
+
+  it("tells what becomes of an emoji without the u flag", () => {
+    expect(lines("😀+")[0]).toContain("its second half only), one or more times");
+    expect(lines("😀+", "u")[0]).not.toContain("half");
+    expect(lines("a😀")[0]).toBe('a😀 = the text "a😀"');
+    expect(lines("[a😀]")[0]).toBe('[a😀] = any single character from: "a", either half of "😀" (without the u flag)');
+    expect(lines("[a😀]", "u")[0]).toBe('[a😀] = any single character from: "a", "😀"');
+    expect(lines("\\uD83D")[0]).toContain("half of a character pair (U+D83D)");
+    expect(["😀😀".match(/😀+/)?.[0].length, "😀😀".match(/😀+/u)?.[0].length, "😀".match(/[😀]/)?.[0].length]).toEqual([2, 4, 1]);
+  });
+
+  it("says when a back-reference can stand for nothing", () => {
+    const open = (pattern: string) => notes(pattern).filter((note) => /never fails/.test(note)).length;
+    // In each of these the group can be without a text when the reference is reached.
+    for (const pattern of ["(a)?\\1", "(?:(a)|b)\\1", "\\1(a)", "(?!(a))\\1", "(a\\1)", "(?:x(a))*\\1", "(?<=(a)\\1)b", "\\k<n>(?<n>a)"]) expect(open(pattern), pattern).toBe(1);
+    for (const pattern of ["(a)\\1", "(a|b)\\1", "(?:(a)\\1|b)", "(?=(a))\\1", "(a)+\\1", "(?<=\\1(a))b", "(a)(?<=\\1)"]) expect(open(pattern), pattern).toBe(0);
+    expect(["ab".match(/(?<=(a)\1)b/)?.index, "ab".match(/(?<=\1(a))b/)?.index, "aab".match(/(?<=\1(a))b/)?.index]).toEqual([1, undefined, 2]);
+  });
+
   it("explains an empty pattern and empty alternatives", () => {
     expect(lines("")).toEqual([" = An empty pattern matches the empty string at every position."]);
     expect(lines("a|")[2]).toContain("matches the empty string");

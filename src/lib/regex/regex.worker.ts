@@ -1,3 +1,4 @@
+import { HERE } from "../helper";
 import { runRegex, type RunRequest, type RunResult } from "./engine";
 
 /**
@@ -18,7 +19,7 @@ export interface WorkerReply {
 /** The few members of the worker global scope that are used here (the project is compiled with the DOM library). */
 interface WorkerScope {
   onmessage: ((event: MessageEvent<WorkerJob>) => void) | null;
-  postMessage(message: WorkerReply): void;
+  postMessage(message: typeof HERE | WorkerReply): void;
 }
 
 const scope = self as unknown as WorkerScope;
@@ -34,3 +35,4 @@ scope.onmessage = (event: MessageEvent<WorkerJob>) => {
   const reply: WorkerReply = { id, result };
   scope.postMessage(reply);
 };
+scope.postMessage(HERE);

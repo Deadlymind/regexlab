@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LanguageMenu } from "@/app/language";
 import { Menu } from "@/components/ui/menu";
+import { DesignSwitch } from "@/design/DesignSwitch";
 import { t } from "@/i18n";
 import { LoadoutButton } from "@/kit";
 import { navLinks, siteConfig } from "@/lib/site";
@@ -21,7 +22,7 @@ export function Header() {
     <header className={s.header}>
       <div className={`${s.row} wrap`}>
         <Link href="/" className={s.brand} aria-current={here("/")}>
-          <Image src="/icon.svg" alt="" width={34} height={34} unoptimized loading="eager" />
+          <Image src="/kit/icons/regexlab.svg" alt="" width={34} height={34} unoptimized loading="eager" />
           <span translate="no">{siteConfig.name}</span>
         </Link>
         <nav aria-label={t("Main")} className={s.nav}>
@@ -32,17 +33,21 @@ export function Header() {
           ))}
         </nav>
         <div className={s.right}>
+          <DesignSwitch here="new" />
           <LanguageMenu />
           <ThemeButton />
           <div className={s.pages}>
             <Menu caret={false} className={s.icon} name={t("Menu")} label={<Lines size={23} aria-hidden="true" />}>
-              {(close) =>
-                navLinks.map((link) => (
-                  <Link key={link.href} href={link.href} aria-current={here(link.href)} onClick={close}>
-                    {t(link.label)}
-                  </Link>
-                ))
-              }
+              {(close) => (
+                <>
+                  {navLinks.map((link) => (
+                    <Link key={link.href} href={link.href} aria-current={here(link.href)} onClick={close}>
+                      {t(link.label)}
+                    </Link>
+                  ))}
+                  <DesignSwitch here="new" row />
+                </>
+              )}
             </Menu>
           </div>
           <LoadoutButton />

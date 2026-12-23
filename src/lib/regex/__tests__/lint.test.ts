@@ -1,10 +1,19 @@
 import { describe, expect, it } from "vitest";
+import { run } from "../../rail/stepper";
+import { planTrip } from "../../rail/trip";
 import { LIBRARY } from "../library";
 import { lint, type LintContext } from "../lint";
 import { parse } from "../parser";
 
 function ids(pattern: string, flags = "", context: LintContext = {}): string[] {
   return lint(parse(pattern, flags), pattern, flags, context).map((w) => w.id);
+}
+
+/** The steps until the engine gives up on a line of letters without an x. */
+function steps(pattern: string, length: number): number {
+  const trip = planTrip(pattern, "");
+  if (!trip.ok || !trip.program) throw new Error(pattern);
+  return run(trip.program, "a".repeat(length), { limit: 200_000, keep: 0 }).count;
 }
 
 describe("lint", () => {
@@ -52,6 +61,23 @@ describe("lint", () => {
     for (const p of ["(\\d+,)*", "(a+b)+", "(?:\\.[a-z]+)*", "(ab)+", "(a+){3}", "(?:-[a-z0-9]+)*", "a+b+", "(\\w+)\\s+\\1"]) {
       expect(ids(p), p).not.toContain("nested-quantifier");
     }
+  });
+
+  it("does not call a loop catastrophic when an anchor leaves one way through it", () => {
+    for (const p of ["(?:\\w+\\b)*x", "(?:\\b\\w+)*x", "(?:\\w+(?!\\w))*x", "(?:(?<!\\w)\\w+)*x"]) {
+      expect(ids(p), p).not.toContain("nested-quantifier");
+      // The steps tell the same: a text twice as long needs four times as many, not the square of them.
+      expect(steps(p, 40), p).toBeLessThan(steps(p, 20) * 5);
+    }
+    expect(steps("(?:\\w+)*x", 14)).toBeGreaterThan(steps("(?:\\w+)*x", 7) * 50);
+    for (const p of ["(?:(?!x)\\w+)*x", "(?:\\B\\w+)*x"]) expect(ids(p), p).toContain("nested-quantifier");
+  });
+
+  it("says what an unescaped dot takes, not what the pattern finds", () => {
+    const detail = (pattern: string) => lint(parse(pattern), pattern).find((w) => w.id === "unescaped-dot")?.detail;
+    expect(detail("\\d\\d.\\d\\d")).toBe('This dot sits between two numbers, but an unescaped . takes any character: the x in "1x2" just as well.');
+    expect(detail("www.example\\.org")).toContain('the x in "wwwxexample"');
+    expect(detail("\\w+.png")).toContain('the x in "examplexpng"');
   });
 
   it("flags two identical repeats in a row", () => {
@@ -119,6 +145,9 @@ describe("lint", () => {
     expect(ids("a", "gy")).toContain("sticky-and-global");
     expect(ids("😀+")).toContain("astral-without-u");
     expect(ids("😀+", "u")).not.toContain("astral-without-u");
+    expect(ids("[😀]")).toEqual(["astral-without-u"]);
+    expect(ids("[a😀😎]").filter((id) => id === "astral-without-u")).toHaveLength(2);
+    expect(ids("[😀]", "v")).toEqual([]);
   });
 
   it("sorts warnings before hints and reports each problem once", () => {

@@ -87,6 +87,21 @@ describe("runRegex: replace, split and list", () => {
   });
 });
 
+describe("runRegex: results that no browser can hold", () => {
+  it("still counts the matches, and does not call the pattern wrong", () => {
+    // Everything before each match: 1 + 2 + 3 … characters.
+    const text = "a".repeat(40_000);
+    for (const mode of ["replace", "list"] as const) {
+      const result = runRegex({ pattern: "a", flags: "g", text, mode, replacement: "$`", template: "$`", tests: [] });
+      expect(result).toMatchObject({ ok: true, total: 40_000, overlong: true });
+      expect(result.ok && result.output).toBeUndefined();
+    }
+    const short = runRegex({ pattern: "a", flags: "g", text: "aa", mode: "replace", replacement: "$`", template: "", tests: [] });
+    expect(short).toMatchObject({ ok: true, output: "a" });
+    expect(short.ok && short.overlong).toBeUndefined();
+  });
+});
+
 describe("runRegex: unit tests", () => {
   it("marks each case as passing or failing", () => {
     const r = run({

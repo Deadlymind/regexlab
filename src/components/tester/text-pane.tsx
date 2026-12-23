@@ -143,7 +143,9 @@ function Output() {
           </p>
         </div>
       ) : null}
-      {result?.output === undefined ? null : (
+      {result?.output === undefined ? (
+        result?.overlong && <p className={s.note}>{t("The result is too long for a browser to hold.")}</p>
+      ) : (
         <>
           <div className={s.top}>
             <h3>{mode === "split" ? <span data-user-content="">{plural(count, "{number} piece", "{number} pieces", { number: count.toLocaleString(locale()) })}</span> : "Result"}</h3>
@@ -227,7 +229,7 @@ export function TextPane({ onOpen }: { onOpen: () => void }) {
       {stopped ? <Stopped limit={stopped.limit} /> : null}
       {alone ? (
         <p role="alert" className={s.stopped}>
-          {t("This browser does not let the page work in the background, so matches cannot be looked for safely: a pattern without an end would freeze the page. The line, the explanation and the code still work.")}
+          {t("The search did not work: this browser does not let the page work in the background, or a part of the page did not load. Reload the page to try again. The line, the explanation and the code work without it.")}
         </p>
       ) : null}
       <div className={s.modes} role="group" aria-label={t("Mode")}>

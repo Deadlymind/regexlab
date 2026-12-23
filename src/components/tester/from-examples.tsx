@@ -11,7 +11,7 @@ import { useLocale } from "@/use-locale";
 import s from "./from-examples.module.css";
 import { useLab } from "./lab";
 import { visible } from "./panes/example-texts";
-import { useAnswer } from "./use-answer";
+import { unanswered, useAnswer, whyNot } from "./use-answer";
 
 /** Only the beginning of a long text is shown. That is enough to give examples. */
 const MOST = 12_000;
@@ -49,7 +49,7 @@ function Marking({ onClose }: { onClose: () => void }) {
   const [picked, setPicked] = useState<string | null>(null);
   const field = useRef<HTMLTextAreaElement>(null);
   const { answer, fresh } = useAnswer(marks.length ? { ask: "ideas", text, marks } : null, 60);
-  const ideas = marks.length && answer && answer !== "late" ? answer : [];
+  const ideas = marks.length && answer && !unanswered(answer) ? answer : [];
   const idea = ideas.find((one) => one.pattern === picked) ?? ideas[0];
   const parts = useMemo(() => cut(text, marks, idea?.finds ?? none), [text, marks, idea]);
 
@@ -138,8 +138,8 @@ function Marking({ onClose }: { onClose: () => void }) {
       <div>
         {!marks.length ? (
           <p className={s.note}>{t("Patterns that fit your pieces will stand here, from narrow to wide.")}</p>
-        ) : answer === "late" ? (
-          <p role="status">{t("This took too long on this device and was stopped.")}</p>
+        ) : unanswered(answer) ? (
+          <p role="status">{whyNot(answer)}</p>
         ) : ideas.length ? (
           <>
             <fieldset className={s.ideas} data-old={!fresh || undefined}>

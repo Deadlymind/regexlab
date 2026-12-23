@@ -8,7 +8,7 @@ import { newId, type TestCase } from "@/lib/regex/state";
 import { useLocale } from "@/use-locale";
 import { fitting } from "../fitting";
 import { useLab } from "../lab";
-import { useAnswer } from "../use-answer";
+import { unanswered, useAnswer, whyNot } from "../use-answer";
 import s from "./panes.module.css";
 
 /** A text with everything that would not be seen: line breaks, tabs, and spaces at its ends or in a row. */
@@ -52,7 +52,7 @@ export function ExampleTexts({ onWatch }: { onWatch: (text: string) => void }) {
   const [seed, setSeed] = useState(1);
   const { answer, fresh } = useAnswer(pattern && trip.ok ? { ask: "examples", pattern, flags, seed } : null);
   if (!pattern || !trip.ok) return null;
-  const made = answer && answer !== "late" ? answer : null;
+  const made = answer && !unanswered(answer) ? answer : null;
   const open = made
     ? [...made.yes.map((text) => ({ text, expect: "match" as const })), ...made.no.map(({ text }) => ({ text, expect: "none" as const }))].filter(({ text }) => !/[\r\n]/.test(text) && !tests.some((test) => test.text === text))
     : [];
@@ -72,7 +72,7 @@ export function ExampleTexts({ onWatch }: { onWatch: (text: string) => void }) {
         </button>
       </div>
       {answer === undefined ? <p className={s.note}>{t("Making examples…")}</p> : null}
-      {answer === "late" ? <p className={s.note}>{t("This took too long on this device and was stopped.")}</p> : null}
+      {unanswered(answer) ? <p className={s.note}>{whyNot(answer)}</p> : null}
       {made ? (
         <>
           <h3>{t("These match")}</h3>
